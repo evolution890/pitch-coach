@@ -1,4 +1,4 @@
-import asyncio, pathlib, wave
+import os, asyncio, pathlib, wave
 import numpy as np
 from playwright.async_api import async_playwright
 URL=(pathlib.Path(__file__).resolve().parent.parent/'index.html').as_uri()
@@ -16,7 +16,7 @@ navigator.mediaDevices.getUserMedia=async()=>{const c=new AC();window.__singCtx=
 """
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
         pg=await b.new_page(viewport={'width':1024,'height':768})
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.add_init_script(INIT)

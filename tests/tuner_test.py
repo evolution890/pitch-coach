@@ -1,4 +1,4 @@
-import asyncio, pathlib, wave
+import os, asyncio, pathlib, wave
 import numpy as np
 from playwright.async_api import async_playwright
 URL=(pathlib.Path(__file__).resolve().parent.parent/'index.html').as_uri()
@@ -8,7 +8,7 @@ def make_a4():
 make_a4()
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture=/tmp/a4.wav","--autoplay-policy=no-user-gesture-required"])
+        b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--use-file-for-fake-audio-capture=/tmp/a4.wav","--autoplay-policy=no-user-gesture-required"])
         pg=await b.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto(URL)
         await pg.evaluate("document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!=='grown')")

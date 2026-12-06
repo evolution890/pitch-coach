@@ -22,9 +22,13 @@ A singing practice web app for Piper (age 8), built by her dad Justin. It's host
 ## Known issues and history
 - **Pitch offset on iPad (open).** Justin reported that the notes played sounded off and that she had to sing "significantly higher" to match. The suspected cause is a sample-rate mismatch on iOS, because the AudioContext was created before getUserMedia. The fix in commit f5d32c3 creates the context after the mic is granted, at the track's sample rate. **This hasn't been confirmed on a real device yet.**
 - **The loopback self-test doesn't work on iPad:** iOS echo cancellation removes the iPad's own speaker output from the mic. It was replaced with a live tuner plus a "Play an A" button, checked against a phone tuner app.
-- Next step: confirm on the iPad, using a phone tuner, whether the mic side or the speaker side (or neither) is off.
+- **Speaker side confirmed OK (Dec 2026):** "Play an A" read A4 on Justin's phone tuner after the fix.
+- **Tuner showed only "…" on iPad, and flickered on iPhone (fixed, awaiting device check):** the live detector ignored any input under a fixed RMS of 0.01. With auto-gain off, iPad mics usually sit below that. The gate now tracks the room's noise floor (gate = max(0.0006, 2.5× floor)), and YIN falls back to its best dip under 0.3 for breathy voices. The tuner shows a green mic-level bar, and the report includes the loudest mic level and room noise in dB.
+- Next step: on the iPad, check that the tuner now shows notes and that they match the phone tuner (the mic side).
 
 ## Testing
 - Run `python3 tests/activities_test.py`. Playwright overrides `getUserMedia` with a simulated singer that echoes the app's reference tone (range G♯3–D5). It checks the Voice Rocket result, stars from Catch the Star, and the grown-ups gate, and writes screenshots to /tmp.
 - Run `python3 tests/tuner_test.py`. It feeds a fake mic with a 440 Hz file and expects the tuner to read `A4 ±few¢`.
+- Run `python3 tests/tuner_stress_test.py`. It feeds voice-like signals (harmonics, vibrato, breath) at levels from -54 to -20 dB, with and without room noise, and expects the right note at least 80% of the time and no note on room noise alone.
+- The tests use the preinstalled Chromium at /opt/pw-browsers/chromium when it's there.
 - Headless Chromium can't reproduce iOS Safari audio quirks, so real-device checks are still needed.
