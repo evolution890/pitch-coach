@@ -8,7 +8,7 @@ INIT="""
 (()=>{const AC=window.AudioContext;window.__played=[];
 const orig=AC.prototype.createOscillator;AC.prototype.createOscillator=function(){const o=orig.call(this);
  if(this!==window.__singCtx){const fp=o.frequency;const d=Object.getOwnPropertyDescriptor(AudioParam.prototype,'value');
-  Object.defineProperty(fp,'value',{set(v){if(o.type==='triangle')window.__played.push(v);d.set.call(fp,v)},get(){return d.get.call(fp)}})}return o};
+  Object.defineProperty(fp,'value',{set(v){if(o.type==='triangle'||(o.type==='sine'&&o.detune.value<0))window.__played.push(v);d.set.call(fp,v)},get(){return d.get.call(fp)}})}return o};
 navigator.mediaDevices.getUserMedia=async()=>{const c=new AC();window.__singCtx=c;const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),dst=c.createMediaStreamDestination();
  o.connect(g);o2.connect(g2);g2.connect(g);g2.gain.value=.4;g.connect(dst);g.gain.value=0;o.start();o2.start();await c.resume();
  let last='',phrase=[],t0=0;

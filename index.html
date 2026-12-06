@@ -319,6 +319,29 @@ let muteUntil=0;
 function tone(m,len=1.4,type='triangle',vol=.3){try{const c=ac();c.resume();const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.value=440*2**((m-69)/12);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+len+.05);
   muteUntil=Math.max(muteUntil,performance.now()+len*1000+250)}catch(e){}}
+// Piano voice for home-made songs: a small additive model of a struck string. Each partial is
+// slightly stretched (string stiffness), high partials die away faster, two strings per note beat
+// gently against each other, there's a soft hammer "thock", and the damper stops the note.
+// The fundamental stays exactly in tune, so it's still a fair reference for singing.
+let pnoise=null;
+function piano(m,len=1,vol=.28){try{const c=ac();c.resume();const t=c.currentTime+.005,f=440*2**((m-69)/12),
+  B=.00025*2**((m-60)/24),T=Math.max(.6,3.2*(262/f)**.6),end=t+len,stop=end+.6;
+  const out=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.5;
+  lp.frequency.setValueAtTime(Math.min(12000,f*14),t);lp.frequency.exponentialRampToValueAtTime(Math.min(9000,Math.max(700,f*3)),t+T*.6);
+  out.gain.setValueAtTime(vol,t);out.gain.setValueAtTime(vol,end);out.gain.setTargetAtTime(0,end,.07);
+  lp.connect(out);out.connect(c.destination);
+  const N=Math.max(3,Math.min(12,Math.floor(10000/f)));let sum=0;const amps=[];
+  for(let n=1;n<=N;n++){const a=Math.abs(Math.sin(Math.PI*n/7.3))**.6/n**1.1*(n===1?1:.9);amps.push(a);sum+=a}
+  for(let n=1;n<=N;n++){const a=amps[n-1]/sum*1.6,fn=f*n*Math.sqrt((1+B*n*n)/(1+B)),tn=T/(1+.45*(n-1)),
+    g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.004);
+    g.gain.setTargetAtTime(a*.35,t+.004,tn*.18);g.gain.setTargetAtTime(0,t+.004+tn*.4,tn);g.connect(lp);
+    for(const d of n<=6?[-.6,.6]:[0]){const o=c.createOscillator();o.type='sine';
+      o.detune.value=d;if(n===1&&d<0)o.frequency.value=fn;else o.frequency.setValueAtTime(fn,t);
+      const og=c.createGain();og.gain.value=n<=6?.5:1;o.connect(og);og.connect(g);o.start(t);o.stop(stop)}}
+  if(!pnoise){pnoise=c.createBuffer(1,c.sampleRate*.05|0,c.sampleRate);const d=pnoise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
+  const ns=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();ns.buffer=pnoise;bp.type='bandpass';bp.frequency.value=Math.min(3000,f*3);bp.Q.value=1.2;
+  ng.gain.value=vol*.35;ns.connect(bp);bp.connect(ng);ng.connect(out);ns.start(t);
+  muteUntil=Math.max(muteUntil,performance.now()+len*1000+400)}catch(e){}}
 const chime=()=>[72,76,79,84].forEach((m,i)=>setTimeout(()=>tone(m,.6,'sine',.18),i*110));
 
 // ---------- microphone ----------
@@ -463,7 +486,8 @@ function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('
 function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.runs=[];
   SG.notes.forEach((n,j)=>{const r=SG.runs[SG.runs.length-1];if(r&&r.m===n.m)r.to=j;else SG.runs.push({m:n.m,from:j,to:j})});SG.tries=0;songListen()}
 function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;say('Listen…','');let t=350;
-  SG.notes.forEach((n,j)=>{SG.timers.push(setTimeout(()=>{SG.playing=j;tone(n.m,n.b*BEAT*.92)},t));t+=n.b*BEAT*1000});
+  const snd=SG.g.id?piano:tone;
+  SG.notes.forEach((n,j)=>{SG.timers.push(setTimeout(()=>{SG.playing=j;snd(n.m,n.b*BEAT*.92)},t));t+=n.b*BEAT*1000});
   SG.timers.push(setTimeout(()=>{if(M.mode!=='song')return;SG.playing=-1;SG.state='sing';SG.lastProg=performance.now();say('Your turn!','Sing it back')},t+350))}
 function songTick(now,dt){
   if(SG.state!=='sing')return;const run=SG.runs[SG.ri],tol=SONG_TOL[store.get('diff','easy')];
@@ -644,7 +668,7 @@ confirm2('#clear','Clear history',()=>store.set('hist',[]));
 // Saved in localStorage only (pc.mysongs): [{id,n,e,p:[[[midi,beats],...],...]}]. Absolute MIDI is fine: songKey shifts it into her range.
 const EMO=['🏰','☁️','🎵','🌙','🦋','🌈','🎤','💖','🐱','🌊'],PLO=53,PHI=84;
 let ED=null,edT=[];
-function playSeq(ns){edT.forEach(clearTimeout);edT=[];let t=0;for(const [m,b] of ns){if(m!=null)edT.push(setTimeout(()=>{tone(m,b*BEAT*.92);flashKey(m)},t));t+=b*BEAT*1000}}
+function playSeq(ns){edT.forEach(clearTimeout);edT=[];let t=0;for(const [m,b] of ns){if(m!=null)edT.push(setTimeout(()=>{piano(m,b*BEAT*.92);flashKey(m)},t));t+=b*BEAT*1000}}
 function flashKey(m){const k=document.querySelector(`#piano [data-k="${m}"]`);if(!k)return;k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),180)}
 function buildPiano(){const P=$('#piano');if(P.childElementCount)return;const whites=[];for(let m=PLO;m<=PHI;m++)if(!isBlack(m))whites.push(m);const w=100/whites.length;let h='';
   whites.forEach(m=>h+=`<div class="wk" data-k="${m}">${nm(m)}</div>`);
@@ -693,7 +717,7 @@ $('#edEmo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if
 $('#edLen').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){ED.len=+b.dataset.l;renderEd()}});
 $('#edName').addEventListener('input',e=>{if(ED)ED.n=e.target.value});
 $('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-k]');if(!k||!ED)return;e.preventDefault();const m=+k.dataset.k;
-  tone(m,Math.min(1.2,ED.len*BEAT*.92));flashKey(m);ED.p[ED.sel].push([m,ED.len]);renderEd()});
+  piano(m,Math.min(1.2,ED.len*BEAT*.92));flashKey(m);ED.p[ED.sel].push([m,ED.len]);renderEd()});
 $('#edPh').addEventListener('click',e=>{const pp=e.target.closest('[data-pp]'),px=e.target.closest('[data-px]'),row=e.target.closest('[data-p]');
   if(pp)return playSeq(ED.p[+pp.dataset.pp]);
   if(px){const i=+px.dataset.px;if(ED.p.length>1)ED.p.splice(i,1);else ED.p[0]=[];ED.sel=Math.min(ED.sel,ED.p.length-1);return renderEd()}
