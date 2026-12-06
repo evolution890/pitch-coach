@@ -2,6 +2,8 @@
 
 A singing practice web app for Piper (age 8), built by her dad Justin. It's hosted on GitHub Pages at https://evolution890.github.io/pitch-coach/ and is used mainly on an iPad in Safari, added to the Home Screen.
 
+Read `docs/PROJECT_BRIEF.md` for why the app exists, the decisions behind it and their reasons, lessons learned, and the roadmap. Keep it updated when priorities change or a roadmap item ships.
+
 ## How it's built
 - It's a single file, `index.html`, with inline CSS and JS and no build step. Pushing to `main` deploys it through GitHub Pages in about a minute.
 - `icon.png` is the Home Screen icon.

@@ -1,0 +1,125 @@
+# Pitch Coach: Project Brief
+
+Why this app exists, the decisions behind it, what's built, and where it could go. `CLAUDE.md` covers how each feature works. This document covers the reasoning, so future sessions don't undo choices that were deliberate.
+
+**Live app:** https://evolution890.github.io/pitch-coach/
+**Repo:** github.com/evolution890/pitch-coach (public, so the free GitHub Pages plan can host it)
+**User:** Piper, age 8, singing on an iPad in Safari, added to the Home Screen
+**Owner:** Justin (her dad). He reviews and directs the work, and Claude writes the code.
+
+---
+
+## 1. The basis: why this exists
+
+The request started as "My daughter is getting into singing. Can you teach her voice lessons?" Then: "I need you to hear her and help correct her."
+
+Claude can coach, but it can't listen live in a chat. Each limit we hit along the way shaped the product:
+
+| Step | What we tried | What we learned | Decision |
+|---|---|---|---|
+| 1 | Coaching in chat | Good for plans and tips, but no ears | Need audio analysis |
+| 2 | Upload a recording and analyze its pitch | Works and is accurate, but slow (record, then upload) | Build an app |
+| 3 | App hosted as a Claude artifact | Claude-hosted pages are **blocked from the microphone** | Host it elsewhere |
+| 4 | GitHub Pages | HTTPS allows the mic, it's free and versioned, and Claude can push updates | **The current home** |
+| 5 | First live version (needles, cents, piano roll) | It "kind of works," but it's built for adults | Kid-first redesign |
+| 6 | Range finder using a siren slide | **Hard for an 8-year-old to do on cue** | Guided echo ladder |
+| 7 | Testing on the iPad | Notes sounded off, and she had to sing "significantly higher" | Fixed an iOS audio bug |
+
+**The core idea:** a patient practice partner that **hears her**, gives instant, kind, visual feedback on pitch, and quietly gathers data that a grown-up (and Claude) can use to plan real lessons.
+
+### What it is not
+- **Not a replacement for a voice teacher.** It measures pitch, steadiness, range and key. It **can't** judge tone quality, breathiness or strain. Grown-ups watch for a tight neck or jaw, and stop if her voice feels scratchy.
+- **Not a performance tool.** There's no judging of rhythm or timing, on purpose. The focus is matching pitch.
+
+---
+
+## 2. Guiding principles
+
+1. **Kid screens are for Piper; detail is for grown-ups.** Pictures over words, big Fredoka text, 60–72 px buttons, and no numbers, cents or charts on her screens. Everything analytical sits behind the Grown-ups' room (press and hold for 1.5 s).
+2. **Always encouraging.** "Good try!" instead of failure messages, and stars for effort as well as accuracy (every completed activity earns at least 1 star). A "Too hard!" button lets her skip without frustration.
+3. **Protect a young voice.** Songs move into *her* key automatically, notes stay inside her measured range, and there's no pushing for high notes.
+4. **Private by design.** Audio never leaves the device. Progress is kept in the browser's local storage. There are no accounts and no server.
+5. **Simple to change.** One `index.html` file, no build step, and a push to `main` deploys in about a minute.
+6. **Copyright-safe.** Built-in songs are public domain only. Copyrighted songs (e.g. "Castle on a Cloud") are entered by a grown-up in Make a song and **stay on the device only**, never in the public repo.
+7. **Test with a simulated singer, then confirm on the real iPad.** Headless Chromium can't reproduce iOS Safari's audio quirks.
+
+---
+
+## 3. What's built (Dec 6, 2026)
+
+### For Piper
+- **Voice Rocket** (start here). Step 1: she sings a song she knows (Happy Birthday or Twinkle) her own way, and the app finds her *home key* from it. Step 2: a guided echo ladder. The rocket plays a note, she copies it, and it climbs until she misses twice, then goes down. The result is her range.
+- **Sing Along.** A bird flies with her voice and celebrates steady notes. Record a take to earn stars.
+- **Catch the Star.** Hear a note, sing it back, and hold it inside the glowing band. Easy, Medium or Hard.
+- **Echo Songs.** Six public-domain songs, plus any songs Justin makes, played phrase by phrase in *her* key, with the words under the note bubbles. She echoes each phrase.
+- **Sticker book.** Every 3 stars unlocks one of 48 stickers.
+
+### For grown-ups (Grown-ups' room)
+- Last take on a piano roll, with stars, % in tune, range, whether she tends flat or sharp, a list of held notes, and practice tips.
+- Progress history across activities.
+- **Make a song:** tap a tune on a piano, or import letter-note tabs with words. Plays back with real grand-piano samples (Salamander, CC-BY 3.0).
+- **Song keys:** nudge any song lower or higher to fit her voice.
+- **Live tuner** plus **Play an A**, to check accuracy against a phone tuner app.
+- **Copy report for Claude:** paste it into Claude to get a lesson plan.
+- Settings: difficulty, reset range, reset stars, clear history.
+
+### Under the hood
+- YIN pitch detection on the live mic, smoothed by a median and an EMA. The noise gate adapts to the room's noise level.
+- Audio starts **after** the mic is granted, at the mic's sample rate (the iOS fix).
+- Five Playwright test suites with simulated singers (see `CLAUDE.md`, Testing).
+
+---
+
+## 4. Key lessons and gotchas (don't relearn these)
+
+| Issue | Cause | Fix / rule |
+|---|---|---|
+| No mic in Claude artifacts | Claude-hosted pages run in a sandbox that blocks the microphone | Host on GitHub Pages |
+| Notes sounded off; she had to sing higher | On iOS, an AudioContext created before getUserMedia runs at the wrong sample rate, which plays notes flat **and** reads her voice low | Create audio **after** the mic, at the track's rate. **Confirmed fixed on the iPad.** |
+| The self-test "can't hear the test note" | iPad echo cancellation removes the iPad's own speaker sound from the mic | Never rely on the iPad hearing itself. Use a phone tuner as the referee. |
+| Tuner showed only "…" on the iPad | With auto-gain off, iPad mics are quiet, below the old fixed volume gate | The gate adapts to room noise. A mic-level bar was added. |
+| Reference note leaks into the mic | Speaker sound gets into the mic | Detection is muted while the app's own note plays. Headphones help. |
+| Siren range test too hard for a child | Needs control she doesn't have yet | Echo ladder: one note at a time, copy and climb |
+| Tabs copied as written play too fast | One beat is fixed at 0.5 s | Write ordinary notes as 2 beats for slow songs |
+| GitHub connector can only create **private** repos | Connector limit | Justin made the repo public, and turned on Pages himself in Settings → Pages (main, root) |
+| GitHub mobile app has no repo settings | Not built yet | Use Safari → Request Desktop Website |
+
+---
+
+## 5. Roadmap
+
+These are ideas, not commitments. Justin decides priorities.
+
+### Now: close open items
+- [ ] **Have Piper retry Catch the Star** to confirm she no longer feels she must sing higher. This is the last open check on the iOS fix.
+- [ ] Test the song-key finder (Voice Rocket step 1) with Piper on the iPad.
+- [ ] Watch a real session: what she ignores, where she gets stuck, what she replays. Adjust from that.
+
+### Next: make practice a habit
+- **Today's practice:** one big button for a guided 10-minute routine (warm-up → Catch the Star → an Echo Song), with a streak counter. This turns separate games into a lesson.
+- **Warm-ups:** short, safe, playful exercises (breathing "smell the flower, blow the candle," lip trills, gentle sirens) with simple animations. This ties back to the original voice-lesson goal.
+- **Progress over time for grown-ups:** trend charts for % in tune, range growth and song stars by week.
+- **Better Claude loop:** a structured report (JSON or Markdown) with recent sessions, so Claude can write a week-by-week lesson plan and suggest which songs and keys to add.
+- **Back up progress:** export and import a file, since local storage lives in one browser on one device and is lost if Safari data is cleared.
+- **Works offline:** a service worker so it opens without Wi-Fi (car rides, travel).
+
+### Later: grow with her
+- **More than one singer:** separate profiles, each with their own range, stars and stickers.
+- **Optional rhythm mode:** judge timing in Echo Songs, once pitch is solid.
+- **Harmony and rounds:** the app sings one part while she holds hers (Are You Sleeping as a round).
+- **Song library growth:** more public-domain songs, chosen to stretch her range gradually.
+- **Teacher handoff:** a printable one-page summary for a real voice teacher.
+- **Family tie-in:** stars could feed the family Quest Board idea if that gets built.
+
+### Ideas parked (and why)
+- **Tone or strain detection:** it can't be judged reliably from pitch data. A grown-up watching is safer.
+- **Cloud sync or accounts:** adds privacy risk and setup for a child's audio data. Use file export first.
+
+---
+
+## 6. How to work on it
+
+- Start a Claude Code session on `evolution890/pitch-coach`. `CLAUDE.md` loads automatically, and this brief lives at `docs/PROJECT_BRIEF.md`.
+- Work happens on `claude/...` branches merged through PRs, or directly on `main` for small fixes. Every push to `main` redeploys within about a minute.
+- Run the test suites in `tests/` before pushing, then check on the real iPad. Fully close and reopen the Home Screen app to load updates.
+- When something sounds off on the device, check the tuner against a phone tuner first. That separates mic-side problems from speaker-side ones.
