@@ -115,6 +115,12 @@ button:active{transform:scale(.96)}
 .winbox h2{font-size:34px;margin:10px 0 6px}.winbox p{margin:0 0 18px;font:500 20px Fredoka,sans-serif;color:var(--soft)}
 .winbox .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .winbox.wide{max-width:min(94vw,760px);padding:22px}
+.winbox{max-height:calc(100% - 16px);overflow-y:auto}.winbox.card{max-width:min(94vw,620px);padding:22px 28px}.winbox.card .big{padding:0 26px}
+.rc{display:flex;flex-direction:column;gap:10px;margin:12px 0 20px;text-align:start;min-width:min(80vw,400px)}
+.rc>div{display:flex;align-items:center;gap:14px;border-radius:22px;padding:10px 18px;font:600 clamp(19px,2.6vw,23px)/1.2 Fredoka,sans-serif}
+.rc .e{font-size:42px;line-height:1;flex:none}.rc small{display:block;font:700 15px Fredoka,sans-serif;text-transform:uppercase;letter-spacing:1px;color:light-dark(#9a6b00,#ffd76a)}
+.rc-good{background:light-dark(#e9f8ef,#1f3328)}.rc-try{background:light-dark(#fff4cc,#3a3118);border:3px solid var(--sun)}
+@media(max-height:620px){.rc .e{font-size:32px}.rc>div{padding:6px 14px}.winbox .st{font-size:48px}}
 .winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:62svh;overflow-y:auto;padding:4px 4px 10px}
 .songb{flex-direction:column;gap:2px;min-height:118px;border-radius:24px;padding:10px;font-size:19px;line-height:1.1}
 .songb .e{font-size:40px;line-height:1}.songb small{font-size:18px;letter-spacing:2px;color:#f0a800}.songb small em{font-style:normal;opacity:.25}
@@ -128,7 +134,7 @@ button:active{transform:scale(.96)}
   </div>
   <div class="sky"><canvas id="cv"></canvas>
     <div class="say"><div id="msg">Sing!</div><div id="sub"></div></div>
-    <div id="win" hidden><div class="winbox"><div class="st" id="winSt"></div><h2 id="winH">Great singing!</h2><p id="winP"></p><div class="row" id="winRow"></div></div></div>
+    <div id="win" hidden><div class="winbox"><div class="st" id="winSt"></div><h2 id="winH">Great singing!</h2><p id="winP"></p><div id="winX"></div><div class="row" id="winRow"></div></div></div>
   </div>
   <div class="ctl" id="ctl"></div>
 </section>
@@ -414,11 +420,11 @@ function loop(){
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
 function goHome(){if(take)stopTake(true);if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
-  M.mode=null;clearTimeout(winT);clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
+  M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
-function winCard(n,h,p,btns){clearTimeout(winT);if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns),2700);return}$('.winbox').classList.remove('wide');$('#winSt').innerHTML=[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
+function winCard(n,h,p,btns,x=''){clearTimeout(winT);if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
-$('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;$('#win').hidden=true;const w=b.dataset.w;
+$('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);au.pause();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w.startsWith('song'))songStart(+w.slice(4))});
 
@@ -450,8 +456,8 @@ function singTick(now,dt){
   else S1.run=null;
   if(now-S1.lastGood>1500){if(take)$('#sub').textContent=nm(k);else say('La la la!',nm(k))}}
 let take=null,mr=null,chunks=[],lastRes=null,lastAudio=null;
-function startTake(){take={t0:performance.now(),pts:[]};chunks=[];
-  try{mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.start()}catch(e){mr=null}
+function startTake(){take={t0:performance.now(),pts:[]};chunks=[];au.pause();au.removeAttribute('src');
+  try{mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.start();take.rec=true}catch(e){mr=null}
   const b=$('#rec');b.setAttribute('aria-pressed','true');b.lastChild.textContent='Stop';say('Recording!','Sing your song, then tap Stop');
   (function rec(){if(!take)return;const p={t:(performance.now()-take.t0)/1000,m:cur};take.pts.push(p);if(p.t>180)return stopTake();setTimeout(rec,25)})()}
 function stopTake(silent){if(!take)return;const t=take;take=null;
@@ -463,8 +469,15 @@ function stopTake(silent){if(!take)return;const t=take;take=null;
   if(!st){say('I couldn’t hear you','Sing a bit louder or closer');return}
   const d=new Date();res.title=`Take at ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`;lastRes=res;
   logHist({a:'Sing Along',r:`${Math.round(st.inTune*100)}% in tune`,lo:st.lo,hi:st.hi});
+  const card=takeCard(res);res.card=card;
   addStars(st.stars);chime();burst(40);
-  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],`You earned ${st.stars} star${st.stars>1?'s':''}!`,[['again','Again!','b-red'],['home','Home','b-white']])}
+  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky']]:[]),['again','Again!','b-red'],['home','Home','b-white']],cardHtml(card))}
+// tests: finish a Sing Along take from given pitch points, as if she had sung them
+function lastTake(){return lastRes}
+function simTake(pts,silent){take={t0:performance.now(),pts,rec:!silent};stopTake(silent);if(silent)lastRes={pts,dur:pts[pts.length-1].t,title:'Test take'};return lastRes}
+// plays her take back from the report card (tap again to stop)
+function hearMe(b){if(!au.paused){au.pause();return}if(!au.src){b.textContent='…';setTimeout(()=>{b.textContent='▶ Hear me!';if(au.src)hearMe(b)},400);return}
+  au.currentTime=0;const p=au.play();if(p&&p.catch)p.catch(()=>{});b.textContent='⏸ Stop';au.onpause=au.onended=()=>{b.textContent='▶ Hear me!'}}
 
 // ---------- Catch the Star ----------
 const G={state:'idle',target:64,hold:0,caught:0,lv:0,t0:0,timer:0};
@@ -502,7 +515,7 @@ function songBtns(on){for(const id of ['#shear','#spick','#skeyDn','#skeyUp'])if
 const songList=()=>SONGS.concat(store.get('mysongs',[]));
 const songId=(g,i)=>g.id?'my'+g.id:i;
 function songPick(){songClear();if(store.get('mysongs',[]).length)pianoLoad();SG.state='pick';songBtns(false);SG.notes=[];say('Echo Songs','');const best=store.get('songs',{});
-  $('#winSt').innerHTML='';$('#winH').textContent='Pick a song!';$('#winP').textContent='';$('.winbox').classList.add('wide');
+  $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Pick a song!';$('#winP').textContent='';$('.winbox').classList.add('wide');
   $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="song${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div>`;$('#win').hidden=false}
 // Her song key (pc.range.home, found by singing a familiar song in Voice Rocket): play each song with its home note on hers,
 // in whichever octave fits her range and sits closest to where she sang. Built-in songs are written from their home note (0);
@@ -599,7 +612,7 @@ function keyFit(pts,mel){const B=10,LO=36,h=new Float32Array(60*B);for(const p o
   let near=0;for(const p of pts)if(O.some(o=>Math.abs(p-bk-o)<.6))near++;return{k:bk,home:Math.round(bk),fit:pts.length?near/pts.length:0}}
 function rBtns(running){$('#rgo').hidden=running;$('#rdone').hidden=!(running&&R.phase==='song');$('#rhear').hidden=!running||R.phase==='song';$('#rcant').hidden=!running||R.phase==='song'}
 function rocketStart(){clearTimeout(R.timer);R.state='pick';R.phase='pick';R.home=null;rBtns(false);$('#rgo').hidden=true;say('Voice Rocket','');
-  $('#winSt').innerHTML='';$('#winH').textContent='Sing a song you know!';$('#winP').textContent='Pick one';$('.winbox').classList.remove('wide');
+  $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Sing a song you know!';$('#winP').textContent='Pick one';$('.winbox').classList.remove('wide');
   $('#winRow').innerHTML=`<div class="songs" style="grid-template-columns:repeat(2,minmax(0,1fr));width:100%">${FAM.map((f,i)=>`<button class="big b-white songb" data-w="fam${i}"><span class="e">${f.e}</span><span>${esc(f.n)}</span></button>`).join('')}</div>`;$('#win').hidden=false}
 function rSongStart(i){clearTimeout(R.timer);$('#win').hidden=true;R.fam=i;R.phase='song';R.state='sing';R.pts=[];R.heard=[];R.ok=[];R.voiced=0;R.quiet=0;R.prev=null;R.run=null;R.t0=performance.now();rBtns(true);
   say(`Sing ${FAM[i].n}!`,'Sing it your way, then tap I’m done')}
@@ -719,8 +732,67 @@ function drawSky(now){
 // ---------- grown-ups report ----------
 const keyTxt=r=>r&&r.home!=null?`${NN[r.home%12]} major (home note ${nm(r.home)}). She sang ${r.song||'her song'} from ${nm(r.clo)} to ${nm(r.chi)}${r.fit!=null?`, ${r.fit}% of it on the tune's notes`:''}.`:'not found yet (run Voice Rocket)';
 let RES=null;
+const centsTxt=c=>Math.abs(c)<8?'right on the piano':`${Math.round(Math.abs(c))}¢ ${c<0?'flat':'sharp'}`;
+const driftTxt=d=>Math.abs(d)<25?'Held steady':`${d<0?'Sank':'Rose'} ${Math.round(Math.abs(d))}¢`;
+const keyLine=a=>a?`${a.name}, key sits ${centsTxt(a.off)}, drift ${Math.round(a.drift)}¢ ${a.long?'over the take':'(take too short to judge)'}, in tune with herself ${Math.round(a.inTuneSelf*100)}%, ${a.outs.length} held note${a.outs.length===1?'':'s'} outside the key${a.outs.length?' ('+a.outs.slice(0,8).map(s=>`${nm(Math.round(s.m))} at ${s.t0.toFixed(1)}s`).join(', ')+')':''}, scoops ${a.scoops} of ${a.notes.length} notes, wobble ${a.wob==null?'n/a':Math.round(a.wob)+'¢'}`:'not enough steady singing to analyze';
 const cls=e=>Math.abs(e)<=20?'ok':Math.abs(e)<=40?'near':'off';
 const leanTxt=l=>Math.abs(l)<8?'Right on':Math.round(Math.abs(l))+'¢ '+(l<0?'flat':'sharp');
+// ---------- smarter take analysis ----------
+// Finds the key she sang in and where it sits against the piano, how far that tuning drifts (window by window),
+// how in tune she is with her own key, held notes outside the key, scoops (slow slides of over half a step into a note) and wobble.
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17],MAJ=[0,2,4,5,7,9,11];
+const pcOf=m=>((Math.round(m)%12)+12)%12;
+function circOff(ms){let x=0,y=0;for(const m of ms){const a=2*Math.PI*m;x+=Math.cos(a);y+=Math.sin(a)}return Math.atan2(y,x)/(2*Math.PI)}
+function corr(a,b){const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let num=0,da=0,db=0;for(let i=0;i<n;i++){num+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return da&&db?num/Math.sqrt(da*db):0}
+function analyze(r){if(r.an!==undefined)return r.an;
+  const P=r.pts,n=P.length,dt=n>1?r.dur/(n-1):.025;
+  // steady points only, so slides and breaths don't pull the tuning estimate
+  const stable=[];for(let i=2;i<n;i++){const a=P[i-2].m,b=P[i-1].m,c=P[i].m;if(a!=null&&b!=null&&c!=null&&Math.abs(c-a)<.15&&Math.abs(c-b)<.1)stable.push(P[i])}
+  if(stable.length*dt<1)return r.an=null;
+  // tuning of her note grid against the piano, about every 6 s
+  const WIN=6;let ws=[];
+  for(let t=0;t<r.dur+1e-6;t+=WIN){const ms=stable.filter(p=>p.t>=t&&p.t<t+WIN);if(ms.length*dt>=1.5)ws.push({t:ms.reduce((a,p)=>a+p.t,0)/ms.length,o:circOff(ms.map(p=>p.m)),w:ms.length})}
+  if(!ws.length)ws=[{t:r.dur/2,o:circOff(stable.map(p=>p.m)),w:stable.length}];
+  for(let i=1;i<ws.length;i++){while(ws[i].o-ws[i-1].o>.5)ws[i].o--;while(ws[i].o-ws[i-1].o<-.5)ws[i].o++}
+  const W=ws.reduce((a,w)=>a+w.w,0),mo=ws.reduce((a,w)=>a+w.o*w.w,0)/W,sh=Math.round(mo);for(const w of ws)w.o-=sh;
+  const offAt=t=>{if(t<=ws[0].t)return ws[0].o;for(let i=1;i<ws.length;i++)if(t<=ws[i].t){const a=ws[i-1],b=ws[i];return a.o+(b.o-a.o)*(t-a.t)/(b.t-a.t)}return ws[ws.length-1].o};
+  let drift=0;if(ws.length>1){const mt=ws.reduce((a,w)=>a+w.t,0)/ws.length,mv=ws.reduce((a,w)=>a+w.o,0)/ws.length;let nu=0,de=0;for(const w of ws){nu+=(w.t-mt)*(w.o-mv);de+=(w.t-mt)**2}const vt=P.filter(p=>p.m!=null);drift=de?nu/de*(vt[vt.length-1].t-vt[0].t)*100:0}
+  // her pitch measured against her own (drifting) note grid
+  const q=P.map(p=>p.m==null?null:p.m-offAt(p.t));
+  const segs=[];let c=null;const close=()=>{if(c&&c.t1-c.t0>=.15)segs.push(c)};
+  for(let i=0;i<n;i++){const k=q[i]==null?null:Math.round(q[i]);if(c&&k===c.k){c.i1=i;c.t1=P[i].t}else{close();c=k==null?null:{k,i0:i,i1:i,t0:P[i].t,t1:P[i].t}}}close();
+  if(!segs.length)return r.an=null;
+  const errs=segs.flatMap(s=>q.slice(s.i0,s.i1+1).map(v=>(v-s.k)*100)),inTuneSelf=errs.filter(e=>Math.abs(e)<=20).length/errs.length;
+  // key: duration-weighted pitch classes against major/minor key profiles; songs usually end on home
+  const h=new Array(12).fill(0);for(const s of segs)h[pcOf(s.k)]+=s.t1-s.t0;
+  const fin=[...segs].reverse().find(s=>s.t1-s.t0>=.3),fpc=fin?pcOf(fin.k):-1;let best=-9,T=0,minor=false;
+  for(let t=0;t<12;t++)for(const[mi,pr]of[[false,KMAJ],[true,KMIN]]){const sc=corr(h,pr.map((_,i)=>pr[(i-t+12)%12]))+(t===fpc?.1:0);if(sc>best){best=sc;T=t;minor=mi}}
+  const scale=new Set(MAJ.map(x=>((minor?T+3:T)+x)%12));if(minor)scale.add((T+11)%12);
+  const notes=segs.filter(s=>s.t1-s.t0>=.2);let scoops=0,wsum=0,wn=0;
+  for(const s of notes){s.m=P.slice(s.i0,s.i1+1).reduce((a,p)=>a+p.m,0)/(s.i1-s.i0+1);s.out=!scale.has(pcOf(s.k))&&s.t1-s.t0>=.3;
+    // scoop: walk back from where she arrives on the note while the pitch keeps sliding toward it
+    let a=s.i0;while(a<=s.i1&&Math.abs(q[a]-s.k)>.25)a++;
+    if(a<=s.i1&&a>0&&q[a-1]!=null){const dir=Math.sign(s.k-q[a-1]);let j=a-1,stall=0;
+      while(j>0&&q[j-1]!=null&&a-j<24&&Math.abs(s.k-q[j-1])<4){const d=(q[j]-q[j-1])*dir;if(d<.01){if(++stall>1)break}else stall=0;j--}
+      j+=stall;const ext=Math.abs(s.k-q[j]),tm=P[a].t-P[j].t;s.scoop=ext>=.5&&tm>=.12&&ext/tm<=12;if(s.scoop)scoops++}
+    if(s.t1-s.t0>=.4){const e=[];for(let i=s.i0;i<=s.i1;i++)if(P[i].t>=s.t0+.1)e.push((q[i]-s.k)*100);if(e.length>3){const mu=e.reduce((x,y)=>x+y,0)/e.length;wsum+=Math.sqrt(e.reduce((x,y)=>x+(y-mu)**2,0)/e.length);wn++}}}
+  const outs=notes.filter(s=>s.out);
+  return r.an={key:T,minor,name:`${NN[T]} ${minor?'minor':'major'}`,scale,off:ws.reduce((a,w)=>a+w.o*w.w,0)/W*100,drift,ws,inTuneSelf,notes,outs,scoops,wob:wn?wsum/wn:null,steadyN:wn,long:ws.length>1}}
+// Piper's report card: up to two things that went well, and one thing to try next. Pictures and words only.
+function takeCard(r){const st=stats(r),an=analyze(r),good=[];let tip=['🚀','Try a new song next!'];if(!st)return{good:[['🎤','Brave singing! Every song makes your voice stronger.']],tip,stars:1};
+  const nN=an?an.notes.length:0,sr=nN?an.scoops/nN:0,wob=an?an.wob:st.wob,few=an&&an.outs.length>=2;
+  if(st.best>=.75&&!few)good.push(['🎯','Your notes were right on!']);
+  if(an&&an.long&&Math.abs(an.drift)<25&&!an.outs.length)good.push(['🏠','Your song stayed in its home key!']);
+  if(wob!=null&&wob<=12&&(!an||an.steadyN>=3))good.push(['🕯️','You held your notes nice and steady!']);
+  if(nN>=4&&sr<=.1)good.push(['🐸','You hopped right onto your notes!']);
+  if(!good.length)good.push(['🎤','Brave singing! Every song makes your voice stronger.']);
+  if(few)tip=['👂','Some notes wandered off. Listen to that part, then sing it slowly.'];
+  else if(an&&an.drift<=-35)tip=['🎈','Take a big balloon breath and think up high!'];
+  else if(an&&an.drift>=35)tip=['🤫','Sing softer, like telling a secret.'];
+  else if(an&&an.scoops>=2&&sr>=.25)tip=['🐸','Hop right onto each note, like a frog onto a lily pad!'];
+  else if(wob!=null&&wob>18)tip=['🕯️','Hold each note still, like a candle flame.'];
+  return{good:good.slice(0,2),tip,stars:st.stars}}
+function cardHtml(c){return`<div class="rc">${c.good.map(([e,t])=>`<div class="rc-good"><span class="e">${e}</span><span>${esc(t)}</span></div>`).join('')}<div class="rc-try"><span class="e">${c.tip[0]}</span><span><small>Try this next</small>${esc(c.tip[1])}</span></div></div>`}
 function stats(r){
   const v=r.pts.filter(p=>p.m!=null);if(v.length<15)return null;
   const segs=[];let c=null;const close=()=>{if(c&&c.t1-c.t0>=0.15)segs.push(c)};
@@ -730,32 +802,42 @@ function stats(r){
   let lo=Math.round(pct(.03)),hi=Math.round(pct(.97));if(segs.length){lo=Math.min(...segs.map(s=>s.k));hi=Math.max(...segs.map(s=>s.k))}
   let errs=segs.flatMap(s=>s.ms.map(m=>(m-s.k)*100));if(!errs.length)errs=v.map(p=>(p.m-Math.round(p.m))*100);
   const inTune=errs.filter(e=>Math.abs(e)<=20).length/errs.length,lean=errs.reduce((a,b)=>a+b,0)/errs.length,wob=segs.length?segs.reduce((a,s)=>a+s.sd,0)/segs.length:0;
-  return{segs,lo,hi,inTune,lean,wob,stars:1+(inTune>=.55)+(inTune>=.75)}}
+  const an=analyze(r),best=Math.max(inTune,an?an.inTuneSelf:0);
+  return{segs,lo,hi,inTune,lean,wob,best,stars:1+(best>=.55)+(best>=.75)}}
 function drawRes(){
   const s=$('#roll'),w=s.clientWidth,h0=s.clientHeight;if(!w||!h0)return;const r=RES;if(!r){s.innerHTML='';return}const st=stats(r);
   let lo=(st?st.lo:60)-2,hi=(st?st.hi:67)+2;while(hi-lo<9){lo--;hi++}
   const nL=hi-lo+1,h=h0/nL,K=w<520?42:58,x=t=>K+6+(t/r.dur)*(w-K-14),y=m=>h0-(m-lo+0.5)*h;let g='';
-  for(let m=lo;m<=hi;m++){const tp=h0-(m-lo+1)*h,b=isBlack(m);if(b)g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--line)" opacity=".55"/>`;
+  const an=analyze(r);
+  for(let m=lo;m<=hi;m++){const tp=h0-(m-lo+1)*h,b=isBlack(m);if(an&&an.scale.has(pcOf(m-an.off/100)))g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--sun)" opacity=".16"/>`;if(b)g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--line)" opacity=".55"/>`;
     g+=`<g data-m="${m}"><rect x="0" y="${tp+.5}" width="${b?K*.62:K}" height="${h-1}" rx="3" fill="${b?'var(--ink)':'var(--card)'}" stroke="var(--line)"/>`;
     if(!b&&(h>=15||m%12===0))g+=`<text x="${K-6}" y="${tp+h/2+4}" text-anchor="end" fill="var(--soft)">${nm(m)}</text>`;g+='</g>'}
   const P={ok:'',near:'',off:''};
   for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
     P[cls((b.m-Math.round(b.m))*100)]+=`M${x(a.t).toFixed(1)} ${y(a.m).toFixed(1)}L${x(b.t).toFixed(1)} ${y(b.m).toFixed(1)}`}
   for(const k of ['ok','near','off'])g+=`<path d="${P[k]}" stroke="var(--${k})" stroke-width="${w<520?3:4}" stroke-linecap="round" fill="none"/>`;
+  if(an)for(const n of an.notes){if(!n.out&&!n.scoop)continue;const cx=(x(n.t0)+x(n.t1))/2,cy=y(n.m);
+    g+=n.out?`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${Math.max(10,(x(n.t1)-x(n.t0))/2+6).toFixed(1)}" ry="${Math.max(10,h*.7).toFixed(1)}" fill="none" stroke="var(--red)" stroke-width="2.5"><title>${nm(Math.round(n.m))}: not in her key</title></ellipse>`:`<text x="${x(n.t0).toFixed(1)}" y="${(cy+h*.9+10).toFixed(1)}" text-anchor="middle" font-size="13" fill="var(--soft)">↗<title>scooped up</title></text>`}
   g+=`<line id="ph" x1="${K}" x2="${K}" y1="0" y2="${h0}" stroke="var(--red)" stroke-width="2" opacity="0"/>`;s.innerHTML=g}
 new ResizeObserver(drawRes).observe($('#roll'));
+function noteFlags(an,s){if(!an)return'';const mid=(s.t0+s.t1)/2,n=an.notes.find(n=>n.t0<=mid&&n.t1>=mid);if(!n)return'';return(n.out?', <b style="color:var(--off)">not in her key</b>':'')+(n.scoop?', scooped up':'')}
 function renderGrown(){
   RES=lastRes;$('#noTake').hidden=!!RES;$('#resTitle').textContent=RES?.title||'Last take';
-  const st=RES?stats(RES):null,T=$('#tiles'),rg=store.get('range',null);
+  const st=RES?stats(RES):null,an=RES?analyze(RES):null,T=$('#tiles'),rg=store.get('range',null);
   if(!st){T.innerHTML=`<div><b>${stars}</b><span>stars collected</span></div><div><b>${rg?nm(rg.lo)+'–'+nm(rg.hi):'–'}</b><span>her range</span></div><div><b>–</b><span>no take yet</span></div><div><b>–</b><span>usual lean</span></div>`;
     $('#tips').innerHTML=rg?'<li><b>Record a take</b>In Sing Along, have her tap Record and sing one verse of a favorite song.</li>':'<li><b>Start with Voice Rocket</b>She sings a song she knows, which finds her song key, then copies notes the rocket plays, climbing until she can’t reach, then going down. That finds her range. Echo Songs then plays every song in her key, and Catch the Star picks notes inside her range.</li>';$('#notes').innerHTML=''}
-  else{T.innerHTML=`<div><b class="stars">${[1,2,3].map(i=>i<=st.stars?'★':'<em>★</em>').join('')}</b><span>stars for this take</span></div><div><b>${Math.round(st.inTune*100)}%</b><span>of held notes in tune</span></div><div><b>${nm(st.lo)}–${nm(st.hi)}</b><span>notes she sang</span></div><div><b>${leanTxt(st.lean)}</b><span>usual lean</span></div>`;
-    const tips=[];if(st.lean<-10)tips.push(['Notes land a little flat','Imagine each note on a shelf just above her head, and keep breath flowing to the end of the note.']);
+  else{T.innerHTML=`<div><b class="stars">${[1,2,3].map(i=>i<=st.stars?'★':'<em>★</em>').join('')}</b><span>stars for this take</span></div><div><b>${Math.round(st.inTune*100)}%</b><span>of held notes in tune</span></div><div><b>${nm(st.lo)}–${nm(st.hi)}</b><span>notes she sang</span></div><div><b>${leanTxt(st.lean)}</b><span>usual lean</span></div>`+(an?`<div><b>${NN[an.key]}</b><span>her key${an.minor?' (minor)':''}, ${esc(centsTxt(an.off))}</span></div><div><b>${Math.round(an.inTuneSelf*100)}%</b><span>in tune with herself</span></div><div><b>${an.long?driftTxt(an.drift):'–'}</b><span>drift across the take</span></div><div><b>${an.scoops} of ${an.notes.length}</b><span>notes scooped into</span></div>`:'');
+    const tips=[];
+    if(an&&an.outs.length>=2)tips.push(['Notes outside her key',`${an.outs.length} held notes fell outside ${an.name} (circled on the piano roll). Play the take, find that spot, and have her sing it slowly with the piano.`]);
+    if(an&&an.long&&Math.abs(an.drift)>=35)tips.push([`Her key ${an.drift<0?'sank':'rose'} during the song`,`It slid about ${Math.round(Math.abs(an.drift))}¢ ${an.drift<0?'flat':'sharp'} from start to finish. That's normal when singing without music. ${an.drift<0?'A big breath and a bright, "think high" sound help':'Singing softer and relaxing the jaw help'}, and Echo Songs keeps her anchored to the piano.`]);
+    if(an&&an.scoops>=2&&an.scoops/an.notes.length>=.25)tips.push(['Scooping into notes',`She slides up into ${an.scoops} of ${an.notes.length} notes. Hum the note first, then sing it "right on top", like a frog hopping onto a lily pad.`]);
+    if(an&&an.inTuneSelf-st.inTune>=.2)tips.push(['In tune with herself',`Her notes fit each other well (${Math.round(an.inTuneSelf*100)}%) even where they sit off the piano. That's good relative pitch. Catch the Star and Echo Songs will line it up with the piano.`]);
+    if(st.lean<-10)tips.push(['Notes land a little flat','Imagine each note on a shelf just above her head, and keep breath flowing to the end of the note.']);
     if(st.lean>10)tips.push(['Notes land a little sharp','Usually from pushing. Relax the jaw and sing softer, like telling a secret.']);
     tips.push(st.wob>18?['Held notes wobble','Practice "birthday candle" breathing, then hold one comfortable note on "oo" for 5 seconds.']:['Held notes are steady','Good breath support. Try holding notes a little longer.']);
     tips.push(['Her comfortable zone',rg?`Voice Rocket found ${nm(rg.lo)} to ${nm(rg.hi)}${rg.home!=null?`, and she sings songs most easily around ${nm(rg.clo)} to ${nm(rg.chi)} (key of ${NN[rg.home%12]})`:''}. Pick songs or keys inside it.`:`${nm(st.lo)} to ${nm(st.hi)} in this take. Run Voice Rocket to find her full range.`]);
     $('#tips').innerHTML=tips.map(([a,b])=>`<li><b>${esc(a)}</b>${esc(b)}</li>`).join('');
-    $('#notes').innerHTML=st.segs.slice(0,40).map(s=>{const c=Math.round(s.c);return`<tr><td><b>${nm(s.k)}</b></td><td>${s.t0.toFixed(1)}s</td><td class="n">${(s.t1-s.t0).toFixed(1)}s</td><td class="n" style="color:var(--${cls(c)})">${Math.abs(c)<5?'on it':Math.abs(c)+'¢ '+(c<0?'flat':'sharp')}</td><td>${s.sd>18?'wobbly':'steady'}</td></tr>`}).join('')}
+    $('#notes').innerHTML=st.segs.slice(0,40).map(s=>{const c=Math.round(s.c);return`<tr><td><b>${nm(s.k)}</b></td><td>${s.t0.toFixed(1)}s</td><td class="n">${(s.t1-s.t0).toFixed(1)}s</td><td class="n" style="color:var(--${cls(c)})">${Math.abs(c)<5?'on it':Math.abs(c)+'¢ '+(c<0?'flat':'sharp')}</td><td>${s.sd>18?'wobbly':'steady'}${noteFlags(an,s)}</td></tr>`}).join('')}
   const h=store.get('hist',[]);$('#hist').innerHTML=h.slice(0,12).map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.a||'')}</td><td class="n">${esc(r.r||'')}</td><td>${r.lo!=null?esc(nm(+r.lo)+'–'+nm(+r.hi)):''}</td></tr>`).join('')||'<tr><td colspan="4">Nothing yet.</td></tr>';
   $('#stkTxt').textContent=`${unlocked()} of ${STK.length} unlocked`;
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';$('#keyTxt').textContent=keyTxt(rg);
@@ -765,7 +847,8 @@ $('#diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(
 $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
   const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Song key: ${keyTxt(rg)}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Echo Songs keys: ${songList().map((g,i)=>{const[a,b]=songSpan(g,i),j=keyAdj(songId(g,i));return`${g.n} ${nm(a)}–${nm(b)}${j?` (${j>0?'+':''}${j} from auto)`:''}`}).join(', ')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
-  if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
+  if(st){const an=analyze(RES),c=RES.card||takeCard(RES);txt.push(`Last take key: ${keyLine(an)}`,`Report card she saw: ${c.stars} stars; went well: ${c.good.map(g=>g[1]).join(' / ')}; try next: ${c.tip[1]}`)}
+  if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune with the piano (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
   txt.push('Recent: '+h.slice(0,10).map(r=>`${r.d} ${r.a} ${r.r}`).join('; '));
   const b=$('#copy');try{await navigator.clipboard.writeText(txt.join('\n'));b.textContent='Copied'}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy report for Claude',1800)});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
