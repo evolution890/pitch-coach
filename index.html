@@ -200,7 +200,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:2px solid transparent;cursor:pointer;margin-top:6px;background:var(--card)}
 .ph.sel{border-color:var(--red)}.ph>span:first-child{font-weight:800;font-size:14px;color:var(--soft);min-width:5.5em}
 .chip{display:inline-block;padding:2px 8px;border-radius:8px;background:var(--lane);font-weight:700;font-size:14px}.chip sub{font-weight:600;color:var(--soft)}
-.ph .sp{flex:1}.ph input.pw{flex-basis:100%;min-width:0;font-size:15px;padding:5px 10px}
+.ph .sp{flex:1}.chip{text-align:center;vertical-align:top}.chip .sy{display:block;font-style:normal;font-weight:600;font-size:13px;color:var(--soft);white-space:nowrap}.ph .warn{color:var(--red)}.ph input.pw{flex-basis:100%;min-width:0;font-size:15px;padding:5px 10px}
 .pianowrap{overflow-x:auto;margin-top:12px;-webkit-overflow-scrolling:touch}
 .piano{position:relative;height:150px;display:flex;min-width:760px}
 .wk{flex:1;border:1px solid #c9c4d6;background:#fff;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px Nunito,sans-serif;color:#8a8599;cursor:pointer;touch-action:manipulation}
@@ -255,7 +255,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     <div id="myList"></div>
     <div class="row2"><button id="myNew">New song</button><button id="myImp">Import from text</button></div>
     <div id="imp" class="ed" hidden>
-      <p class="note" style="margin-top:0">Paste letter notes, such as a tab from a website. Each line becomes one phrase, and so does each part between <b>|</b> or <b>/</b> marks. Notes look like <b>C D E</b>, <b>F#4</b> or <b>Bb</b>; an octave number is optional, and without one the nearest note to the previous one is used. Add a length with a colon, like <b>G:2</b> for 2 beats or <b>E:.5</b> for half a beat. Put a line of words right above a line of notes and they become that phrase’s words, shown under the bubbles (then <b>|</b> marks are just bar lines). One syllable goes with each note; write <b>cas-tle</b> to split a word yourself. Other lines of words are skipped. A first line starting with <b>#</b> is used as the name.</p>
+      <p class="note" style="margin-top:0">Paste letter notes, such as a tab from a website. Each line becomes one phrase, and so does each part between <b>|</b> or <b>/</b> marks. Notes look like <b>C D E</b>, <b>F#4</b> or <b>Bb</b>; an octave number is optional, and without one the nearest note to the previous one is used. Add a length with a colon, like <b>G:2</b> for 2 beats or <b>E:.5</b> for half a beat. Put a line of words right above a line of notes and they become that phrase’s words, shown under the bubbles (then <b>|</b> marks are just bar lines). Each note gets one syllable. The words are split for you, and you can check and fix them in the editor: <b>cas-tle</b> splits a word, <b>cloud_</b> holds a word onto the next note, <b>How~I</b> puts two words on one note, and tapping a note slides its word later. Other lines of words are skipped. A first line starting with <b>#</b> is used as the name.</p>
       <textarea id="impTxt" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="# My song&#10;E D C D E E E:2&#10;D D D:2 | E G G:2"></textarea>
       <div class="row2"><button id="impGo" style="background:var(--ink);color:var(--bg)">Import</button><button id="impCancel">Cancel</button></div>
       <p class="note" id="impMsg"></p>
@@ -263,6 +263,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     <div id="ed" class="ed" hidden>
       <div class="row2" style="margin-top:0"><input type="text" id="edName" maxlength="24" placeholder="Song name" aria-label="Song name"><div class="seg emo" id="edEmo"></div></div>
       <div id="edPh"></div>
+      <p class="note" style="margin:6px 0 0">Words: each note shows the syllable sung on it. Tap a note to slide its word one note later, or tap a <b>·</b> (a held note) to slide the words back.</p>
       <div class="row2"><span style="font-weight:700">Next note is</span><div class="seg" id="edLen"><button data-l=".5">short</button><button data-l="1">1 beat</button><button data-l="1.5">1½</button><button data-l="2">2 beats</button><button data-l="3">long</button></div></div>
       <div class="pianowrap"><div class="piano" id="piano"></div></div>
       <div class="row2"><button id="edUndo">Undo note</button><button id="edNewPh">Start next phrase</button><button id="edPlayAll">Play whole song</button></div>
@@ -479,19 +480,37 @@ function phraseNext(){if(M.mode!=='song')return;const g=SG.g,id=songId(g,SG.song
   if(n>(best[id]||0)){best[id]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
   say('Ta-da!','');addStars(n);chime();burst(60);
   winCard(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[['again','Again!','b-red'],['songs','Songs','b-sun'],['home','Home','b-white']])}
-// Words: one syllable per note. "cas-tle" splits a word by hand; otherwise syllables are guessed.
+// Words: one cell per note. Saved text spells the alignment out: "cas-tle" = two notes, "cloud_" = held one more note, "How~I" = two words on one note.
+// Plain words (an imported lyric line, or typed with no marks) are split by a syllable guess once, then saved spelled out, so playback never guesses.
 function sylCount(w){w=w.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z']/g,'');let x=0;
   if(/n't$/.test(w)){w=w.slice(0,-3);if(/[^aeiouy]$/.test(w)&&!/^(ca|wo|do|ai)$/.test(w))x=1}
   w=w.replace(/'.*$/,'');if(!w)return 0;
   w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,'').replace(/([^aeiou])y([aeiou])/g,'$1y.$2');const m=w.match(/[aeiouy]{1,2}/g);return Math.max(1,m?m.length:1)+x}
-function lyrLayout(txt,N){if(!txt||!N)return[];const U=[];
-  for(const wd of txt.trim().split(/\s+/)){const parts=wd.split(/(?<=\w)-(?=\w)/);
-    if(parts.length>1)parts.forEach((p,i)=>U.push({t:p+(i<parts.length-1?'-':''),n:1}));else if(/\w/.test(wd))U.push({t:wd,n:sylCount(wd)||1});else if(U.length)U[U.length-1].t+=' '+wd}
-  let S=U.reduce((a,u)=>a+u.n,0);
-  while(S>N){let k=-1;for(let i=U.length-1;i>=0;i--)if(U[i].n>1&&(k<0||U[i].n>U[k].n))k=i;if(k<0)break;U[k].n--;S--}
-  while(U.length>N){let k=0;for(let i=1;i<U.length-1;i++)if(U[i].t.length+U[i+1].t.length<U[k].t.length+U[k+1].t.length)k=i;U[k].t+=' '+U[k+1].t;U.splice(k+1,1)}
-  S=U.reduce((a,u)=>a+u.n,0);if(S<N)U[U.length-1].n+=N-S;
-  let a=0;return U.map(u=>{const r={t:u.t,a,z:a+u.n-1};a+=u.n;return r})}
+const HOLD=null,lyrMarked=t=>/[-_~]/.test(t);
+function hyph(w){const n=sylCount(w);if(n<2)return[w];const lo=w.toLowerCase(),V=i=>/[aeiouy]/.test(lo[i])&&!(lo[i]==='y'&&i===0),G=[];
+  for(let i=0;i<lo.length;i++){if(!V(i))continue;const g=G[G.length-1];if(g&&g[1]===i&&!(lo[i-1]==='y'&&i>1&&!V(i-2))&&!(lo[i]==='y'))g[1]=i+1;else G.push([i,i+1])}
+  const cut=[];for(let g=0;g<Math.min(n,G.length)-1;g++){const a=G[g][1],b=G[g+1][0],c=lo.slice(a,b);
+    cut.push(c.length===0?b:c.length===1?a:c==='ck'?b:/^(th|ch|sh|ph|wh)$/.test(c)?a:a+1)}
+  if(cut.length&&/[^aeiouy]ing$/.test(lo)){const e=lo.length-3;cut[cut.length-1]=lo[e-1]===lo[e-2]?e-1:e}
+  const P=[];let s0=0;for(const c of cut){if(c>s0&&c<w.length){P.push(w.slice(s0,c));s0=c}}P.push(w.slice(s0));return P}
+function joinCells(c){let k=0;for(let i=1;i<c.length-1;i++)if(c[i]!==HOLD&&c[i+1]!==HOLD&&(c[k]===HOLD||c[k+1]===HOLD||c[i].length+c[i+1].length<c[k].length+c[k+1].length))k=i;
+  const a=c[k]??'',b=c[k+1]??'';c.splice(k,2,/-$/.test(a)?a.slice(0,-1)+b:(a+' '+b).trim())}
+function parseCells(t){const C=[];if(!t)return C;
+  for(const word of t.trim().split(/\s+/)){const P=word.split('-');while(P.length>1&&P[P.length-1]==='')P.pop();
+    P.forEach((p,i)=>{const m=/^(.*?)(_*)$/.exec(p),core=m[1].replace(/~/g,' ').trim();
+      if(core){if(!/\w/.test(core)&&C.length&&C[C.length-1]!==HOLD)C[C.length-1]+=' '+core;else C.push(core+(i<P.length-1?'-':''))}
+      for(let h=0;h<m[2].length;h++)C.push(HOLD)})}
+  return C}
+function cellsText(C){let o='';C.forEach((c,i)=>{if(c===HOLD){o=/-$/.test(o)?o.slice(0,-1)+'_-':o+'_';return}
+  if(o&&!/-$/.test(o))o+=' ';o+=c.replace(/ /g,'~')});return o}
+function fitCells(C,N){C=C.slice();while(C.length>N){const h=C.lastIndexOf(HOLD);if(h>=0)C.splice(h,1);else joinCells(C)}while(C.length<N)C.push(HOLD);return C}
+function autoWords(t,N){t=(t||'').trim();if(!t||lyrMarked(t)||!N)return t;
+  const Wd=[];for(const w of t.split(/\s+/)){if(!/\w/.test(w)&&Wd.length)Wd[Wd.length-1].w+=' '+w;else Wd.push({w})}
+  Wd.forEach(x=>x.p=hyph(x.w));let S=Wd.reduce((a,x)=>a+x.p.length,0);
+  while(S>N){let k=-1;for(let i=Wd.length-1;i>=0;i--)if(Wd[i].p.length>1&&(k<0||Wd[i].p.length>Wd[k].p.length))k=i;if(k<0)break;S-=Wd[k].p.length-1;Wd[k].p=[Wd[k].w]}
+  const C=Wd.flatMap(x=>x.p.map((p,i)=>p+(i<x.p.length-1?'-':'')));while(C.length>N)joinCells(C);return cellsText(fitCells(C,N))}
+function lyrLayout(t,N){if(!t||!N)return[];const U=[];
+  fitCells(parseCells(t),N).forEach((c,j)=>{if(c!==HOLD)U.push({t:c,a:j,z:j});else if(U.length)U[U.length-1].z=j});return U}
 function drawLyrics(g,ys,light){const L=SG.lyr;if(!L||!L.length)return;let fs=Math.min(30,Math.max(16,W*.026));g.font=`600 ${fs}px Fredoka,Nunito,sans-serif`;
   const cx=L.map(u=>(noteX(u.a)+noteX(u.z))/2),lb=L.map((u,i)=>i?(noteX(L[i-1].z)+noteX(u.a))/2:-1e9),rb=L.map((u,i)=>i<L.length-1?(noteX(u.z)+noteX(L[i+1].a))/2:1e9);
   let sc=1;L.forEach((u,i)=>{const w=g.measureText(u.t).width,half=Math.min(cx[i]-lb[i],rb[i]-cx[i])*2-6;if(w>half)sc=Math.min(sc,half/w)});
@@ -687,7 +706,7 @@ function parseSong(txt){let name='',prev=null,words=null;const phrases=[],lyr=[]
     const parts=t.split(/[|\/]/).filter(x=>x.trim());
     if(!parts.some(isNotes)){if(words)skipped.push(words);words=t;continue}
     // A line of words right above a note line gives that phrase its words; then | and / are just bar lines.
-    if(words){const ph=notesOf(parts.filter(isNotes).join(' '));if(ph.length){phrases.push(ph);lyr.push(words)}words=null;continue}
+    if(words){const ph=notesOf(parts.filter(isNotes).join(' '));if(ph.length){phrases.push(ph);lyr.push(autoWords(words,ph.length))}words=null;continue}
     for(const part of parts){if(!isNotes(part)){skipped.push(part.trim());continue}const ph=notesOf(part);if(ph.length){phrases.push(ph);lyr.push('')}}}
   if(words)skipped.push(words);
   return{name,phrases,w:lyr,skipped}}
@@ -706,7 +725,7 @@ function edClose(){ED=null;$('#ed').hidden=true;$('#myNew').hidden=false;edT.for
 function renderEd(){
   $('#edEmo').innerHTML=EMO.map(e=>`<button data-e="${e}" aria-pressed="${e===ED.e}">${e}</button>`).join('');
   document.querySelectorAll('#edLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===ED.len));
-  $('#edPh').innerHTML=ED.p.map((ph,i)=>`<div class="ph${i===ED.sel?' sel':''}" data-p="${i}"><span>Phrase ${i+1}</span>${ph.map(([m,b])=>`<span class="chip">${nm(m)}<sub> ${b===.5?'½':b===1.5?'1½':b}</sub></span>`).join(' ')||'<span class="note" style="margin:0">Tap piano keys to add notes</span>'}<span class="sp"></span><button data-pp="${i}">▶ Play</button><button data-px="${i}" aria-label="Delete phrase">✕</button><input type="text" class="pw" data-pw="${i}" value="${esc(ED.w[i]||'')}" placeholder="Words (optional)" aria-label="Words for phrase ${i+1}"></div>`).join('');
+  $('#edPh').innerHTML=ED.p.map((ph,i)=>`<div class="ph${i===ED.sel?' sel':''}" data-p="${i}"><span>Phrase ${i+1}</span>${ph.length?(C=>ph.map(([m,b],j)=>`<span class="chip" data-c="${j}">${nm(m)}<sub> ${b===.5?'½':b===1.5?'1½':b}</sub>${ED.w[i]?`<i class="sy">${j<C.length?esc(C[j]===HOLD?'·':C[j]):'&nbsp;'}</i>`:''}</span>`).join(' ')+(ED.w[i]&&C.length!==ph.length?`<span class="note warn" style="margin:0;flex-basis:100%">${C.length} syllables for ${ph.length} notes, so ${C.length>ph.length?'the last ones get squeezed':'the last word is held'}.</span>`:''))(parseCells(ED.w[i])):'<span class="note" style="margin:0">Tap piano keys to add notes</span>'}<span class="sp"></span><button data-pp="${i}">▶ Play</button><button data-px="${i}" aria-label="Delete phrase">✕</button><input type="text" class="pw" data-pw="${i}" value="${esc(ED.w[i]||'')}" placeholder="Words (optional): cas-tle splits, cloud_ holds, How~I joins" aria-label="Words for phrase ${i+1}"></div>`).join('');
   const all=ED.p.flat().map(n=>n[0]);$('#edWarn').textContent=all.length&&Math.max(...all)-Math.min(...all)>12?'This song spans more than an octave, so some notes may be outside her comfortable range.':''}
 $('#myNew').addEventListener('click',()=>edOpen(null));
 $('#edCancel').addEventListener('click',edClose);
@@ -720,11 +739,16 @@ $('#edLen').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if
 $('#edName').addEventListener('input',e=>{if(ED)ED.n=e.target.value});
 $('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-k]');if(!k||!ED)return;e.preventDefault();const m=+k.dataset.k;
   tone(m,Math.min(1.2,ED.len*BEAT*.92));flashKey(m);ED.p[ED.sel].push([m,ED.len]);renderEd()});
-$('#edPh').addEventListener('click',e=>{const pp=e.target.closest('[data-pp]'),px=e.target.closest('[data-px]'),row=e.target.closest('[data-p]');
+$('#edPh').addEventListener('click',e=>{const ch=e.target.closest('[data-c]'),rw=e.target.closest('[data-p]');
+  if(ch&&rw&&ED.w[+rw.dataset.p]){const i=+rw.dataset.p,j=+ch.dataset.c,C=parseCells(ED.w[i]);ED.sel=i;if(j<C.length){wordSlide(C,j);ED.w[i]=cellsText(C)}return renderEd()}
+  const pp=e.target.closest('[data-pp]'),px=e.target.closest('[data-px]'),row=e.target.closest('[data-p]');
   if(pp)return playSeq(ED.p[+pp.dataset.pp]);
   if(px){const i=+px.dataset.px;if(ED.p.length>1){ED.p.splice(i,1);ED.w.splice(i,1)}else{ED.p[0]=[];ED.w[0]=''}ED.sel=Math.min(ED.sel,ED.p.length-1);return renderEd()}
   if(row){ED.sel=+row.dataset.p;if(e.target.matches('input'))document.querySelectorAll('#edPh .ph').forEach((r,i)=>r.classList.toggle('sel',i===ED.sel));else renderEd()}});
 $('#edPh').addEventListener('input',e=>{const t=e.target.closest('[data-pw]');if(t&&ED)ED.w[+t.dataset.pw]=t.value});
+$('#edPh').addEventListener('change',e=>{const t=e.target.closest('[data-pw]');if(!t||!ED)return;const i=+t.dataset.pw;ED.w[i]=autoWords(t.value,ED.p[i].length);renderEd()});
+// Tap a note: its word slides one note later (taking up a held note further on). Tap a held note (·): the words after it slide back.
+function wordSlide(C,j){if(C[j]===HOLD){C.splice(j,1);C.push(HOLD);return}const h=C.indexOf(HOLD,j+1);C.splice(j,0,HOLD);if(h>=0)C.splice(h+1,1)}
 $('#edUndo').addEventListener('click',()=>{if(!ED)return;const ph=ED.p[ED.sel];if(ph.length)ph.pop();else if(ED.p.length>1){ED.p.splice(ED.sel,1);ED.w.splice(ED.sel,1);ED.sel=ED.p.length-1}renderEd()});
 $('#edNewPh').addEventListener('click',()=>{if(!ED)return;if(ED.p[ED.p.length-1].length){ED.p.push([]);ED.w.push('')}ED.sel=ED.p.length-1;renderEd()});
 $('#edPlayAll').addEventListener('click',()=>{if(ED)playSeq(ED.p.filter(ph=>ph.length).flatMap(ph=>[...ph,[null,1]]))});
