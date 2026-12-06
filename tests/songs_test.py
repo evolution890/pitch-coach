@@ -78,6 +78,32 @@ async def main():
         await pg.click('#pNext');await pg.wait_for_timeout(200);await pg.screenshot(path=f'{OUT}/s_book2.png')
         await pg.click('#bBack');await pg.wait_for_timeout(200)
         if await pg.is_visible('#newDot'):bad.append('dot not cleared')
+        # song keys: Piper taps Lower in a song; the phrase replays a half step down and the key is kept
+        await pg.evaluate("localStorage.setItem('pc.range',JSON.stringify({lo:57,hi:74}))")
+        await pg.click('[data-go=song]')
+        await pg.wait_for_timeout(800);await pg.evaluate('window.__off=0');await pg.click('[data-w=song1]')
+        for i in range(30):
+            if await pg.text_content('#msg')=='Your turn!':break
+            await pg.wait_for_timeout(200)
+        f0=await pg.evaluate('window.__played.slice()')
+        await pg.screenshot(path=f'{OUT}/s_keybtns.png')
+        await pg.click('#skeyDn')
+        for i in range(30):
+            if await pg.text_content('#msg')=='Your turn!':break
+            await pg.wait_for_timeout(200)
+        f1=await pg.evaluate('window.__played.slice()');keys=await pg.evaluate("localStorage.getItem('pc.keys')")
+        ratio=f0[0]/f1[0] if f0 and f1 else 0;print('lower: first note',round(f0[0],1) if f0 else None,'->',round(f1[0],1) if f1 else None,'keys',keys)
+        if abs(ratio-2**(1/12))>.002 or keys!='{"1":-1}':bad.append('key lower')
+        await pg.click('#back');await pg.wait_for_timeout(300)
+        box=await pg.query_selector('#gate');bb=await box.bounding_box()
+        await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2);await pg.mouse.down();await pg.wait_for_timeout(1700);await pg.mouse.up();await pg.wait_for_timeout(300)
+        row=pg.locator('#keyList .keyrow').nth(1);t0=await row.text_content();print('keys row',t0)
+        if '1 half step lower' not in t0:bad.append('keys row')
+        await row.locator('[data-kd="1"]').click();await row.locator('[data-kd="1"]').click();t1=await pg.locator('#keyList .keyrow').nth(1).text_content();print('after 2x higher',t1)
+        if '1 half step higher' not in t1:bad.append('keys higher')
+        await pg.locator('#keyList .keyrow').nth(1).locator('[data-kr]').click()
+        if await pg.evaluate("localStorage.getItem('pc.keys')")!='{}':bad.append('keys auto')
+        await pg.locator('#keyList').scroll_into_view_if_needed();await pg.screenshot(path=f'{OUT}/s_keys.png')
         ph=await b.new_page(viewport={'width':390,'height':844});await ph.goto(URL);await ph.wait_for_timeout(300);await ph.screenshot(path=f'{OUT}/s_phone.png')
         pt=await b.new_page(viewport={'width':820,'height':1180});await pt.goto(URL);await pt.wait_for_timeout(300);await pt.screenshot(path=f'{OUT}/s_portrait.png')
         print('errors',errs)
