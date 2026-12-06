@@ -4,6 +4,7 @@ sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
 from playwright.async_api import async_playwright
 OUT=os.environ.get('SHOTS','/tmp')
+CASTLE="# Twinkle Test\n\nTwinkle twinkle little star\nC4:1 C4:1 | G4:1 G4:1 | A4:1 A4:1 | G4:2\n\nHow I wonder what you are\nF4 F4 | E4 E4 | D4 D4 | C4:2\n\nUp above the world so high\nG4 G4 | F4 F4 | E4 E4 | D4:2\n"
 async def grown(pg):
     bb=await (await pg.query_selector('#gate')).bounding_box()
     await pg.mouse.move(bb['x']+20,bb['y']+10);await pg.mouse.down();await pg.wait_for_timeout(1700);await pg.mouse.up();await pg.wait_for_timeout(300)
@@ -49,24 +50,38 @@ async def main():
         await pg.click('#myList [data-del]');await pg.click('#myList [data-del]')
         L=await pg.evaluate("JSON.parse(localStorage.getItem('pc.mysongs'))");print('after delete',L)
         if L:bad.append('delete')
-        # import from text: title, lyric lines skipped, | and / split phrases, octave guessing, sharps/flats, lengths
+        # import from text: title, a words line attaches to the note line below it (whose | and / are then bar lines), | and / split other lines, octave guessing, sharps/flats, lengths
         TXT="# Mary Test\nMary had a little lamb\nE D C D E E E:2\nD D D:2 | E G G:2\nla la la la\nE4 D C D E E E E / D D E D C:3\nA B C D\nF#4 Bb4:1.5 c5:½"
         await pg.click('#myImp');await pg.fill('#impTxt',TXT);await pg.click('#impGo')
         name=await pg.input_value('#edName');msg=await pg.text_content('#edMsg')
         chips=await pg.locator('#edPh .ph').evaluate_all("rs=>rs.map(r=>[...r.querySelectorAll('.chip')].map(c=>c.textContent.replace(/\\s+/g,'')))")
         print('imported',name,'|',msg);print(chips)
-        want=[['E41','D41','C41','D41','E41','E41','E42'],['D41','D41','D42'],['E41','G41','G42'],['E41','D41','C41','D41','E41','E41','E41','E41'],['D41','D41','E41','D41','C43'],['A31','B31','C41','D41'],['F♯41','A♯41½','C5½']]
-        if name!='Mary Test' or chips!=want or 'skipping 2 lines' not in msg:bad.append('import')
+        want=[['E41','D41','C41','D41','E41','E41','E42'],['D41','D41','D42'],['E41','G41','G42'],['E41','D41','C41','D41','E41','E41','E41','E41','D41','D41','E41','D41','C43'],['A31','B31','C41','D41'],['F♯41','A♯41½','C5½']]
+        if name!='Mary Test' or chips!=want or 'with words for 2' not in msg or 'skipping' in msg:bad.append('import')
+        pw=await pg.locator('#edPh .pw').evaluate_all("es=>es.map(e=>e.value)");print('words',pw)
+        if pw!=['Mary had a little lamb','','','la la la la','','']:bad.append('import words')
         await pg.click('#edSave')
         ctx=pg.context;await ctx.grant_permissions(['clipboard-read','clipboard-write'])
         await pg.click('#myList [data-cp]');txt=await pg.evaluate('navigator.clipboard.readText()');print('copied text:\n'+txt)
         await pg.click('#myList [data-ed]');before=await pg.locator('#edPh .ph').count();await pg.click('#edCancel')
         await pg.click('#myImp');await pg.fill('#impTxt',txt);await pg.click('#impGo')
         again=await pg.locator('#edPh .ph').evaluate_all("rs=>rs.map(r=>[...r.querySelectorAll('.chip')].map(c=>c.textContent.replace(/\\s+/g,'')))")
-        if again!=want or await pg.input_value('#edName')!='Mary Test':bad.append('round trip')
+        if again!=want or await pg.input_value('#edName')!='Mary Test' or await pg.locator('#edPh .pw').evaluate_all("es=>es.map(e=>e.value)")!=pw:bad.append('round trip')
         await pg.click('#edCancel');await pg.click('#myImp');await pg.fill('#impTxt','just some words here');await pg.click('#impGo')
         print('no-notes message:',await pg.text_content('#impMsg'))
         if 'couldn’t find' not in await pg.text_content('#impMsg'):bad.append('empty import msg')
+        # a tab with words above each line of notes and | bar lines, rendered under the bubbles
+        await pg.fill('#impTxt',CASTLE);await pg.click('#impGo')
+        n=await pg.locator('#edPh .ph').count();print('tab phrases',n,await pg.text_content('#edMsg'))
+        if n!=3 or await pg.input_value('#edName')!='Twinkle Test' or 'with words for 3' not in await pg.text_content('#edMsg'):bad.append('tab import')
+        await pg.fill('#edPh .pw >> nth=0','Twin-kle twinkle little star');await pg.click('#edSave')
+        L=await pg.evaluate("JSON.parse(localStorage.getItem('pc.mysongs'))");g=[x for x in L if x['n']=='Twinkle Test'][0]
+        if len(g['w'])!=3 or g['w'][0]!='Twin-kle twinkle little star' or g['w'][2]!='Up above the world so high':bad.append('tab words saved')
+        await pg.click('#gBack');await pg.click('[data-go=song]');await pg.wait_for_timeout(400)
+        await pg.click('.songb:has-text("Twinkle Test")');await pg.wait_for_timeout(1500)
+        lyr=(await pg.get_attribute('#cv','data-words')).split('|');print('lyrics',lyr)
+        if lyr!=['Twin-','kle','twinkle*2','little*2','star']:bad.append('lyrics layout')
+        await pg.screenshot(path=f'{OUT}/pc_lyrics.png')
         print('errors',errs)
         if errs:bad.append('js errors')
         await b.close()

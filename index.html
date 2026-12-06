@@ -200,7 +200,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:2px solid transparent;cursor:pointer;margin-top:6px;background:var(--card)}
 .ph.sel{border-color:var(--red)}.ph>span:first-child{font-weight:800;font-size:14px;color:var(--soft);min-width:5.5em}
 .chip{display:inline-block;padding:2px 8px;border-radius:8px;background:var(--lane);font-weight:700;font-size:14px}.chip sub{font-weight:600;color:var(--soft)}
-.ph .sp{flex:1}
+.ph .sp{flex:1}.ph input.pw{flex-basis:100%;min-width:0;font-size:15px;padding:5px 10px}
 .pianowrap{overflow-x:auto;margin-top:12px;-webkit-overflow-scrolling:touch}
 .piano{position:relative;height:150px;display:flex;min-width:760px}
 .wk{flex:1;border:1px solid #c9c4d6;background:#fff;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px Nunito,sans-serif;color:#8a8599;cursor:pointer;touch-action:manipulation}
@@ -255,7 +255,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     <div id="myList"></div>
     <div class="row2"><button id="myNew">New song</button><button id="myImp">Import from text</button></div>
     <div id="imp" class="ed" hidden>
-      <p class="note" style="margin-top:0">Paste letter notes, such as a tab from a website. Each line becomes one phrase, and so does each part between <b>|</b> or <b>/</b> marks. Notes look like <b>C D E</b>, <b>F#4</b> or <b>Bb</b>; an octave number is optional, and without one the nearest note to the previous one is used. Add a length with a colon, like <b>G:2</b> for 2 beats or <b>E:.5</b> for half a beat. Lines that are mostly words, like lyrics, are skipped. A first line starting with <b>#</b> is used as the name.</p>
+      <p class="note" style="margin-top:0">Paste letter notes, such as a tab from a website. Each line becomes one phrase, and so does each part between <b>|</b> or <b>/</b> marks. Notes look like <b>C D E</b>, <b>F#4</b> or <b>Bb</b>; an octave number is optional, and without one the nearest note to the previous one is used. Add a length with a colon, like <b>G:2</b> for 2 beats or <b>E:.5</b> for half a beat. Put a line of words right above a line of notes and they become that phrase’s words, shown under the bubbles (then <b>|</b> marks are just bar lines). One syllable goes with each note; write <b>cas-tle</b> to split a word yourself. Other lines of words are skipped. A first line starting with <b>#</b> is used as the name.</p>
       <textarea id="impTxt" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="# My song&#10;E D C D E E E:2&#10;D D D:2 | E G G:2"></textarea>
       <div class="row2"><button id="impGo" style="background:var(--ink);color:var(--bg)">Import</button><button id="impCancel">Cancel</button></div>
       <p class="note" id="impMsg"></p>
@@ -460,7 +460,7 @@ function songPick(){songClear();SG.state='pick';songBtns(false);SG.notes=[];say(
 function songKey(g){const all=g.p.flat().map(n=>n[0]),mn=Math.min(...all),mx=Math.max(...all),r=store.get('range',null),lo=r?r.lo+1:59,hi=r?r.hi-1:70;
   let k=Math.round((lo+hi)/2-(mn+mx)/2);if(k+mx>hi)k=hi-mx;if(k+mn<lo)k=lo-mn;return k}
 function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return songPick();SG.song=i;SG.g=L[i];SG.ph=0;SG.caught=0;SG.key=songKey(SG.g);phraseStart()}
-function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.runs=[];
+function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.lyr=lyrLayout(SG.g.w&&SG.g.w[SG.ph],SG.notes.length);cv.dataset.words=SG.lyr.map(u=>u.t+(u.z>u.a?'*'+(u.z-u.a+1):'')).join('|');SG.runs=[];
   SG.notes.forEach((n,j)=>{const r=SG.runs[SG.runs.length-1];if(r&&r.m===n.m)r.to=j;else SG.runs.push({m:n.m,from:j,to:j})});SG.tries=0;songListen()}
 function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;say('Listen…','');let t=350;
   SG.notes.forEach((n,j)=>{SG.timers.push(setTimeout(()=>{SG.playing=j;tone(n.m,n.b*BEAT*.92)},t));t+=n.b*BEAT*1000});
@@ -479,6 +479,28 @@ function phraseNext(){if(M.mode!=='song')return;const g=SG.g,id=songId(g,SG.song
   if(n>(best[id]||0)){best[id]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
   say('Ta-da!','');addStars(n);chime();burst(60);
   winCard(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[['again','Again!','b-red'],['songs','Songs','b-sun'],['home','Home','b-white']])}
+// Words: one syllable per note. "cas-tle" splits a word by hand; otherwise syllables are guessed.
+function sylCount(w){w=w.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z']/g,'');let x=0;
+  if(/n't$/.test(w)){w=w.slice(0,-3);if(/[^aeiouy]$/.test(w)&&!/^(ca|wo|do|ai)$/.test(w))x=1}
+  w=w.replace(/'.*$/,'');if(!w)return 0;
+  w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,'').replace(/([^aeiou])y([aeiou])/g,'$1y.$2');const m=w.match(/[aeiouy]{1,2}/g);return Math.max(1,m?m.length:1)+x}
+function lyrLayout(txt,N){if(!txt||!N)return[];const U=[];
+  for(const wd of txt.trim().split(/\s+/)){const parts=wd.split(/(?<=\w)-(?=\w)/);
+    if(parts.length>1)parts.forEach((p,i)=>U.push({t:p+(i<parts.length-1?'-':''),n:1}));else if(/\w/.test(wd))U.push({t:wd,n:sylCount(wd)||1});else if(U.length)U[U.length-1].t+=' '+wd}
+  let S=U.reduce((a,u)=>a+u.n,0);
+  while(S>N){let k=-1;for(let i=U.length-1;i>=0;i--)if(U[i].n>1&&(k<0||U[i].n>U[k].n))k=i;if(k<0)break;U[k].n--;S--}
+  while(U.length>N){let k=0;for(let i=1;i<U.length-1;i++)if(U[i].t.length+U[i+1].t.length<U[k].t.length+U[k+1].t.length)k=i;U[k].t+=' '+U[k+1].t;U.splice(k+1,1)}
+  S=U.reduce((a,u)=>a+u.n,0);if(S<N)U[U.length-1].n+=N-S;
+  let a=0;return U.map(u=>{const r={t:u.t,a,z:a+u.n-1};a+=u.n;return r})}
+function drawLyrics(g,ys,light){const L=SG.lyr;if(!L||!L.length)return;let fs=Math.min(30,Math.max(16,W*.026));g.font=`600 ${fs}px Fredoka,Nunito,sans-serif`;
+  const cx=L.map(u=>(noteX(u.a)+noteX(u.z))/2),lb=L.map((u,i)=>i?(noteX(L[i-1].z)+noteX(u.a))/2:-1e9),rb=L.map((u,i)=>i<L.length-1?(noteX(u.z)+noteX(L[i+1].a))/2:1e9);
+  let sc=1;L.forEach((u,i)=>{const w=g.measureText(u.t).width,half=Math.min(cx[i]-lb[i],rb[i]-cx[i])*2-6;if(w>half)sc=Math.min(sc,half/w)});
+  const two=fs*sc<17&&L.length>2;if(two)sc=Math.min(1,sc*2);// too tight on a phone: stagger the words over two rows
+  fs=Math.max(13,fs*sc);g.font=`600 ${fs}px Fredoka,Nunito,sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';
+  const run=SG.runs[SG.ri],y1=Math.min(H-12-(two?fs*1.2:0),Math.max(...ys)+fs+8);
+  L.forEach((u,i)=>{const done=u.z<SG.lit,on=SG.state==='sing'&&run&&run.from<=u.z&&run.to>=u.a&&!done||SG.playing>=u.a&&SG.playing<=u.z;
+    g.lineWidth=5;g.lineJoin='round';g.strokeStyle=light?'rgba(255,255,255,.85)':'rgba(20,18,40,.7)';const y0=y1+(two&&i%2?fs*1.2:0);g.strokeText(u.t,cx[i],y0);
+    g.fillStyle=on?'#e8364f':done?(light?'#c98a00':'#ffc93c'):light?'#1d1a2f':'#fff';g.fillText(u.t,cx[i],y0)})}
 function noteX(j){const tot=SG.notes.reduce((a,n)=>a+n.b,0);let c=0;for(let i=0;i<j;i++)c+=SG.notes[i].b;return W*.16+W*.76*(c+SG.notes[j].b/2)/tot}
 
 // ---------- Voice Rocket: guided echo ladder ----------
@@ -551,7 +573,8 @@ function drawSky(now){
       if(j<SG.lit){starPath(g,x,yy,nr*1.35);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
       const play=SG.playing===j,r=nr*(play?1.35:isCur?1+Math.sin(now/200)*.08:1);
       g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=play?'#ffc93c':'#fff';g.fill();g.lineWidth=4;g.strokeStyle=isCur?'#e0a100':light?'rgba(29,26,47,.18)':'rgba(255,255,255,.35)';g.stroke();
-      if(isCur&&j===run.from&&SG.hold>0){g.lineWidth=6;g.lineCap='round';g.strokeStyle='#2fbf71';g.beginPath();g.arc(x,yy,r+7,-Math.PI/2,-Math.PI/2+Math.min(1,SG.hold/SHOLD)*Math.PI*2);g.stroke()}})}
+      if(isCur&&j===run.from&&SG.hold>0){g.lineWidth=6;g.lineCap='round';g.strokeStyle='#2fbf71';g.beginPath();g.arc(x,yy,r+7,-Math.PI/2,-Math.PI/2+Math.min(1,SG.hold/SHOLD)*Math.PI*2);g.stroke()}});
+    drawLyrics(g,SG.notes.map(n=>y(n.m)+nr*1.4),light)}
   if(tgt!=null&&(M.mode==='game'?G.state:R.state)!=='idle'&&!(M.mode==='rocket'&&R.state==='done')){
     const tol=M.mode==='game'?DIFF[store.get('diff','easy')].tol:60,need=M.mode==='game'?DIFF[store.get('diff','easy')].need:700,hold=M.mode==='game'?G.hold:R.hold,st=M.mode==='game'?G.state:R.state;
     const ty=y(tgt),bh=Math.max(br*1.6,y(tgt-tol/100)-y(tgt+tol/100));
@@ -641,7 +664,7 @@ confirm2('#resetRange','Reset range',()=>{try{localStorage.removeItem('pc.range'
 confirm2('#clear','Clear history',()=>store.set('hist',[]));
 
 // ---------- make a song (grown-ups) ----------
-// Saved in localStorage only (pc.mysongs): [{id,n,e,p:[[[midi,beats],...],...]}]. Absolute MIDI is fine: songKey shifts it into her range.
+// Saved in localStorage only (pc.mysongs): [{id,n,e,p:[[[midi,beats],...],...],w?:['words for phrase 1',...]}]. Absolute MIDI is fine: songKey shifts it into her range.
 const EMO=['🏰','☁️','🎵','🌙','🦋','🌈','🎤','💖','🐱','🌊'],PLO=53,PHI=84;
 let ED=null,edT=[];
 function playSeq(ns){edT.forEach(clearTimeout);edT=[];let t=0;for(const [m,b] of ns){if(m!=null)edT.push(setTimeout(()=>{tone(m,b*BEAT*.92);flashKey(m)},t));t+=b*BEAT*1000}}
@@ -654,33 +677,36 @@ function renderMy(){const L=store.get('mysongs',[]);
   $('#myList').innerHTML=L.map(g=>`<div class="myrow"><b>${esc(g.e)} ${esc(g.n)}</b><span class="note" style="margin:0">${g.p.length} phrase${g.p.length>1?'s':''}</span><button data-ed="${g.id}">Edit</button><button data-cp="${g.id}">Copy as text</button><button data-del="${g.id}">Delete</button></div>`).join('')||'<p class="note" style="margin:0">No songs made yet.</p>'}
 // Import/export as plain letter notes. One phrase per line; "|" or "/" also split phrases.
 const NOTE_RE=/^([A-Ga-g])([#♯b♭]?)(-?\d)?(?::(\d*\.?\d+|½|1½))?$/,PC={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
-function parseSong(txt){let name='',prev=null;const phrases=[],skipped=[];
+function parseSong(txt){let name='',prev=null,words=null;const phrases=[],lyr=[],skipped=[];
+  const toksOf=x=>x.split(/[\s,]+/).map(x=>x.replace(/^[(\[]+|[)\].;]+$/g,'')).filter(Boolean),isNotes=t=>{const k=toksOf(t);return k.length&&k.filter(x=>NOTE_RE.test(x)).length/k.length>=.6};
+  const notesOf=part=>{const ph=[];for(const x of toksOf(part)){const h=NOTE_RE.exec(x);if(!h)continue;let pc=PC[h[1].toLowerCase()]+(h[2]==='#'||h[2]==='♯'?1:h[2]?-1:0),m;
+    if(h[3]!=null)m=12*(+h[3]+1)+pc;else{const base=prev??64;m=pc+12*Math.round((base-pc)/12)}
+    const b=h[4]==null?1:h[4]==='½'?.5:h[4]==='1½'?1.5:Math.max(.25,Math.min(8,+h[4]));prev=m;ph.push([m,b])}return ph};
   for(let line of txt.replace(/\r/g,'').split('\n')){const t=line.trim();if(!t)continue;
     if(t.startsWith('#')&&!name&&!phrases.length){name=t.replace(/^#+/,'').trim();continue}
-    for(const part of t.split(/[|\/]/)){const toks=part.split(/[\s,]+/).map(x=>x.replace(/^[(\[]+|[)\].;]+$/g,'')).filter(Boolean);if(!toks.length)continue;
-      const hits=toks.map(x=>NOTE_RE.exec(x));const nOk=hits.filter(Boolean).length;
-      if(nOk/toks.length<.6){skipped.push(part.trim());continue}
-      const ph=[];for(const h of hits){if(!h)continue;let pc=PC[h[1].toLowerCase()]+(h[2]==='#'||h[2]==='♯'?1:h[2]?-1:0),m;
-        if(h[3]!=null)m=12*(+h[3]+1)+pc;else{const base=prev??64;m=pc+12*Math.round((base-pc)/12)}
-        const b=h[4]==null?1:h[4]==='½'?.5:h[4]==='1½'?1.5:Math.max(.25,Math.min(8,+h[4]));prev=m;ph.push([m,b])}
-      if(ph.length)phrases.push(ph)}}
-  return{name,phrases,skipped}}
-function songText(g){const L=k=>k===1?'':':'+k;return[`# ${g.n}`,...g.p.map(ph=>ph.map(([m,b])=>nm(m).replace('♯','#')+L(b)).join(' '))].join('\n')}
+    const parts=t.split(/[|\/]/).filter(x=>x.trim());
+    if(!parts.some(isNotes)){if(words)skipped.push(words);words=t;continue}
+    // A line of words right above a note line gives that phrase its words; then | and / are just bar lines.
+    if(words){const ph=notesOf(parts.filter(isNotes).join(' '));if(ph.length){phrases.push(ph);lyr.push(words)}words=null;continue}
+    for(const part of parts){if(!isNotes(part)){skipped.push(part.trim());continue}const ph=notesOf(part);if(ph.length){phrases.push(ph);lyr.push('')}}}
+  if(words)skipped.push(words);
+  return{name,phrases,w:lyr,skipped}}
+function songText(g){const L=k=>k===1?'':':'+k;return[`# ${g.n}`,...g.p.flatMap((ph,i)=>[...(g.w&&g.w[i]?['',g.w[i]]:[]),ph.map(([m,b])=>nm(m).replace('♯','#')+L(b)).join(' ')])].join('\n')}
 $('#myImp').addEventListener('click',()=>{edClose();$('#imp').hidden=false;$('#myNew').hidden=true;$('#myImp').hidden=true;$('#impMsg').textContent='';$('#impTxt').focus()});
 function impClose(){$('#imp').hidden=true;$('#myNew').hidden=false;$('#myImp').hidden=false}
 $('#impCancel').addEventListener('click',impClose);
 $('#impGo').addEventListener('click',()=>{const r=parseSong($('#impTxt').value);
   if(!r.phrases.length){$('#impMsg').textContent='I couldn’t find any notes. Notes look like C D E, F#4 or Bb:2.';return}
-  impClose();$('#impTxt').value='';edOpen({id:Date.now(),n:r.name,e:'🎵',p:r.phrases});
-  const nN=r.phrases.flat().length;$('#edMsg').textContent=`Imported ${r.phrases.length} phrase${r.phrases.length>1?'s':''} and ${nN} notes${r.skipped.length?`, skipping ${r.skipped.length} line${r.skipped.length>1?'s':''} of words`:''}. Play it to check, then Save.`});
+  impClose();$('#impTxt').value='';edOpen({id:Date.now(),n:r.name,e:'🎵',p:r.phrases,w:r.w});
+  const nN=r.phrases.flat().length,nW=r.w.filter(Boolean).length;$('#edMsg').textContent=`Imported ${r.phrases.length} phrase${r.phrases.length>1?'s':''} and ${nN} notes${nW?`, with words for ${nW}`:''}${r.skipped.length?`, skipping ${r.skipped.length} line${r.skipped.length>1?'s':''} of words`:''}. Play it to check, then Save.`});
 
-function edOpen(g){ED=g?JSON.parse(JSON.stringify(g)):{id:Date.now(),n:'',e:EMO[0],p:[[]]};if(!ED.p.length)ED.p=[[]];ED.sel=ED.p.length-1;ED.len=1;
+function edOpen(g){ED=g?JSON.parse(JSON.stringify(g)):{id:Date.now(),n:'',e:EMO[0],p:[[]]};if(!ED.p.length)ED.p=[[]];ED.w=ED.p.map((_,i)=>(ED.w&&ED.w[i])||'');ED.sel=ED.p.length-1;ED.len=1;
   $('#ed').hidden=false;$('#myNew').hidden=true;$('#edName').value=ED.n;$('#edMsg').textContent='';buildPiano();renderEd();$('#ed').scrollIntoView({block:'nearest'})}
 function edClose(){ED=null;$('#ed').hidden=true;$('#myNew').hidden=false;edT.forEach(clearTimeout)}
 function renderEd(){
   $('#edEmo').innerHTML=EMO.map(e=>`<button data-e="${e}" aria-pressed="${e===ED.e}">${e}</button>`).join('');
   document.querySelectorAll('#edLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===ED.len));
-  $('#edPh').innerHTML=ED.p.map((ph,i)=>`<div class="ph${i===ED.sel?' sel':''}" data-p="${i}"><span>Phrase ${i+1}</span>${ph.map(([m,b])=>`<span class="chip">${nm(m)}<sub> ${b===.5?'½':b===1.5?'1½':b}</sub></span>`).join(' ')||'<span class="note" style="margin:0">Tap piano keys to add notes</span>'}<span class="sp"></span><button data-pp="${i}">▶ Play</button><button data-px="${i}" aria-label="Delete phrase">✕</button></div>`).join('');
+  $('#edPh').innerHTML=ED.p.map((ph,i)=>`<div class="ph${i===ED.sel?' sel':''}" data-p="${i}"><span>Phrase ${i+1}</span>${ph.map(([m,b])=>`<span class="chip">${nm(m)}<sub> ${b===.5?'½':b===1.5?'1½':b}</sub></span>`).join(' ')||'<span class="note" style="margin:0">Tap piano keys to add notes</span>'}<span class="sp"></span><button data-pp="${i}">▶ Play</button><button data-px="${i}" aria-label="Delete phrase">✕</button><input type="text" class="pw" data-pw="${i}" value="${esc(ED.w[i]||'')}" placeholder="Words (optional)" aria-label="Words for phrase ${i+1}"></div>`).join('');
   const all=ED.p.flat().map(n=>n[0]);$('#edWarn').textContent=all.length&&Math.max(...all)-Math.min(...all)>12?'This song spans more than an octave, so some notes may be outside her comfortable range.':''}
 $('#myNew').addEventListener('click',()=>edOpen(null));
 $('#edCancel').addEventListener('click',edClose);
@@ -696,14 +722,15 @@ $('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-k
   tone(m,Math.min(1.2,ED.len*BEAT*.92));flashKey(m);ED.p[ED.sel].push([m,ED.len]);renderEd()});
 $('#edPh').addEventListener('click',e=>{const pp=e.target.closest('[data-pp]'),px=e.target.closest('[data-px]'),row=e.target.closest('[data-p]');
   if(pp)return playSeq(ED.p[+pp.dataset.pp]);
-  if(px){const i=+px.dataset.px;if(ED.p.length>1)ED.p.splice(i,1);else ED.p[0]=[];ED.sel=Math.min(ED.sel,ED.p.length-1);return renderEd()}
-  if(row){ED.sel=+row.dataset.p;renderEd()}});
-$('#edUndo').addEventListener('click',()=>{if(!ED)return;const ph=ED.p[ED.sel];if(ph.length)ph.pop();else if(ED.p.length>1){ED.p.splice(ED.sel,1);ED.sel=ED.p.length-1}renderEd()});
-$('#edNewPh').addEventListener('click',()=>{if(!ED)return;if(ED.p[ED.p.length-1].length)ED.p.push([]);ED.sel=ED.p.length-1;renderEd()});
+  if(px){const i=+px.dataset.px;if(ED.p.length>1){ED.p.splice(i,1);ED.w.splice(i,1)}else{ED.p[0]=[];ED.w[0]=''}ED.sel=Math.min(ED.sel,ED.p.length-1);return renderEd()}
+  if(row){ED.sel=+row.dataset.p;if(e.target.matches('input'))document.querySelectorAll('#edPh .ph').forEach((r,i)=>r.classList.toggle('sel',i===ED.sel));else renderEd()}});
+$('#edPh').addEventListener('input',e=>{const t=e.target.closest('[data-pw]');if(t&&ED)ED.w[+t.dataset.pw]=t.value});
+$('#edUndo').addEventListener('click',()=>{if(!ED)return;const ph=ED.p[ED.sel];if(ph.length)ph.pop();else if(ED.p.length>1){ED.p.splice(ED.sel,1);ED.w.splice(ED.sel,1);ED.sel=ED.p.length-1}renderEd()});
+$('#edNewPh').addEventListener('click',()=>{if(!ED)return;if(ED.p[ED.p.length-1].length){ED.p.push([]);ED.w.push('')}ED.sel=ED.p.length-1;renderEd()});
 $('#edPlayAll').addEventListener('click',()=>{if(ED)playSeq(ED.p.filter(ph=>ph.length).flatMap(ph=>[...ph,[null,1]]))});
-$('#edSave').addEventListener('click',()=>{if(!ED)return;const n=$('#edName').value.trim(),p=ED.p.filter(ph=>ph.length);
+$('#edSave').addEventListener('click',()=>{if(!ED)return;const n=$('#edName').value.trim(),keep=ED.p.map(ph=>ph.length>0),p=ED.p.filter((_,i)=>keep[i]),w=ED.w.filter((_,i)=>keep[i]).map(x=>x.trim());
   if(!n){$('#edMsg').textContent='Give the song a name first.';return}if(!p.length){$('#edMsg').textContent='Add some notes first.';return}
-  const L=store.get('mysongs',[]),g={id:ED.id,n,e:ED.e,p},i=L.findIndex(x=>x.id==g.id);if(i>=0)L[i]=g;else L.push(g);
+  const L=store.get('mysongs',[]),g={id:ED.id,n,e:ED.e,p,...(w.some(Boolean)?{w}:{})},i=L.findIndex(x=>x.id==g.id);if(i>=0)L[i]=g;else L.push(g);
   store.set('mysongs',L);edClose();renderMy()});
 
 function tunerOff(){if(M.mode==='tuner'){M.mode=null;stopMic()}$('#tune').textContent='Start tuner';$('#tuneBox').hidden=true;$('#tuneLvl').hidden=true}
