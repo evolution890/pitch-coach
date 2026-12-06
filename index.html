@@ -193,6 +193,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 label.btnl{font:600 16px Nunito,sans-serif;min-height:44px;border-radius:999px;padding:0 18px;border:2px solid currentColor;display:inline-flex;align-items:center;cursor:pointer;position:relative}
 label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 #myList{display:grid;gap:8px;margin-top:10px}.myrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.myrow b{flex:1;font-size:18px}
+.ed textarea{width:100%;min-height:180px;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .ed{margin-top:16px;padding:18px;border-radius:18px;background:var(--lane)}
 .ed input[type=text]{font:600 17px Nunito,sans-serif;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:220px}
 .seg.emo button{font-size:22px;padding:0 10px}
@@ -252,7 +253,13 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     <h2 class="t">Make a song</h2>
     <p class="note" style="margin-top:0;max-width:60em">Add a song she loves to Echo Songs. Tap the tune out on the piano one short phrase at a time; 3 to 8 notes works well. Each phrase is what she hears and then sings back. Any key is fine, because the app moves the song into her range, and only the notes count, not the rhythm. Songs you make are saved on this iPad only.</p>
     <div id="myList"></div>
-    <div class="row2"><button id="myNew">New song</button></div>
+    <div class="row2"><button id="myNew">New song</button><button id="myImp">Import from text</button></div>
+    <div id="imp" class="ed" hidden>
+      <p class="note" style="margin-top:0">Paste letter notes, such as a tab from a website. Each line becomes one phrase, and so does each part between <b>|</b> or <b>/</b> marks. Notes look like <b>C D E</b>, <b>F#4</b> or <b>Bb</b>; an octave number is optional, and without one the nearest note to the previous one is used. Add a length with a colon, like <b>G:2</b> for 2 beats or <b>E:.5</b> for half a beat. Lines that are mostly words, like lyrics, are skipped. A first line starting with <b>#</b> is used as the name.</p>
+      <textarea id="impTxt" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="# My song&#10;E D C D E E E:2&#10;D D D:2 | E G G:2"></textarea>
+      <div class="row2"><button id="impGo" style="background:var(--ink);color:var(--bg)">Import</button><button id="impCancel">Cancel</button></div>
+      <p class="note" id="impMsg"></p>
+    </div>
     <div id="ed" class="ed" hidden>
       <div class="row2" style="margin-top:0"><input type="text" id="edName" maxlength="24" placeholder="Song name" aria-label="Song name"><div class="seg emo" id="edEmo"></div></div>
       <div id="edPh"></div>
@@ -260,7 +267,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
       <div class="pianowrap"><div class="piano" id="piano"></div></div>
       <div class="row2"><button id="edUndo">Undo note</button><button id="edNewPh">Start next phrase</button><button id="edPlayAll">Play whole song</button></div>
       <div class="row2"><button id="edSave" style="background:var(--ink);color:var(--bg)">Save song</button><button id="edCancel">Cancel</button></div>
-      <p class="note" id="edMsg"></p>
+      <p class="note" id="edMsg"></p><p class="note" id="edWarn"></p>
     </div>
   </div></section>
 </section>
@@ -644,18 +651,41 @@ function buildPiano(){const P=$('#piano');if(P.childElementCount)return;const wh
   for(let m=PLO;m<=PHI;m++)if(isBlack(m)){const wi=whites.indexOf(m+1);h+=`<div class="bk" data-k="${m}" style="left:${wi*w-w*.32}%;width:${w*.64}%" aria-label="${nm(m)}"></div>`}
   P.innerHTML=h}
 function renderMy(){const L=store.get('mysongs',[]);
-  $('#myList').innerHTML=L.map(g=>`<div class="myrow"><b>${esc(g.e)} ${esc(g.n)}</b><span class="note" style="margin:0">${g.p.length} phrase${g.p.length>1?'s':''}</span><button data-ed="${g.id}">Edit</button><button data-del="${g.id}">Delete</button></div>`).join('')||'<p class="note" style="margin:0">No songs made yet.</p>'}
+  $('#myList').innerHTML=L.map(g=>`<div class="myrow"><b>${esc(g.e)} ${esc(g.n)}</b><span class="note" style="margin:0">${g.p.length} phrase${g.p.length>1?'s':''}</span><button data-ed="${g.id}">Edit</button><button data-cp="${g.id}">Copy as text</button><button data-del="${g.id}">Delete</button></div>`).join('')||'<p class="note" style="margin:0">No songs made yet.</p>'}
+// Import/export as plain letter notes. One phrase per line; "|" or "/" also split phrases.
+const NOTE_RE=/^([A-Ga-g])([#♯b♭]?)(-?\d)?(?::(\d*\.?\d+|½|1½))?$/,PC={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function parseSong(txt){let name='',prev=null;const phrases=[],skipped=[];
+  for(let line of txt.replace(/\r/g,'').split('\n')){const t=line.trim();if(!t)continue;
+    if(t.startsWith('#')&&!name&&!phrases.length){name=t.replace(/^#+/,'').trim();continue}
+    for(const part of t.split(/[|\/]/)){const toks=part.split(/[\s,]+/).map(x=>x.replace(/^[(\[]+|[)\].;]+$/g,'')).filter(Boolean);if(!toks.length)continue;
+      const hits=toks.map(x=>NOTE_RE.exec(x));const nOk=hits.filter(Boolean).length;
+      if(nOk/toks.length<.6){skipped.push(part.trim());continue}
+      const ph=[];for(const h of hits){if(!h)continue;let pc=PC[h[1].toLowerCase()]+(h[2]==='#'||h[2]==='♯'?1:h[2]?-1:0),m;
+        if(h[3]!=null)m=12*(+h[3]+1)+pc;else{const base=prev??64;m=pc+12*Math.round((base-pc)/12)}
+        const b=h[4]==null?1:h[4]==='½'?.5:h[4]==='1½'?1.5:Math.max(.25,Math.min(8,+h[4]));prev=m;ph.push([m,b])}
+      if(ph.length)phrases.push(ph)}}
+  return{name,phrases,skipped}}
+function songText(g){const L=k=>k===1?'':':'+k;return[`# ${g.n}`,...g.p.map(ph=>ph.map(([m,b])=>nm(m).replace('♯','#')+L(b)).join(' '))].join('\n')}
+$('#myImp').addEventListener('click',()=>{edClose();$('#imp').hidden=false;$('#myNew').hidden=true;$('#myImp').hidden=true;$('#impMsg').textContent='';$('#impTxt').focus()});
+function impClose(){$('#imp').hidden=true;$('#myNew').hidden=false;$('#myImp').hidden=false}
+$('#impCancel').addEventListener('click',impClose);
+$('#impGo').addEventListener('click',()=>{const r=parseSong($('#impTxt').value);
+  if(!r.phrases.length){$('#impMsg').textContent='I couldn’t find any notes. Notes look like C D E, F#4 or Bb:2.';return}
+  impClose();$('#impTxt').value='';edOpen({id:Date.now(),n:r.name,e:'🎵',p:r.phrases});
+  const nN=r.phrases.flat().length;$('#edMsg').textContent=`Imported ${r.phrases.length} phrase${r.phrases.length>1?'s':''} and ${nN} notes${r.skipped.length?`, skipping ${r.skipped.length} line${r.skipped.length>1?'s':''} of words`:''}. Play it to check, then Save.`});
+
 function edOpen(g){ED=g?JSON.parse(JSON.stringify(g)):{id:Date.now(),n:'',e:EMO[0],p:[[]]};if(!ED.p.length)ED.p=[[]];ED.sel=ED.p.length-1;ED.len=1;
-  $('#ed').hidden=false;$('#myNew').hidden=true;$('#edName').value=ED.n;buildPiano();renderEd();$('#ed').scrollIntoView({block:'nearest'})}
+  $('#ed').hidden=false;$('#myNew').hidden=true;$('#edName').value=ED.n;$('#edMsg').textContent='';buildPiano();renderEd();$('#ed').scrollIntoView({block:'nearest'})}
 function edClose(){ED=null;$('#ed').hidden=true;$('#myNew').hidden=false;edT.forEach(clearTimeout)}
 function renderEd(){
   $('#edEmo').innerHTML=EMO.map(e=>`<button data-e="${e}" aria-pressed="${e===ED.e}">${e}</button>`).join('');
   document.querySelectorAll('#edLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===ED.len));
   $('#edPh').innerHTML=ED.p.map((ph,i)=>`<div class="ph${i===ED.sel?' sel':''}" data-p="${i}"><span>Phrase ${i+1}</span>${ph.map(([m,b])=>`<span class="chip">${nm(m)}<sub> ${b===.5?'½':b===1.5?'1½':b}</sub></span>`).join(' ')||'<span class="note" style="margin:0">Tap piano keys to add notes</span>'}<span class="sp"></span><button data-pp="${i}">▶ Play</button><button data-px="${i}" aria-label="Delete phrase">✕</button></div>`).join('');
-  const all=ED.p.flat().map(n=>n[0]);$('#edMsg').textContent=all.length&&Math.max(...all)-Math.min(...all)>12?'This song spans more than an octave, so some notes may be outside her comfortable range.':''}
+  const all=ED.p.flat().map(n=>n[0]);$('#edWarn').textContent=all.length&&Math.max(...all)-Math.min(...all)>12?'This song spans more than an octave, so some notes may be outside her comfortable range.':''}
 $('#myNew').addEventListener('click',()=>edOpen(null));
 $('#edCancel').addEventListener('click',edClose);
-$('#myList').addEventListener('click',e=>{const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]');const L=store.get('mysongs',[]);
+$('#myList').addEventListener('click',async e=>{const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]'),cp=e.target.closest('[data-cp]');const L=store.get('mysongs',[]);
+  if(cp){const g=L.find(x=>x.id==cp.dataset.cp);try{await navigator.clipboard.writeText(songText(g));cp.textContent='Copied'}catch(err){cp.textContent="Couldn't copy"}setTimeout(()=>cp.textContent='Copy as text',1800);return}
   if(ed)edOpen(L.find(g=>g.id==ed.dataset.ed));
   if(del){if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='Tap again to delete';setTimeout(()=>{if(del.isConnected){del.dataset.arm='';del.textContent='Delete'}},3000);return}
     store.set('mysongs',L.filter(g=>g.id!=del.dataset.del));if(ED&&ED.id==del.dataset.del)edClose();renderMy()}});
