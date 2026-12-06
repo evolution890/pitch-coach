@@ -39,8 +39,8 @@ button:active{transform:scale(.96)}
 .hello p{margin:6px 0 0;font:500 clamp(20px,3vw,26px) Fredoka,sans-serif}
 .starpill{background:#fff;color:#1d1a2f;border-radius:999px;padding:8px 20px;font:700 clamp(22px,3vw,30px) Fredoka,sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
 .starpill svg{width:1.1em;height:1.1em}
-.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,2.5vw,28px);margin:clamp(20px,4vw,40px) 0;flex:1}
-.card{border:0;border-radius:32px;min-height:clamp(200px,34vh,360px);flex-direction:column;justify-content:flex-end;padding:20px;color:#1d1a2f;box-shadow:0 10px 0 rgba(0,0,0,.18);position:relative;overflow:hidden;text-align:center}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.5vw,28px);margin:clamp(20px,4vw,40px) 0;flex:1}
+.card{border:0;border-radius:32px;min-height:clamp(170px,30vh,330px);flex-direction:column;justify-content:flex-end;padding:20px;color:#1d1a2f;box-shadow:0 10px 0 rgba(0,0,0,.18);position:relative;overflow:hidden;text-align:center}
 .card:active{transform:translateY(6px);box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .card svg{position:absolute;inset:0 0 70px 0;width:100%;height:calc(100% - 70px)}
 .card .lbl{position:relative;display:flex;flex-direction:column}
@@ -48,12 +48,12 @@ button:active{transform:scale(.96)}
 .card .lbl span{font:500 16px Nunito,sans-serif;opacity:.8}
 .badge{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;font:700 16px Fredoka,sans-serif;padding:6px 14px;border-radius:999px;animation:bob 1.4s ease-in-out infinite;z-index:1}
 @keyframes bob{50%{transform:translateY(-4px)}}
-.c1{background:#bfe6ff}.c2{background:var(--sun)}.c3{background:#d9ccff}.c4{background:#c6f1d3}.c5{background:#ffc9dc}
+.c1{background:#bfe6ff}.c2{background:var(--sun)}.c3{background:#d9ccff}.c4{background:#c6f1d3}.c5{background:#ffc9dc}.c6{background:#ffdcb0}
 .tops{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .bookbtn{border:0;background:#fff;color:#1d1a2f;font:700 clamp(20px,2.6vw,26px) Fredoka,sans-serif;min-height:60px;padding:0 22px 0 16px;box-shadow:0 5px 0 rgba(0,0,0,.18);position:relative}
 .bookbtn svg{width:1.5em;height:1.5em}
 .bookbtn i{position:absolute;top:-4px;right:-4px;width:22px;height:22px;border-radius:50%;background:var(--sun);border:3px solid #fff;animation:bob 1.4s ease-in-out infinite}
-@media(max-width:1000px) and (min-width:701px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:clamp(170px,21vh,280px)}.card.c5{grid-column:1/-1}.card.c5 svg{inset:0 auto 0 0;width:50%;height:100%}.card.c5 .lbl{margin-left:50%;align-self:center}.card.c5{justify-content:center}}
+@media(max-width:1000px) and (min-width:701px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:clamp(170px,21vh,280px)}}
 .gate{align-self:center;border-color:rgba(255,255,255,.6);color:#fff;font-size:15px;min-height:44px;position:relative;overflow:hidden}
 .gate i{position:absolute;inset:0;width:0;background:rgba(255,255,255,.3)}
 @media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}.card{min-height:160px;justify-content:center;text-align:left;padding:20px 24px}.card svg{inset:0 0 0 auto;width:45%;height:100%}.card .lbl{max-width:55%;align-self:center;margin-right:auto}.card{align-items:flex-start}}
@@ -70,6 +70,12 @@ button:active{transform:scale(.96)}
       <g transform="translate(150 52) rotate(20)"><path d="M0 -40 C16 -24 16 8 11 20 L-11 20 C-16 8 -16 -24 0 -40z" fill="#fff"/><circle cy="-10" r="7" fill="#3fa9e6" stroke="#1d1a2f" stroke-width="2.5"/><path d="M-11 6 L-23 24 L-11 20z M11 6 L23 24 L11 20z" fill="#e8364f"/><path d="M-7 22 Q0 46 7 22z" fill="#ffc93c"/></g>
       <g fill="#fff"><circle cx="30" cy="30" r="3"/><circle cx="110" cy="22" r="4"/><circle cx="180" cy="110" r="3"/></g></svg>
       <span class="lbl"><b>Voice Rocket</b><span>Copy the notes and fly up high</span></span></button>
+    <button class="card c6" data-go="warm"><svg viewBox="0 0 200 140" aria-hidden="true">
+      <g transform="translate(62 66)"><path d="M0 8V62" stroke="#2f9e57" stroke-width="5" stroke-linecap="round"/><path d="M0 44q-18-4-22-18q16 0 22 14z" fill="#2fbf71"/>
+        <g fill="#ff7aa8"><circle cx="0" cy="-16" r="12"/><circle cx="15" cy="-5" r="12"/><circle cx="10" cy="13" r="12"/><circle cx="-10" cy="13" r="12"/><circle cx="-15" cy="-5" r="12"/></g><circle r="10" fill="#ffc93c"/></g>
+      <g transform="translate(140 64)"><rect x="-13" y="0" width="26" height="62" rx="5" fill="#fff"/><path d="M0 0v-8" stroke="#1d1a2f" stroke-width="3"/><path d="M0 -40C10 -28 9 -12 0 -10C-9 -12 -10 -28 0 -40z" fill="#ff9d2e"/><path d="M0 -30C5 -23 4 -14 0 -13C-4 -14 -5 -23 0 -30z" fill="#ffe27a"/></g>
+      <g transform="translate(168 30)"><ellipse rx="13" ry="10" fill="#ffc93c"/><path d="M-4 -9v18M4 -9v18" stroke="#1d1a2f" stroke-width="3"/><ellipse cx="-3" cy="-13" rx="7" ry="5" fill="#fff" opacity=".85"/><circle cx="9" cy="-2" r="2" fill="#1d1a2f"/></g></svg>
+      <span class="lbl"><b>Warm-ups</b><span>Get your voice ready</span></span></button>
     <button class="card c1" data-go="sing"><svg viewBox="0 0 200 140" aria-hidden="true">
       <path d="M20 110 Q60 60 100 85 T180 50" stroke="#2f6fed" stroke-width="8" fill="none" stroke-linecap="round" opacity=".5"/>
       <g transform="translate(150 55)"><circle r="26" fill="#ffc93c"/><ellipse cx="-6" cy="6" rx="14" ry="9" fill="#f0a800"/><circle cx="8" cy="-8" r="6" fill="#fff"/><circle cx="10" cy="-8" r="3" fill="#1d1a2f"/><path d="M22 -2 L36 3 L22 8z" fill="#ff7a1a"/></g>
@@ -256,6 +262,8 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
       <p style="margin:16px 0 4px;font-weight:600">Her range: <span id="rangeTxt"></span></p>
       <p style="margin:4px 0 4px;font-weight:600">Her song key: <span id="keyTxt"></span></p>
       <p class="note" style="margin-top:0">Found by Voice Rocket. First she sings a song she knows (Happy Birthday or Twinkle) in whatever key comes naturally, with no starting note, and the app works out the key she sang it in. Then the rocket's echo ladder starts from that note to find the top and bottom of her range. Echo Songs plays every song in her key (in whichever octave fits her range), and Catch the Star starts on her key note and picks notes inside her range. Run Voice Rocket again every few weeks, since kids' ranges grow.</p>
+      <p style="margin:16px 0 4px;font-weight:600">Warm-ups</p>
+      <p class="note" style="margin-top:0">About two minutes: three slow breaths (smell the flower, blow the candle on a gentle “sss”), a hum on her home note, motorboat lips (or humming) on 1-2-3-4-5-4-3-2-1, and two rocket slides over a little hill. Every note sits in the middle of her saved range, around her home note, and never near her top. Nothing is scored; finishing earns 1 star. Watch for a tight neck or jaw and stop if her voice feels scratchy. A good habit is warming up before Echo Songs or Karaoke.</p>
       <p style="margin:16px 0 4px;font-weight:600">Tuning check</p>
       <p class="note" style="margin-top:0">Use a free tuner app on your phone as the referee. 1) Start the tuner here and hum one steady note: the iPad and your phone should show the same note. The green bar shows how loud the mic hears you; if it barely moves, the mic isn't hearing you. 2) Tap Play an A: your phone should show A.</p>
       <div class="row2" style="margin-top:8px"><button id="tune">Start tuner</button><button id="playA">Play an A</button></div>
@@ -420,18 +428,18 @@ function loop(){
   const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
   if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
   cur=ema;hist.push({t:now,m:cur});while(hist.length&&now-hist[0].t>6000)hist.shift();
-  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='tuner')tunerTick();
+  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='warm')warmTick(now,dt);else if(M.mode==='tuner')tunerTick();
   drawSky(now);raf=requestAnimationFrame(loop)}
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
-function goHome(){if(take)stopTake(true);if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
+function goHome(){if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
   M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
-function winCard(n,h,p,btns,x=''){clearTimeout(winT);if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
+function winCard(n,h,p,btns,x=''){clearTimeout(winT);if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
 $('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);au.pause();$('#win').hidden=true;
-  if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else say('Sing anything!','The bird flies with your voice')}
+  if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))});
 
 const CTL={
@@ -439,9 +447,10 @@ const CTL={
   game:`<button class="big b-sun" id="hear">Hear it again</button>`,
   song:`<button class="round keyb" id="skeyDn" aria-label="Lower"><svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="big b-sun" id="shear">Hear it again</button><button class="big b-white" id="spick">Songs</button><button class="round keyb" id="skeyUp" aria-label="Higher"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`,
   kara:`<button class="big b-red" id="kstop" hidden><span class="dot" style="border-radius:4px"></span><span>Stop</span></button><button class="big b-white" id="kpick" hidden>Songs</button>`,
+  warm:`<button class="big b-white" id="wnext" hidden>Next ➜</button>`,
   rocket:`<button class="big b-sky" id="rgo">Start</button><button class="big b-sun" id="rdone" hidden>I’m done!</button><button class="big b-white" id="rhear" hidden>Hear it again</button><button class="big b-white" id="rcant" hidden>Too hard!</button>`};
 async function go(mode){
-  M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent={sing:'Sing Along',game:'Catch the Star',rocket:'Voice Rocket',song:'Echo Songs',kara:'Karaoke'}[mode];
+  M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent={sing:'Sing Along',game:'Catch the Star',rocket:'Voice Rocket',song:'Echo Songs',kara:'Karaoke',warm:'Warm-ups'}[mode];
   $('#ctl').innerHTML=CTL[mode];clearTimeout(winT);$('#win').hidden=true;show('stage');sizeSky();
   hist.length=0;cur=ema=null;fx.length=0;lastY=null;
   say('Getting ready…');
@@ -449,6 +458,7 @@ async function go(mode){
   if(mode==='sing'){S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');$('#rec').onclick=()=>take?stopTake():startTake()}
   if(mode==='game'){G.caught=0;G.lv=0;newRound(true);$('#hear').onclick=()=>{if(G.state==='sing'||G.state==='listen')listen()}}
   if(mode==='song'){songPick();$('#shear').onclick=()=>{if(SG.state==='sing'||SG.state==='listen')songListen()};$('#spick').onclick=songPick;$('#skeyDn').onclick=()=>songShift(-1);$('#skeyUp').onclick=()=>songShift(1)}
+  if(mode==='warm'){$('#wnext').onclick=warmSkip;warmStart()}
   if(mode==='kara'){karaPick();$('#kstop').onclick=()=>karaFinish(true);$('#kpick').onclick=karaPick}
   if(mode==='rocket'){R.state='idle';R.phase='idle';say('Voice Rocket','Sing a song you know. Then the rocket flies high and low!');
     $('#rgo').onclick=rocketStart;$('#rdone').onclick=()=>{if(R.phase==='song'&&R.state==='sing')rSongDone()};$('#rhear').onclick=()=>{if(R.phase!=='song'&&(R.state==='sing'||R.state==='listen'))rListen()};$('#rcant').onclick=()=>{if(R.phase!=='song'&&(R.state==='sing'||R.state==='listen')){clearTimeout(R.timer);rGiveUp()}}}
@@ -718,6 +728,121 @@ function drawKara(g,now,light){
   cv.dataset.words=words(L).join('|');
   return{y,nx}}
 
+// ---------- Warm-ups: a gentle two-minute routine in the middle of her voice ----------
+// Breathing (smell the flower, blow the candle), a bee hum on her home note, motorboat lips on 1-2-3-4-5-4-3-2-1, and a
+// little rocket slide over a hill. Nothing to pass or fail: each step moves on by itself, and every note stays inside her
+// range, centred on her home note, never near her top (young voices shouldn't be pushed while warming up).
+const WSTEPS=[{k:'breathe',e:'🌸',g:'Deep breaths'},{k:'hum',e:'🐝',g:'Buzzy humming'},{k:'boat',e:'🚤',g:'Motorboat lips'},{k:'siren',e:'🚀',g:'Rocket slides'}];
+const WU={step:0,k:null,state:'idle',t0:0,timers:[],z:null,log:null,notes:[],playing:-1,bt0:0,hold:0,blow:0,flame:0,n:0,re:false,stars:[],pts:[],osc:null,puff:0};
+window.__warm=WU;
+const BOAT=[0,2,4,5,7,5,4,2,0],BSTEP=.45,SIREN_T=6,HUM_NEED=2000;
+// her comfortable middle: lo/hi are 1 semitone inside her saved range; home is her song key's home note, moved an octave if it sits near an edge
+function warmZone(){const r=store.get('range',null),lo=r?r.lo+1:57,hi=r?r.hi-1:69;let h=r&&r.home!=null?r.home:r?Math.round((r.lo+r.hi)/2)-3:60;
+  while(h+7>hi&&h-12>=lo)h-=12;while(h<lo&&h+19<=hi)h+=12;if(h+7>hi)h=hi-7;if(h<lo)h=lo;
+  const sHi=Math.min(hi,h+7),sLo=Math.max(lo,Math.min(h-3,sHi-5));return{lo,hi,home:h,sLo,sHi}}
+const wAt=(ms,f)=>WU.timers.push(setTimeout(()=>{if(M.mode==='warm')f()},ms));
+const wSound=()=>lvl>Math.max(0.0006,nfloor*2.5);
+const fold=d=>{d=((d%12)+12)%12;return d>6?d-12:d};
+// a soft guide note that doesn't stop the app from hearing her (used while she sings along)
+function wTone(m,len,vol){const mu=muteUntil;tone(m,len,'triangle',vol);muteUntil=mu}
+function warmClear(){WU.timers.forEach(clearTimeout);WU.timers=[];WU.playing=-1;try{if(WU.osc)WU.osc.stop()}catch(e){}WU.osc=null}
+function warmStop(){warmClear();WU.state='idle';WU.k=null}
+function warmStart(){warmClear();$('#win').hidden=true;WU.z=warmZone();WU.step=0;WU.log={breaths:0,blew:0,hum:false,boat:0,slides:0,lit:0,lo:null,hi:null,skipped:[]};WU.pts=[];
+  $('#wnext').hidden=false;stepStart()}
+function warmSkip(){if(M.mode!=='warm'||!WU.k||WU.state==='done')return;WU.log.skipped.push(WU.k);warmClear();stepNext()}
+function stepNext(){WU.step++;if(WU.step>=WSTEPS.length)warmDone();else stepStart()}
+function stepStart(){warmClear();const z=WU.z;WU.k=WSTEPS[WU.step].k;WU.t0=performance.now();WU.notes=[];WU.hold=0;WU.re=false;
+  if(WU.k==='breathe'){WU.state='intro';WU.n=0;say('Breathe with me!','Smell the flower, then blow the candle');wAt(2200,breathIn)}
+  if(WU.k==='hum'){WU.state='listen';say('Buzz like a bee!','Listen to the bee’s note');wAt(700,()=>tone(z.home,1.6));
+    wAt(2600,()=>{WU.state='sing';WU.t0=performance.now();say('Your turn!','Hum mmm with your lips closed')})}
+  if(WU.k==='boat'){WU.state='listen';say('Motorboat lips!','Listen to the boat first');const d=boatRun(z.home,false);
+    const up=z.home+8<=z.hi,b2=up?z.home+1:z.home-1>=z.lo?z.home-1:z.home;
+    wAt(d+500,()=>{WU.state='go';say('Your turn! Brrr…','Floppy lips, ride the waves (or hum)');const d2=boatRun(z.home,true);
+      wAt(d2+600,()=>{WU.log.boat++;WU.state='go';say(b2>z.home?'A little higher!':'One more time!','Brrr…');const d3=boatRun(b2,true);
+        wAt(d3+600,()=>{WU.log.boat++;WU.state='yay';say('Brrrilliant!','');chime();burst(30);wAt(1400,stepNext)})})})}
+  if(WU.k==='siren'){WU.n=0;sirenRound()}}
+// breathing: in for 3 s, out on a gentle "sss" for 4 s; the candle flame leans when it hears her blow
+function breathIn(){WU.state='in';WU.t0=performance.now();say('Smell the flower…','Breathe in slowly 🌸');wAt(3000,()=>{WU.state='out';WU.t0=performance.now();WU.blow=0;say('Blow the candle!','Ssss… slow and gentle')});
+  wAt(7000,()=>{WU.state='rest';WU.n++;WU.log.breaths++;const b=WU.blow>800;if(b)WU.log.blew++;WU.puff=performance.now();say(b?'Whoosh!':'Lovely breath!','');
+    wAt(1400,()=>WU.n<3?breathIn():stepNext())})}
+function boatRun(base,soft){WU.notes=BOAT.map((o,i)=>({m:base+o,t:i*BSTEP,len:i===BOAT.length-1?1:BSTEP}));WU.bt0=performance.now()+300;WU.playing=-1;
+  WU.notes.forEach((n,i)=>wAt(300+n.t*1000,()=>{WU.playing=i;soft?wTone(n.m,n.len*.95,.1):tone(n.m,n.len*.95)}));
+  return 300+(BOAT.length-1)*BSTEP*1000+1000}
+const hillM=f=>WU.z.sLo+(WU.z.sHi-WU.z.sLo)*Math.sin(Math.PI*f);
+// rocket slide: the app glides up the hill and down once, then she slides her voice over it twice; a star lights when she sings near its note as the rocket crosses that part of the hill
+function sirenRound(){const z=WU.z;WU.stars=[.12,.3,.5,.7,.88].map(f=>({f,m:hillM(f),lit:false}));WU.state='listen';WU.t0=performance.now();
+  say(WU.n?'Once more!':'Rocket slide!','Listen: wooo up the hill and down');
+  try{const c=ac();c.resume();const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+.05,f=m=>440*2**((m-69)/12);o.type='sine';
+    o.frequency.setValueAtTime(f(z.sLo),t);o.frequency.exponentialRampToValueAtTime(f(z.sHi),t+1.6);o.frequency.exponentialRampToValueAtTime(f(z.sLo),t+3.2);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.15);g.gain.setValueAtTime(.22,t+3.0);g.gain.linearRampToValueAtTime(0,t+3.3);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+3.4);WU.osc=o;muteUntil=Math.max(muteUntil,performance.now()+3650)}catch(e){}
+  wAt(3700,()=>{WU.osc=null;WU.state='go';WU.t0=performance.now();say('Your turn! Wooo…','Slide up the hill and down')});
+  wAt(3700+SIREN_T*1000+300,()=>{WU.log.slides++;const L=WU.stars.filter(s=>s.lit).length;WU.log.lit=Math.max(WU.log.lit,L);WU.state='yay';
+    say(L>=3?'Whee!':'Nice slide!','');chime();burst(30);WU.n++;wAt(1500,()=>WU.n<2?sirenRound():stepNext())})}
+function warmTick(now,dt){const z=WU.z;if(!z)return;
+  if(WU.k==='breathe'&&WU.state==='out'){const s=wSound();if(s)WU.blow+=dt;WU.flame+=((s?Math.min(1,lvl/Math.max(0.002,nfloor*10)):0)-WU.flame)*.15}else WU.flame*=.9;
+  if(WU.k==='hum'&&WU.state==='sing'){
+    if(cur!=null&&Math.abs(fold(cur-z.home))*100<=60){WU.hold+=dt;$('#sub').textContent='♪ mmm'}else if(cur!=null)$('#sub').textContent=fold(cur-z.home)<0?'▲':'▼';
+    if(WU.hold>=HUM_NEED){WU.log.hum=true;WU.state='yay';say('Buzzy!','');chime();burst(30,false,W*.78,null);wAt(1400,stepNext);return}
+    if(!WU.re&&now-WU.t0>5000){WU.re=true;say('Listen again…','');tone(z.home,1.4);wAt(1700,()=>{if(WU.state==='sing')say('Your turn!','Hum mmm with the bee')})}
+    if(now-WU.t0>11000){WU.state='yay';say('Good buzzing!','');wAt(1300,stepNext)}}
+  if(WU.k==='boat'&&WU.state==='go'&&(cur!=null||wSound())&&Math.random()<.35){const b=WU.bxy;if(b)fx.push({x:b[0]-b[2]*1.2,y:b[1]+b[2]*.2,vx:-1-Math.random()*2,vy:-2-Math.random()*2,life:.7,c:'#ffffff',r:2+Math.random()*3})}
+  if(WU.k==='siren'&&WU.state==='go'&&cur!=null){WU.pts.push(cur);
+    const f=(now-WU.t0)/(SIREN_T*1000);for(const s of WU.stars)if(!s.lit&&Math.abs(f-s.f)<=.2&&Math.abs(fold(cur-s.m))<=.75){s.lit=true;if(s.xy)burst(12,false,s.xy[0],s.xy[1])}}}
+function warmDone(){warmClear();WU.state='done';WU.k=null;$('#wnext').hidden=true;const L=WU.log,d=new Date(),pad=n=>String(n).padStart(2,'0'),day=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,w=store.get('warm',{});
+  store.set('warm',{last:day,n:(w.n||0)+1});
+  const p=WU.pts.slice().sort((a,b)=>a-b),lo=p.length>10?Math.round(p[Math.floor(p.length*.05)]):undefined,hi=p.length>10?Math.round(p[Math.floor(p.length*.95)]):undefined;WU.pts=[];
+  const done=WSTEPS.filter(s=>!L.skipped.includes(s.k));
+  logHist({a:'Warm-ups',r:`${L.breaths} breaths${L.blew?` (${L.blew} heard)`:''}, hum ${L.hum?'held':'tried'}${L.boat?`, motorboat ×${L.boat}`:''}${L.slides?`, slides ×${L.slides} (${L.lit}/5 stars)`:''}${L.skipped.length?', skipped '+L.skipped.join('/'):''}`,lo,hi});
+  addStars(1);chime();burst(50);
+  winCard('★','Voice warmed up!','',[['songs2','Echo Songs','b-sun'],['again','Again!','b-white'],['home','Home','b-white']],
+    `<div class="rc">${(done.length?done:[{e:'🎤',g:'Ready to sing'}]).map(s=>`<div class="rc-good"><span class="e">${s.e}</span><span>${s.g}</span></div>`).join('')}</div>`)}
+function fxDraw(g){for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=Math.max(0,p.life);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}g.globalAlpha=1}
+function flowerPic(g,x,y,r,open){g.save();g.translate(x,y);g.strokeStyle='#2f9e57';g.lineWidth=r*.22;g.lineCap='round';g.beginPath();g.moveTo(0,r*.6);g.lineTo(0,r*3.2);g.stroke();
+  g.fillStyle='#2fbf71';g.beginPath();g.ellipse(-r*.6,r*2.2,r*.6,r*.25,-.5,0,7);g.fill();
+  g.fillStyle='#ff7aa8';for(let i=0;i<6;i++){const a=i*Math.PI/3+open*.3;g.beginPath();g.arc(Math.cos(a)*r*.75*open,Math.sin(a)*r*.75*open,r*.55,0,7);g.fill()}
+  g.fillStyle='#ffc93c';g.beginPath();g.arc(0,0,r*.5,0,7);g.fill();g.restore()}
+function candlePic(g,x,y,r,lean,lit,puff){g.save();g.translate(x,y);g.fillStyle='#fff';g.strokeStyle='rgba(29,26,47,.15)';g.lineWidth=2;g.beginPath();g.roundRect?g.roundRect(-r*.5,0,r,r*2.6,r*.18):g.rect(-r*.5,0,r,r*2.6);g.fill();g.stroke();
+  g.strokeStyle='#1d1a2f';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(0,-r*.3);g.stroke();
+  if(lit){const L=lean*r*1.1,h=r*(1.4-lean*.5),wob=Math.sin(performance.now()/90)*r*.05;
+    g.fillStyle='#ff9d2e';g.beginPath();g.moveTo(-r*.32,-r*.35);g.quadraticCurveTo(-r*.4,-r*.35-h*.6,L+wob,-r*.35-h);g.quadraticCurveTo(r*.4,-r*.35-h*.6,r*.32,-r*.35);g.quadraticCurveTo(0,-r*.1,-r*.32,-r*.35);g.fill();
+    g.fillStyle='#ffe27a';g.beginPath();g.ellipse(L*.4,-r*.6,r*.15,r*.32,0,0,7);g.fill()}
+  else if(puff<1){g.globalAlpha=1-puff;g.fillStyle='#b8b3c8';for(let i=0;i<3;i++){g.beginPath();g.arc(Math.sin(i*2+puff*4)*r*.3,-r*.5-puff*r*2.4-i*r*.5,r*(.2+puff*.3),0,7);g.fill()}}
+  g.restore()}
+function beePic(g,x,y,r,wing){g.save();g.translate(x,y);g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(-r*.2,-r*.8,r*.55,r*.35+wing*r*.15,-.4,0,7);g.fill();g.beginPath();g.ellipse(r*.25,-r*.8,r*.5,r*.32+wing*r*.15,.4,0,7);g.fill();
+  g.fillStyle='#ffc93c';g.beginPath();g.ellipse(0,0,r*1.1,r*.8,0,0,7);g.fill();g.save();g.clip();g.fillStyle='#1d1a2f';for(const sx of [-.45,.05])g.fillRect(sx*r,-r,r*.28,r*2);g.restore();
+  g.fillStyle='#1d1a2f';g.beginPath();g.arc(r*.72,-r*.15,r*.12,0,7);g.fill();g.beginPath();g.moveTo(-r*1.1,0);g.lineTo(-r*1.45,r*.12);g.lineTo(-r*1.05,r*.25);g.fill();g.restore()}
+function boatPic(g,x,y,r,tilt){g.save();g.translate(x,y);g.rotate(tilt);g.fillStyle='#fff';g.fillRect(-r*.2,-r*.95,r*.75,r*.55);g.fillStyle='#3fa9e6';g.fillRect(-r*.05,-r*.85,r*.25,r*.25);g.fillRect(r*.27,-r*.85,r*.2,r*.25);
+  g.fillStyle='#e8364f';g.beginPath();g.moveTo(-r*1.1,-r*.4);g.lineTo(r*1.25,-r*.4);g.lineTo(r*.8,r*.3);g.lineTo(-r*.9,r*.3);g.closePath();g.fill();g.restore()}
+function drawWarm(g,now,light){const z=WU.z;if(!z)return;const br=Math.max(22,Math.min(38,W*.04)),span=Math.max(14,z.sHi-z.sLo+6),bot=(z.sLo+z.sHi)/2-span/2,
+  y=m=>H*.26+H*.56*(1-(m-bot)/span),ink=light?'rgba(29,26,47,.25)':'rgba(255,255,255,.3)',k=WU.k;
+  // the four steps, along the bottom
+  const fs=Math.max(22,Math.min(36,W*.035));g.font=`${fs}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  WSTEPS.forEach((s,i)=>{g.globalAlpha=i===WU.step&&WU.state!=='done'?1:i<WU.step?.55:.25;g.fillText(s.e,W/2+(i-1.5)*fs*1.8,H-fs*.9)});g.globalAlpha=1;g.textBaseline='alphabetic';
+  if(k==='breathe'){const gy=H*.42,fx0=W*.3,cx=W*.7,t=(now-WU.t0)/1000,st=WU.state;
+    const open=st==='in'?.6+.5*Math.min(1,t/3):st==='out'?1.1-.4*Math.min(1,t/4):.7;
+    if(st==='in'||st==='out'){const f=st==='in'?Math.min(1,t/3):1-Math.min(1,t/4),R=br*(1.6+f*2.4);g.strokeStyle=st==='in'?'rgba(255,122,168,.55)':'rgba(255,157,46,.5)';g.lineWidth=6;g.beginPath();g.arc(st==='in'?fx0:cx,gy,R,0,7);g.stroke()}
+    flowerPic(g,fx0,gy,br*1.1,open);const lit=st!=='rest';candlePic(g,cx,gy,br*1.1,WU.flame,lit,Math.min(1,(now-WU.puff)/1500));return}
+  if(k==='hum'){const ty=y(z.home),tx=W*.78,bh=br*1.6;g.fillStyle='rgba(255,201,60,.3)';g.fillRect(0,ty-bh/2,W,bh);
+    flowerPic(g,tx,ty,br*.9,1);const f=Math.min(1,WU.hold/HUM_NEED);g.lineWidth=7;g.lineCap='round';g.strokeStyle='rgba(255,255,255,.6)';g.beginPath();g.arc(tx,ty,br*1.9,0,7);g.stroke();
+    if(f>0){g.strokeStyle='#2fbf71';g.beginPath();g.arc(tx,ty,br*1.9,-Math.PI/2,-Math.PI/2+f*Math.PI*2);g.stroke()}
+    const want=cur!=null?y(z.home+fold(cur-z.home)):lastY==null?ty:lastY+Math.sin(now/300)*.6;lastY=Math.max(br,Math.min(H-br,want));
+    beePic(g,W*.36+Math.sin(now/500)*br*.5,lastY,br,cur!=null?Math.sin(now/25):Math.sin(now/120));return}
+  if(k==='boat'&&WU.notes.length){const N=WU.notes,x=i=>W*.08+W*.84*i/(N.length-1);
+    g.fillStyle=light?'rgba(63,169,230,.35)':'rgba(63,169,230,.25)';g.beginPath();g.moveTo(0,H);g.lineTo(0,y(N[0].m));N.forEach((n,i)=>g.lineTo(x(i),y(n.m)));g.lineTo(W,y(N[N.length-1].m));g.lineTo(W,H);g.fill();
+    g.strokeStyle='#3fa9e6';g.lineWidth=5;g.lineJoin='round';g.beginPath();N.forEach((n,i)=>g.lineTo(x(i),y(n.m)));g.stroke();
+    N.forEach((n,i)=>{g.fillStyle=i===WU.playing?'#ffc93c':'#fff';g.beginPath();g.arc(x(i),y(n.m),i===WU.playing?br*.42:br*.28,0,7);g.fill()});
+    const t=Math.max(0,(now-WU.bt0)/1000),fi=Math.min(N.length-1,t/BSTEP),i0=Math.floor(fi),i1=Math.min(N.length-1,i0+1),fr=fi-i0,
+      bx=x(i0)+(x(i1)-x(i0))*fr,by=y(N[i0].m)+(y(N[i1].m)-y(N[i0].m))*fr-br*.35+Math.sin(now/150)*2,tilt=Math.atan2(y(N[i1].m)-y(N[i0].m),x(i1)-x(i0)||1);
+    WU.bxy=[bx,by,br];boatPic(g,bx,by,br,Math.max(-.5,Math.min(.5,tilt)));return}
+  if(k==='siren'){const hx=f=>W*(.1+.8*f);g.lineWidth=4;g.setLineDash([3,10]);g.strokeStyle=ink;g.beginPath();for(let f=0;f<=1.001;f+=.02)g.lineTo(hx(f),y(hillM(f)));g.stroke();g.setLineDash([]);
+    for(const s of WU.stars){const sx=hx(s.f),sy=y(s.m);s.xy=[sx,sy];starPath(g,sx,sy,br*.7);g.fillStyle=s.lit?'#ffc93c':'rgba(255,255,255,.75)';g.fill();g.lineWidth=3;g.strokeStyle=s.lit?'#e0a100':ink;g.stroke()}
+    const t=(now-WU.t0)/1000;
+    if(WU.state==='listen'){const f=Math.min(1,Math.max(0,(t-.05)/3.2));g.fillStyle='#ffc93c';g.beginPath();g.arc(hx(f),y(hillM(f)),br*.45,0,7);g.fill()}
+    if(WU.state==='go'||WU.state==='yay'){const f=Math.min(1,t/SIREN_T),rx=hx(WU.state==='go'?f:1);
+      if(cur!=null)lastY=Math.max(br,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(z.sLo);
+      rocket(g,rx,lastY,br*1.1,cur!=null?1:.6,cur!=null?1+Math.sin(now/40)*.3:.3)}}}
+
 // ---------- Voice Rocket: a song she knows, then a guided echo ladder ----------
 // Step 1: she sings a familiar song in whatever key comes naturally (no starting note is played). Fitting the tune's
 // note pattern to what she sang gives her song key (home note) and the zone she sings songs in.
@@ -801,6 +926,7 @@ function drawSky(now){
   if(M.mode==='rocket'){bgr.addColorStop(0,C.dark?'#0d0b24':'#5b4fc9');bgr.addColorStop(1,C.dark?'#241a3a':'#b9a8ff')}
   else if(C.dark){bgr.addColorStop(0,'#1a2b4a');bgr.addColorStop(1,'#241a3a')}else{bgr.addColorStop(0,'#9fd6fb');bgr.addColorStop(1,'#eaf6ff')}
   g.fillStyle=bgr;g.fillRect(0,0,W,H);
+  if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
     if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
     for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
@@ -974,7 +1100,7 @@ function renderGrown(){
 $('#diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){store.set('diff',b.dataset.d);renderGrown()}});
 $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
-  const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Song key: ${keyTxt(rg)}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Echo Songs keys: ${songList().map((g,i)=>{const[a,b]=songSpan(g,i),j=keyAdj(songId(g,i));return`${g.n} ${nm(a)}–${nm(b)}${j?` (${j>0?'+':''}${j} from auto)`:''}`}).join(', ')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
+  const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Song key: ${keyTxt(rg)}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Echo Songs keys: ${songList().map((g,i)=>{const[a,b]=songSpan(g,i),j=keyAdj(songId(g,i));return`${g.n} ${nm(a)}–${nm(b)}${j?` (${j>0?'+':''}${j} from auto)`:''}`}).join(', ')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Warm-ups: ${(w=>w.n?`${w.n} done, last ${w.last}`:'none yet')(store.get('warm',{}))}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
   if(st){const an=analyze(RES),c=RES.card||takeCard(RES);txt.push(`Last take key: ${keyLine(an)}`,`Report card she saw: ${c.stars} stars; went well: ${c.good.map(g=>g[1]).join(' / ')}; try next: ${c.tip[1]}`)}
   if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune with the piano (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
   if(RES&&RES.ks){const k=RES.ks,pc=v=>Math.round(v*100)+'%';txt.push(`Last take was Karaoke (${RES.kara}): ${k.hits} of ${k.N} notes hit, sang on ${pc(k.sang)} of notes, lean on the tune's notes ${leanTxt(k.lean)}, high notes ${k.hiRate==null?'–':pc(k.hiRate)}, middle ${k.midRate==null?'–':pc(k.midRate)}, low ${k.loRate==null?'–':pc(k.loRate)}, usual offset ${Math.round(k.shift)} cents, phrases ${k.phs.map(pc).join(' ')}`)}

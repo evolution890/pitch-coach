@@ -49,6 +49,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 
 ### For Piper
 - **Voice Rocket** (start here). Step 1: she sings a song she knows (Happy Birthday or Twinkle) her own way, and the app finds her *home key* from it. Step 2: a guided echo ladder. The rocket plays a note, she copies it, and it climbs until she misses twice, then goes down. The result is her range.
+- **Warm-ups.** About two minutes, nothing to pass or fail: smell the flower and blow the candle, buzz like a bee on her home note, motorboat lips over 1-2-3-4-5-4-3-2-1, and two rocket slides over a little hill. Every note stays in the middle of her range, never near the top. Added Dec 6, 2026.
 - **Sing Along.** A bird flies with her voice and celebrates steady notes. Record a take to earn stars, then see a picture report card: what went well, one thing to try next, and "Hear me!" to play it back. Stars count the better of in tune with the piano and in tune with her own key, since singing without music usually drifts.
 - **Catch the Star.** Hear a note, sing it back, and hold it inside the glowing band. Easy, Medium or Hard.
 - **Echo Songs.** Six public-domain songs, plus any songs Justin makes, played phrase by phrase in *her* key, with the words under the note bubbles. She echoes each phrase.
@@ -67,7 +68,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 ### Under the hood
 - YIN pitch detection on the live mic, smoothed by a median and an EMA. The noise gate adapts to the room's noise level.
 - Audio starts **after** the mic is granted, at the mic's sample rate (the iOS fix).
-- Five Playwright test suites with simulated singers (see `CLAUDE.md`, Testing).
+- Playwright test suites with simulated singers (see `CLAUDE.md`, Testing).
 
 ---
 
@@ -94,11 +95,11 @@ These are ideas, not commitments. Justin decides priorities.
 ### Now: close open items
 - [ ] **Have Piper retry Catch the Star** to confirm she no longer feels she must sing higher. This is the last open check on the iOS fix.
 - [ ] Test the song-key finder (Voice Rocket step 1) with Piper on the iPad.
+- [ ] Try Warm-ups with Piper: does the candle flame react to her "sss", does the detector follow her motorboat lips or should she hum, and are the slides comfortable?
 - [ ] Watch a real session: what she ignores, where she gets stuck, what she replays. Adjust from that.
 
 ### Next: make practice a habit
-- **Today's practice:** one big button for a guided 10-minute routine (warm-up → Catch the Star → an Echo Song), with a streak counter. This turns separate games into a lesson.
-- **Warm-ups:** short, safe, playful exercises (breathing "smell the flower, blow the candle," lip trills, gentle sirens) with simple animations. This ties back to the original voice-lesson goal.
+- **Today's practice:** one big button for a guided 10-minute routine (warm-up → Catch the Star → an Echo Song), with a streak counter. This turns separate games into a lesson. Warm-ups is built and saves `pc.warm` (last day, count) for the streak.
 - **Progress over time for grown-ups:** trend charts for % in tune, range growth and song stars by week.
 - **Better Claude loop:** a structured report (JSON or Markdown) with recent sessions, so Claude can write a week-by-week lesson plan and suggest which songs and keys to add.
 - **Back up progress:** export and import a file, since local storage lives in one browser on one device and is lost if Safari data is cleared.
