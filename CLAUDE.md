@@ -20,11 +20,11 @@ A singing practice web app for Piper (age 8), built by her dad Justin. It's host
 - Feedback is always encouraging.
 
 ## Known issues and history
-- **Pitch offset on iPad (open).** Justin reported that the notes played sounded off and that she had to sing "significantly higher" to match. The suspected cause is a sample-rate mismatch on iOS, because the AudioContext was created before getUserMedia. The fix in commit f5d32c3 creates the context after the mic is granted, at the track's sample rate. **This hasn't been confirmed on a real device yet.**
+- **Pitch offset on iPad (solved, confirmed on device Dec 2026).** Justin reported that the notes played sounded off and that she had to sing "significantly higher" to match. The suspected cause is a sample-rate mismatch on iOS, because the AudioContext was created before getUserMedia. The fix in commit f5d32c3 creates the context after the mic is granted, at the track's sample rate. Confirmed: Play an A reads A4 on a phone tuner, and the in-app tuner closely matches the phone tuner on the iPad.
 - **The loopback self-test doesn't work on iPad:** iOS echo cancellation removes the iPad's own speaker output from the mic. It was replaced with a live tuner plus a "Play an A" button, checked against a phone tuner app.
 - **Speaker side confirmed OK (Dec 2026):** "Play an A" read A4 on Justin's phone tuner after the fix.
-- **Tuner showed only "…" on iPad, and flickered on iPhone (fixed, awaiting device check):** the live detector ignored any input under a fixed RMS of 0.01. With auto-gain off, iPad mics usually sit below that. The gate now tracks the room's noise floor (gate = max(0.0006, 2.5× floor)), and YIN falls back to its best dip under 0.3 for breathy voices. The tuner shows a green mic-level bar, and the report includes the loudest mic level and room noise in dB.
-- Next step: on the iPad, check that the tuner now shows notes and that they match the phone tuner (the mic side).
+- **Tuner showed only "…" on iPad, and flickered on iPhone (fixed, confirmed on iPad):** the live detector ignored any input under a fixed RMS of 0.01. With auto-gain off, iPad mics usually sit below that. The gate now tracks the room's noise floor (gate = max(0.0006, 2.5× floor)), and YIN falls back to its best dip under 0.3 for breathy voices. The tuner shows a green mic-level bar, and the report includes the loudest mic level and room noise in dB.
+- Next step: have Piper retry Catch the Star to check that she no longer feels she must sing higher.
 
 ## Testing
 - Run `python3 tests/activities_test.py`. Playwright overrides `getUserMedia` with a simulated singer that echoes the app's reference tone (range G♯3–D5). It checks the Voice Rocket result, stars from Catch the Star, and the grown-ups gate, and writes screenshots to /tmp.
