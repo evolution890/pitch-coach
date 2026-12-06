@@ -1,0 +1,96 @@
+# Smarter take analysis: synthetic takes of Twinkle in D are fed straight into a Sing Along take, then one is sung
+# through the simulated mic. Each checks the measure it targets and the report card Piper sees.
+import os, asyncio, pathlib, json, re
+from playwright.async_api import async_playwright
+URL=(pathlib.Path(__file__).resolve().parent.parent/'index.html').as_uri()
+INIT="""
+(()=>{const AC=window.AudioContext;
+navigator.mediaDevices.getUserMedia=async()=>{const c=new AC(),o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),g2=c.createGain(),dst=c.createMediaStreamDestination();
+ o.connect(g);o2.connect(g2);g2.connect(g);g2.gain.value=.4;g.connect(dst);g.gain.value=0;o.start();o2.start();await c.resume();
+ // window.__sing={t0,home,off,mel}: sing the melody ([semitones from home, beats]) at 0.5 s a beat, with short breaths
+ setInterval(()=>{const S=window.__sing;if(!S){g.gain.value=0;return}let t=(performance.now()-S.t0)/1000/.5,on=false,m=0;
+   if(t<0){g.gain.value=0;return}for(const[o,b]of S.mel){if(t<b){on=t<b-.12;m=S.home+o;break}t-=b}
+   if(on){const f=440*2**((m+(S.off||0)/100-69)/12);o.frequency.value=f;o2.frequency.value=2*f;g.gain.value=.25}else g.gain.value=0},20);
+ return dst.stream};})();
+"""
+# builds a take: pts every 25 ms like Sing Along records
+MAKE="""(o)=>{const mel=[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]],P=[];let t=0,seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-.5};
+  const total=mel.reduce((a,[_,b])=>a+b,0)*.5;let i=0;
+  for(const[off,b]of mel){const d=b*.5,mid=62+off+((o.wrong||[]).includes(i)?(o.wrongBy||1):0);
+    for(let x=0;x<d;x+=.025){const tt=t+x;let m=null;
+      if(x<d-.08){const c=(o.flat||0)+(o.sink||0)*tt/total;m=mid+c/100+rnd()*.06;
+        if(o.scoop&&x<.2)m-=1.2*(1-x/.2)}
+      P.push({t:tt,m})}t+=d;i++}
+  return P}"""
+async def run(pg,fn,arg=None):
+    # page scripts share the app's top-level scope (Playwright's evaluate doesn't see its let/const)
+    await pg.add_script_tag(content=f"window.__r=({fn})({json.dumps(arg)})")
+    return await pg.evaluate('window.__r')
+CASES=[
+ ('in tune',{},dict(drift=(-15,15),out=0,scoops=0,stars=3,good='🎯',tip='🚀')),
+ ('20 cents flat',{'flat':-20},dict(drift=(-15,15),off=(-28,-12),out=0,scoops=0,stars=3,good='🏠',tip='🚀')),
+ ('sinking 80 cents',{'sink':-80},dict(drift=(-100,-55),out=0,stars=3,tip='🎈')),
+ ('two wrong notes',{'wrong':[2,11],'wrongBy':1},dict(drift=(-15,15),out=2,tip='👂')),
+ ('scoops',{'scoop':True},dict(drift=(-15,15),out=0,scoopsMin=20,tip='🐸')),
+]
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
+        bad=[]
+        for vw,vh,tag in [(1024,768,'ipad'),(390,844,'phone')]:
+            pg=await b.new_page(viewport={'width':vw,'height':vh});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.add_init_script(INIT);await pg.goto(URL);await pg.wait_for_timeout(400)
+            await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+            for name,o,want in (CASES if tag=='ipad' else CASES[3:4]):
+                res=await run(pg,"""(o)=>{const P=("""+MAKE+""")(o);const r=simTake(P),a=analyze(r),c=r.card;return{key:a.name,off:a.off,drift:a.drift,self:a.inTuneSelf,piano:stats(r).inTune,out:a.outs.length,scoops:a.scoops,notes:a.notes.length,wob:a.wob,stars:c.stars,good:c.good.map(g=>g[0]),tip:c.tip[0]}}""",o)
+                await pg.wait_for_timeout(2900)  # sticker pop-up may come first
+                card=await pg.inner_text('#win');vis=await pg.is_visible('#win .rc')
+                if res is None:print(errs);break
+                print(tag,name,{k:(round(v,2) if isinstance(v,float) else v) for k,v in res.items()})
+                f=[]
+                if res['key']!='D major':f.append('key')
+                lo,hi=want['drift'];f+=[] if lo<=res['drift']<=hi else ['drift']
+                if 'off' in want and not want['off'][0]<=res['off']<=want['off'][1]:f.append('off')
+                if 'out' in want and res['out']!=want['out']:f.append('out')
+                if 'scoops' in want and res['scoops']!=want['scoops']:f.append('scoops')
+                if 'scoopsMin' in want and res['scoops']<want['scoopsMin']:f.append('scoops')
+                if 'stars' in want and res['stars']!=want['stars']:f.append('stars')
+                if 'good' in want and want['good'] not in res['good']:f.append('good')
+                if res['tip']!=want['tip']:f.append('tip')
+                if not vis or res['tip'] not in card or 'Try this next' not in card.replace('TRY THIS NEXT','Try this next') or 'Hear me' not in card:f.append('card shown')
+                if re.search(r'\d',card):f.append('numbers on card')
+                if f:bad.append(f'{tag} {name}: {f}')
+                await pg.screenshot(path=f'/tmp/shots/take_{tag}_{name.replace(" ","_")}.png')
+                await pg.click('[data-w=again]');await pg.wait_for_timeout(200)
+            if tag=='ipad':
+                # grown-ups' room shows the new tiles, circles notes outside the key, and the report has the key line
+                await run(pg,"(o)=>{const P=("+MAKE+")(o);simTake(P,true)}",{'wrong':[2,11]})
+                await pg.click('#back')
+                box=await pg.query_selector('#gate');bb=await box.bounding_box()
+                await pg.mouse.move(bb['x']+20,bb['y']+10);await pg.mouse.down();await pg.wait_for_timeout(1700);await pg.mouse.up();await pg.wait_for_timeout(400)
+                tiles=await pg.inner_text('#tiles');circles=await pg.locator('#roll ellipse').count();notes=await pg.inner_text('#notes');tips=await pg.inner_text('#tips')
+                print('tiles:',tiles.replace('\n',' | '));print('circles',circles,'| tips:',tips.replace('\n',' | ')[:300])
+                if 'in tune with herself' not in tiles or 'D' not in tiles:bad.append('tiles')
+                if circles!=2:bad.append('circles')
+                if 'not in her key' not in notes:bad.append('held note flag')
+                if 'outside her key' not in tips.lower() and 'Notes outside' not in tips:bad.append('tips')
+                await pg.context.grant_permissions(['clipboard-read','clipboard-write'])
+                await pg.click('#copy');await pg.wait_for_timeout(300)
+                rep=await pg.evaluate('navigator.clipboard.readText()');line=[l for l in rep.split('\n') if l.startswith('Last take key')]
+                print(line)
+                if not line or 'D major' not in line[0] or '2 held notes outside' not in line[0]:bad.append('report')
+                await pg.screenshot(path='/tmp/shots/take_grown.png',full_page=True)
+                # live: sing Twinkle through the simulated mic, 20 cents flat, and record it
+                await pg.click('#gBack');await pg.click('[data-go=sing]');await pg.wait_for_timeout(900)
+                await pg.click('#rec')
+                await run(pg,"()=>{window.__sing={t0:performance.now()+300,home:62,off:-20,mel:[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]].slice(0,14)}}")
+                await pg.wait_for_timeout(8000);await pg.click('#rec');await pg.evaluate('window.__sing=null');await pg.wait_for_timeout(3000)
+                live=await run(pg,"(()=>{const r=lastTake(),a=analyze(r);return{key:a.name,off:a.off,drift:a.drift,self:a.inTuneSelf,scoops:a.scoops,notes:a.notes.length,out:a.outs.length,tip:r.card.tip[0],good:r.card.good.map(g=>g[0])}})")
+                print('live mic',live)
+                if live['key']!='D major' or not -30<=live['off']<=-10 or live['scoops'] or live['out']:bad.append('live mic')
+                await pg.screenshot(path='/tmp/shots/take_live.png')
+            if errs:bad.append(f'{tag} page errors {errs}')
+            await pg.close()
+        await b.close()
+        print('FAIL' if bad else 'PASS',bad)
+asyncio.run(main())
