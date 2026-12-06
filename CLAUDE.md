@@ -6,13 +6,15 @@ A singing practice web app for Piper (age 8), built by her dad Justin. It's host
 - It's a single file, `index.html`, with inline CSS and JS and no build step. Pushing to `main` deploys it through GitHub Pages in about a minute.
 - `icon.png` is the Home Screen icon.
 - Pitch detection uses YIN on mic input. The live path uses `AnalyserNode` with fftSize 4096, downsamples to about 11 kHz, and uses a 512-sample window. A 5-frame median plus an EMA smooths the result into `cur`, a float MIDI value.
-- Settings and progress are stored in localStorage under keys prefixed `pc.`: `stars`, `range` {lo,hi}, `hist`, `diff`. Audio never leaves the device.
+- Settings and progress are stored in localStorage under keys prefixed `pc.`: `stars`, `range` {lo,hi}, `hist`, `diff`, `songs` (best stars per song index), `seen` (stickers already viewed). Audio never leaves the device.
 
 ## Screens
-- **Home:** three big picture cards. Voice Rocket shows a "Start here!" badge until a range has been saved.
+- **Home:** four big picture cards (one row on a landscape iPad, 2×2 in portrait, stacked on a phone), plus a Stickers button and the star count. Voice Rocket shows a "Start here!" badge until a range has been saved. The Stickers button shows a yellow dot when there are unseen stickers.
 - **Voice Rocket:** a guided echo ladder that finds her range. It plays a note, she copies it (within 60 cents for 0.7 s), and it steps up by 2 semitones from D4 until she misses twice, then goes down from C4. It saves `pc.range`.
 - **Sing Along:** a bird follows her voice and celebrates steady notes. The Record button makes a take, scores it, and logs it.
 - **Catch the Star:** listen to a note, sing it back, and hold it within tolerance. Difficulty Easy/Medium/Hard is 40/30/20 cents held for 1.5/2/2.5 s. Notes are picked inside her range.
+- **Echo Songs:** she picks from 6 public-domain songs (`SONGS`: Cuckoo, Hot Cross Buns, Are You Sleeping, Mary's Lamb, Twinkle, Ode to Joy), each written as [semitones above home note, beats] and split into short phrases. Each song is moved into her range (`songKey`). The app plays a phrase (beat 0.5 s) with the notes shown as bubbles. She sings it back in order: each note must be held 300 ms within 50/40/30 cents (follows the Catch the Star difficulty), repeated same-pitch notes count as one, and timing isn't judged. After 7 s stuck it replays the phrase, and after 2 tries it says "Good try!" and moves on. A song earns 3 stars if every phrase was caught, 2 if half, otherwise 1. The picker shows her best.
+- **Sticker book:** every 3 stars unlocks the next of 48 emoji stickers (`STK`), 12 per page. Stickers come from the star count, so Reset stars also resets them. A "New sticker!" pop-up appears the moment one unlocks (a win card waits until it's done). The next empty spot fills with little stars to show progress.
 - **Grown-ups' room** (press and hold the button on Home for 1.5 s): last take on a piano roll, stats, tips, held notes, progress, settings, a live tuner, and "Copy report for Claude".
 
 ## Design rules (audience: 8-year-old)
@@ -29,6 +31,7 @@ A singing practice web app for Piper (age 8), built by her dad Justin. It's host
 ## Testing
 - Run `python3 tests/activities_test.py`. Playwright overrides `getUserMedia` with a simulated singer that echoes the app's reference tone (range G♯3–D5). It checks the Voice Rocket result, stars from Catch the Star, and the grown-ups gate, and writes screenshots to /tmp.
 - Run `python3 tests/tuner_test.py`. It feeds a fake mic with a 440 Hz file and expects the tuner to read `A4 ±few¢`.
+- Run `python3 tests/songs_test.py`. A simulated singer records each phrase the app plays and sings it back. It checks a perfect Cuckoo, the sticker pop-up before the win card, the retry then "Good try!" flow when off-key, a full Twinkle sung 20 cents flat, the new-sticker dot, and the book.
 - Run `python3 tests/tuner_stress_test.py`. It feeds voice-like signals (harmonics, vibrato, breath) at levels from -54 to -20 dB, with and without room noise, and expects the right note at least 80% of the time and no note on room noise alone.
 - The tests use the preinstalled Chromium at /opt/pw-browsers/chromium when it's there.
 - Headless Chromium can't reproduce iOS Safari audio quirks, so real-device checks are still needed.
