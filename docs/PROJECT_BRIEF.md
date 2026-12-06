@@ -63,11 +63,12 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 - **Live tuner** plus **Play an A**, to check accuracy against a phone tuner app.
 - **Copy report for Claude:** paste it into Claude to get a lesson plan.
 - Settings: difficulty, reset range, reset stars, clear history.
+- **Backup** (Dec 6, 2026): save everything (stars, stickers, range and key, best scores, song keys, made songs, settings, history) to one file, and restore it on this iPad or a new one.
 
 ### Under the hood
 - YIN pitch detection on the live mic, smoothed by a median and an EMA. The noise gate adapts to the room's noise level.
 - Audio starts **after** the mic is granted, at the mic's sample rate (the iOS fix).
-- Five Playwright test suites with simulated singers (see `CLAUDE.md`, Testing).
+- Playwright test suites with simulated singers (see `CLAUDE.md`, Testing).
 
 ---
 
@@ -101,7 +102,7 @@ These are ideas, not commitments. Justin decides priorities.
 - **Warm-ups:** short, safe, playful exercises (breathing "smell the flower, blow the candle," lip trills, gentle sirens) with simple animations. This ties back to the original voice-lesson goal.
 - **Progress over time for grown-ups:** trend charts for % in tune, range growth and song stars by week.
 - **Better Claude loop:** a structured report (JSON or Markdown) with recent sessions, so Claude can write a week-by-week lesson plan and suggest which songs and keys to add.
-- **Back up progress:** export and import a file, since local storage lives in one browser on one device and is lost if Safari data is cleared.
+- [x] **Back up progress:** shipped Dec 6, 2026 (Backup in the grown-ups' room). Local storage lives in one browser on one device and is lost if Safari data is cleared.
 - **Works offline:** a service worker so it opens without Wi-Fi (car rides, travel).
 
 ### Later: grow with her
