@@ -49,13 +49,13 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 
 ### For Piper
 - **Voice Rocket** (start here). Step 1: she sings a song she knows (Happy Birthday or Twinkle) her own way, and the app finds her *home key* from it. Step 2: a guided echo ladder. The rocket plays a note, she copies it, and it climbs until she misses twice, then goes down. The result is her range.
-- **Sing Along.** A bird flies with her voice and celebrates steady notes. Record a take to earn stars.
+- **Sing Along.** A bird flies with her voice and celebrates steady notes. Record a take to earn stars, then see a picture report card: what went well, one thing to try next, and "Hear me!" to play it back. Stars count the better of in tune with the piano and in tune with her own key, since singing without music usually drifts.
 - **Catch the Star.** Hear a note, sing it back, and hold it inside the glowing band. Easy, Medium or Hard.
 - **Echo Songs.** Six public-domain songs, plus any songs Justin makes, played phrase by phrase in *her* key, with the words under the note bubbles. She echoes each phrase.
 - **Sticker book.** Every 3 stars unlocks one of 48 stickers.
 
 ### For grown-ups (Grown-ups' room)
-- Last take on a piano roll, with stars, % in tune, range, whether she tends flat or sharp, a list of held notes, and practice tips.
+- Last take on a piano roll, with stars, % in tune, range, whether she tends flat or sharp, a list of held notes, and practice tips. Smarter take analysis (Dec 6, 2026) adds the key she sang in and where it sits to the cent, drift across the take, in tune with herself, notes outside her key (circled), and scoops.
 - Progress history across activities.
 - **Make a song:** tap a tune on a piano, or import letter-note tabs with words. Plays back with real grand-piano samples (Salamander, CC-BY 3.0).
 - **Song keys:** nudge any song lower or higher to fit her voice.
