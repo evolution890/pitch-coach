@@ -52,6 +52,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 - **Sing Along.** A bird flies with her voice and celebrates steady notes. Record a take to earn stars, then see a picture report card: what went well, one thing to try next, and "Hear me!" to play it back. Stars count the better of in tune with the piano and in tune with her own key, since singing without music usually drifts.
 - **Catch the Star.** Hear a note, sing it back, and hold it inside the glowing band. Easy, Medium or Hard.
 - **Echo Songs.** Six public-domain songs, plus any songs Justin makes, played phrase by phrase in *her* key, with the words under the note bubbles. She echoes each phrase.
+- **Karaoke.** Any Echo Song plays start to finish in *her* key while she sings along. The notes scroll by as bars, with the words underneath. At the end a score card judges her against the tune (notes hit, which phrase she nailed, high or low notes) and adds what the take analysis noticed, with one thing to try next and "Hear me!" to play it back. Added Dec 6, 2026.
 - **Sticker book.** Every 3 stars unlocks one of 48 stickers.
 
 ### For grown-ups (Grown-ups' room)

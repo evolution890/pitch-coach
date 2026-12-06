@@ -39,7 +39,7 @@ button:active{transform:scale(.96)}
 .hello p{margin:6px 0 0;font:500 clamp(20px,3vw,26px) Fredoka,sans-serif}
 .starpill{background:#fff;color:#1d1a2f;border-radius:999px;padding:8px 20px;font:700 clamp(22px,3vw,30px) Fredoka,sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
 .starpill svg{width:1.1em;height:1.1em}
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.5vw,28px);margin:clamp(20px,4vw,40px) 0;flex:1}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,2.5vw,28px);margin:clamp(20px,4vw,40px) 0;flex:1}
 .card{border:0;border-radius:32px;min-height:clamp(200px,34vh,360px);flex-direction:column;justify-content:flex-end;padding:20px;color:#1d1a2f;box-shadow:0 10px 0 rgba(0,0,0,.18);position:relative;overflow:hidden;text-align:center}
 .card:active{transform:translateY(6px);box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .card svg{position:absolute;inset:0 0 70px 0;width:100%;height:calc(100% - 70px)}
@@ -48,12 +48,12 @@ button:active{transform:scale(.96)}
 .card .lbl span{font:500 16px Nunito,sans-serif;opacity:.8}
 .badge{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;font:700 16px Fredoka,sans-serif;padding:6px 14px;border-radius:999px;animation:bob 1.4s ease-in-out infinite;z-index:1}
 @keyframes bob{50%{transform:translateY(-4px)}}
-.c1{background:#bfe6ff}.c2{background:var(--sun)}.c3{background:#d9ccff}.c4{background:#c6f1d3}
+.c1{background:#bfe6ff}.c2{background:var(--sun)}.c3{background:#d9ccff}.c4{background:#c6f1d3}.c5{background:#ffc9dc}
 .tops{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .bookbtn{border:0;background:#fff;color:#1d1a2f;font:700 clamp(20px,2.6vw,26px) Fredoka,sans-serif;min-height:60px;padding:0 22px 0 16px;box-shadow:0 5px 0 rgba(0,0,0,.18);position:relative}
 .bookbtn svg{width:1.5em;height:1.5em}
 .bookbtn i{position:absolute;top:-4px;right:-4px;width:22px;height:22px;border-radius:50%;background:var(--sun);border:3px solid #fff;animation:bob 1.4s ease-in-out infinite}
-@media(max-width:1000px) and (min-width:701px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:clamp(180px,25vh,300px)}}
+@media(max-width:1000px) and (min-width:701px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:clamp(170px,21vh,280px)}.card.c5{grid-column:1/-1}.card.c5 svg{inset:0 auto 0 0;width:50%;height:100%}.card.c5 .lbl{margin-left:50%;align-self:center}.card.c5{justify-content:center}}
 .gate{align-self:center;border-color:rgba(255,255,255,.6);color:#fff;font-size:15px;min-height:44px;position:relative;overflow:hidden}
 .gate i{position:absolute;inset:0;width:0;background:rgba(255,255,255,.3)}
 @media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}.card{min-height:160px;justify-content:center;text-align:left;padding:20px 24px}.card svg{inset:0 0 0 auto;width:45%;height:100%}.card .lbl{max-width:55%;align-self:center;margin-right:auto}.card{align-items:flex-start}}
@@ -85,6 +85,11 @@ button:active{transform:scale(.96)}
       <g fill="#1d1a2f"><circle cx="104" cy="68" r="7"/><rect x="109" y="40" width="3.5" height="28"/><circle cx="134" cy="56" r="7"/><rect x="139" y="28" width="3.5" height="28"/><circle cx="164" cy="44" r="7"/><rect x="169" y="18" width="3.5" height="26"/></g>
       <g transform="translate(46 98)"><circle r="26" fill="#ffc93c"/><ellipse cx="-6" cy="6" rx="14" ry="9" fill="#f0a800"/><circle cx="8" cy="-8" r="6" fill="#fff"/><circle cx="10" cy="-8" r="3" fill="#1d1a2f"/><path d="M22 -7 L36 -5 L22 1z" fill="#ff7a1a"/><path d="M22 2 L34 5 L22 7z" fill="#ff7a1a"/></g></svg>
       <span class="lbl"><b>Echo Songs</b><span>Sing songs back, bit by bit</span></span></button>
+    <button class="card c5" data-go="kara"><svg viewBox="0 0 200 140" aria-hidden="true">
+      <g opacity=".75"><rect x="20" y="96" width="44" height="12" rx="6" fill="#fff"/><rect x="70" y="78" width="30" height="12" rx="6" fill="#fff"/><rect x="106" y="60" width="54" height="12" rx="6" fill="#fff"/><rect x="166" y="78" width="26" height="12" rx="6" fill="#fff"/></g>
+      <g transform="translate(70 62) rotate(-25)"><rect x="-7" y="6" width="14" height="46" rx="7" fill="#1d1a2f"/><circle r="18" fill="#e8364f"/><path d="M-12 -6h24M-14 2h28" stroke="#fff" stroke-width="2.5" opacity=".6"/></g>
+      <g fill="#1d1a2f"><circle cx="150" cy="34" r="7"/><rect x="155" y="8" width="3.5" height="26"/><circle cx="176" cy="26" r="6"/><rect x="180" y="2" width="3.5" height="24"/></g></svg>
+      <span class="lbl"><b>Karaoke</b><span>Sing the whole song</span></span></button>
   </div>
   <button class="gate" id="gate"><i></i><span>Grown-ups: press and hold</span></button>
 </div></section>
@@ -124,6 +129,7 @@ button:active{transform:scale(.96)}
 .winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:62svh;overflow-y:auto;padding:4px 4px 10px}
 .songb{flex-direction:column;gap:2px;min-height:118px;border-radius:24px;padding:10px;font-size:19px;line-height:1.1}
 .songb .e{font-size:40px;line-height:1}.songb small{font-size:18px;letter-spacing:2px;color:#f0a800}.songb small em{font-style:normal;opacity:.25}
+#winX:empty{display:none}
 @media(max-width:600px){.winbox .songs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section id="stage" class="screen" hidden>
@@ -414,27 +420,28 @@ function loop(){
   const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
   if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
   cur=ema;hist.push({t:now,m:cur});while(hist.length&&now-hist[0].t>6000)hist.shift();
-  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='tuner')tunerTick();
+  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='tuner')tunerTick();
   drawSky(now);raf=requestAnimationFrame(loop)}
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
-function goHome(){if(take)stopTake(true);if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
+function goHome(){if(take)stopTake(true);if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
   M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
 function winCard(n,h,p,btns,x=''){clearTimeout(winT);if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
 $('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);au.pause();$('#win').hidden=true;
-  if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else say('Sing anything!','The bird flies with your voice')}
-  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w.startsWith('song'))songStart(+w.slice(4))});
+  if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else say('Sing anything!','The bird flies with your voice')}
+  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))});
 
 const CTL={
   sing:`<button class="big b-red" id="rec" aria-pressed="false"><span class="dot"></span><span>Record me</span></button>`,
   game:`<button class="big b-sun" id="hear">Hear it again</button>`,
   song:`<button class="round keyb" id="skeyDn" aria-label="Lower"><svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="big b-sun" id="shear">Hear it again</button><button class="big b-white" id="spick">Songs</button><button class="round keyb" id="skeyUp" aria-label="Higher"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`,
+  kara:`<button class="big b-red" id="kstop" hidden><span class="dot" style="border-radius:4px"></span><span>Stop</span></button><button class="big b-white" id="kpick" hidden>Songs</button>`,
   rocket:`<button class="big b-sky" id="rgo">Start</button><button class="big b-sun" id="rdone" hidden>I’m done!</button><button class="big b-white" id="rhear" hidden>Hear it again</button><button class="big b-white" id="rcant" hidden>Too hard!</button>`};
 async function go(mode){
-  M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent={sing:'Sing Along',game:'Catch the Star',rocket:'Voice Rocket',song:'Echo Songs'}[mode];
+  M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent={sing:'Sing Along',game:'Catch the Star',rocket:'Voice Rocket',song:'Echo Songs',kara:'Karaoke'}[mode];
   $('#ctl').innerHTML=CTL[mode];clearTimeout(winT);$('#win').hidden=true;show('stage');sizeSky();
   hist.length=0;cur=ema=null;fx.length=0;lastY=null;
   say('Getting ready…');
@@ -442,6 +449,7 @@ async function go(mode){
   if(mode==='sing'){S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');$('#rec').onclick=()=>take?stopTake():startTake()}
   if(mode==='game'){G.caught=0;G.lv=0;newRound(true);$('#hear').onclick=()=>{if(G.state==='sing'||G.state==='listen')listen()}}
   if(mode==='song'){songPick();$('#shear').onclick=()=>{if(SG.state==='sing'||SG.state==='listen')songListen()};$('#spick').onclick=songPick;$('#skeyDn').onclick=()=>songShift(-1);$('#skeyUp').onclick=()=>songShift(1)}
+  if(mode==='kara'){karaPick();$('#kstop').onclick=()=>karaFinish(true);$('#kpick').onclick=karaPick}
   if(mode==='rocket'){R.state='idle';R.phase='idle';say('Voice Rocket','Sing a song you know. Then the rocket flies high and low!');
     $('#rgo').onclick=rocketStart;$('#rdone').onclick=()=>{if(R.phase==='song'&&R.state==='sing')rSongDone()};$('#rhear').onclick=()=>{if(R.phase!=='song'&&(R.state==='sing'||R.state==='listen'))rListen()};$('#rcant').onclick=()=>{if(R.phase!=='song'&&(R.state==='sing'||R.state==='listen')){clearTimeout(R.timer);rGiveUp()}}}
 }
@@ -596,6 +604,120 @@ function drawLyrics(g,ys,light){const L=SG.lyr;if(!L||!L.length)return;let fs=Ma
     g.fillStyle=on?'#e8364f':done?(light?'#c98a00':'#ffc93c'):light?'#1d1a2f':'#fff';g.fillText(u.t,cx[i],y0)})}
 function noteX(j){const tot=SG.notes.reduce((a,n)=>a+n.b,0);let c=0;for(let i=0;i<j;i++)c+=SG.notes[i].b;return W*.16+W*.76*(c+SG.notes[j].b/2)/tot}
 
+// ---------- Karaoke: the whole song plays once, start to finish, and she sings along ----------
+// The tune plays softly in her key (songKey, shared with Echo Songs) while the notes scroll past as bars
+// with the words underneath. Her voice is recorded like a Sing Along take (pts every 25 ms, plus audio),
+// then scored note by note against the melody (karaScore) and shown as a kid score card.
+const KGAP=.5,KLAT0=.05,KLAT1=.3,KPPS=()=>Math.max(110,W/7.5);
+const KB={state:'idle',song:0,g:null,key:60,notes:[],lyr:[],t0:0,end:0,timers:[],take:null,mr:null,chunks:[]};
+function karaClear(){KB.timers.forEach(clearTimeout);KB.timers=[]}
+function karaBtns(on){if($('#kstop'))$('#kstop').hidden=!on;if($('#kpick'))$('#kpick').hidden=on}
+// The whole song as one timeline: [{m, t0, t1, ph, j}] in seconds from the first note, with a short breath between phrases.
+function karaLine(g,key){const N=[];let t=0;g.p.forEach((ph,pi)=>{ph.forEach(([o,b],j)=>{N.push({m:key+o,t0:t,t1:t+b*BEAT,ph:pi,j,ok:0,hit:false});t+=b*BEAT});t+=KGAP});return N}
+function karaPick(){karaClear();karaStopRec(true);KB.state='pick';KB.notes=[];karaBtns(false);say('Karaoke','');const best=store.get('kara',{});
+  if(store.get('mysongs',[]).length)pianoLoad();
+  $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Pick a song!';$('#winP').textContent='Sing it all the way through';$('.winbox').classList.add('wide');
+  $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="kara${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div>`;$('#win').hidden=false}
+function karaStart(i){karaClear();$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return karaPick();
+  const g=L[i];KB.song=i;KB.g=g;KB.key=songKey(g,i);KB.notes=karaLine(g,KB.key);KB.lyr=g.p.map((ph,pi)=>lyrLayout(g.w&&g.w[pi],ph.length));
+  KB.end=KB.notes[KB.notes.length-1].t1;KB.state='count';karaBtns(true);fx.length=0;
+  const snd=g.id?piano:tone,first=KB.notes[0];say('Get ready!','Here’s your first note');
+  // The first note is a starting pitch. Then 3, 2, 1, and the song starts at KB.t0.
+  KB.timers.push(setTimeout(()=>snd(first.m,1.1),200));
+  [['3',1500],['2',2100],['1',2700]].forEach(([n,t])=>KB.timers.push(setTimeout(()=>{if(M.mode==='kara')say(n,'')},t)));
+  KB.t0=performance.now()+3300;window.__kara={t0:KB.t0,notes:KB.notes.map(n=>({m:n.m,t0:n.t0,t1:n.t1}))};
+  KB.notes.forEach(n=>KB.timers.push(setTimeout(()=>{if(M.mode!=='kara')return;const mu=muteUntil;g.id?piano(n.m,(n.t1-n.t0)*.92,1):tone(n.m,(n.t1-n.t0)*.92,'triangle',.16);muteUntil=mu},3300+n.t0*1000)));
+  KB.timers.push(setTimeout(()=>{if(M.mode!=='kara')return;KB.state='play';say(`${g.e} ${g.n}`,'');karaRec()},3300));
+  KB.timers.push(setTimeout(()=>{if(M.mode==='kara')karaFinish(false)},3300+(KB.end+1.2)*1000))}
+function karaRec(){KB.take={pts:[]};KB.chunks=[];
+  try{KB.mr=new MediaRecorder(stream);KB.mr.ondataavailable=e=>{if(e.data.size)KB.chunks.push(e.data)};KB.mr.start()}catch(e){KB.mr=null}
+  (function rec(){const tk=KB.take;if(!tk)return;tk.pts.push({t:(performance.now()-KB.t0)/1000,m:cur});setTimeout(rec,25)})()}
+function karaStopRec(silent){const tk=KB.take;KB.take=null;
+  if(KB.mr){const r=KB.mr;KB.mr=null;r.onstop=silent?null:()=>{try{if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(new Blob(KB.chunks,{type:r.mimeType||'audio/mp4'}));au.src=lastAudio}catch(e){}};try{r.stop()}catch(e){}}
+  return tk}
+function karaTick(now,dt){
+  if(KB.state!=='play')return;const st=(now-KB.t0)/1000,tol=SONG_TOL[store.get('diff','easy')];
+  const n=KB.notes.find(n=>st-KLAT1<n.t1&&st-KLAT0>=n.t0);
+  if(n&&cur!=null){const e=karaErr(cur,n.m);if(Math.abs(e)<=tol){n.ok+=dt;if(!n.hit&&n.ok>=Math.min(SHOLD,(n.t1-n.t0)*400)){n.hit=true;burst(8,false,W*.28,null)}}}}
+// Cents from the target, octave-folded: singing the tune an octave down still counts.
+function karaErr(m,target){let d=(m-target)%12;if(d>6)d-=12;if(d<-6)d+=12;return d*100}
+// Score a take against the melody. Each note's window starts a little late (she reacts to the music) and runs past its end.
+function karaScore(r,notes){const tol=SONG_TOL[store.get('diff','easy')],P=r.pts,out=[],all=[];let i=0,lsum=0,ln=0;
+  for(const n of notes){const a=n.t0+KLAT0,b=n.t1+KLAT1;while(i<P.length&&P[i].t<a)i++;let k=i,tot=0,voiced=0,good=0,run=0,best=0,es=0,en=0;
+    for(;k<P.length&&P[k].t<b;k++){tot++;const m=P[k].m;if(m==null){run=0;continue}voiced++;const e=karaErr(m,n.m);all.push(e);
+      if(Math.abs(e)<=tol){good++;run+=25;best=Math.max(best,run)}else run=0;if(Math.abs(e)<=100){es+=e;en++}}
+    const need=Math.min(SHOLD,(n.t1-n.t0)*400),hit=best>=need||good*25>=need*1.3;if(en){lsum+=es;ln+=en}
+    out.push({m:n.m,t0:n.t0,t1:n.t1,ph:n.ph,hit,sang:tot?voiced/tot>.3:false,err:en?es/en:null})}
+  const N=out.length,hits=out.filter(n=>n.hit).length,sang=out.filter(n=>n.sang).length,ms=out.map(n=>n.m).sort((a,b)=>a-b);
+  const hiCut=ms[Math.floor(N*.75)],loCut=ms[Math.floor(N*.25)],rate=f=>{const s=out.filter(f);return s.length?s.filter(n=>n.hit).length/s.length:null};
+  const phs=[];out.forEach(n=>{(phs[n.ph]||(phs[n.ph]={n:0,h:0})).n++;if(n.hit)phs[n.ph].h++});
+  all.sort((a,b)=>a-b);const lastSang=out.reduce((a,n,j)=>n.sang?j:a,-1);
+  return{notes:out,N,hits,acc:N?hits/N:0,sang:N?sang/N:0,lean:ln?lsum/ln:0,hiRate:hiCut>loCut?rate(n=>n.m>=hiCut):rate(()=>true),loRate:hiCut>loCut?rate(n=>n.m<=loCut):rate(()=>true),
+    midRate:rate(n=>n.m>loCut&&n.m<hiCut),shift:all.length?all[all.length>>1]:0,phs:phs.map(p=>p.n?p.h/p.n:0),stoppedEarly:lastSang>=0&&lastSang<N*.7}}
+// The kid card: up to two things that went well and one thing to try, as pictures and words (no numbers).
+// Builds on the take analysis card (takeCard) when it is there, and replaces its parts with what the melody shows.
+function karaCard(r,ks,g){const card=takeCard(r),good=[],add=x=>{if(good.length<2&&!good.some(y=>y[0]===x[0]))good.push(x)};
+  const n=ks.acc>=.7?3:ks.acc>=.4?2:1,best=ks.phs.reduce((a,v,i)=>v>ks.phs[a]?i:a,0),wd=i=>(g.w&&g.w[i]||'').replace(/(\S)-(?=\S)/g,'$1').replace(/[_~]/g,m=>m==='~'?' ':'').trim().replace(/[,;:.]+$/,'');
+  if(ks.acc>=.7)add(['🎯','You hit so many notes!']);
+  if(ks.phs[best]>=.99&&wd(best))add(['⭐',`You nailed “${wd(best)}”`]);
+  if(ks.sang>=.85)add(['💪','You sang the whole song!']);
+  // then what the take analysis noticed (steady notes, staying in key, hopping onto notes); accuracy is judged by the melody instead
+  for(const x of card.good)if(!/^🎤|^🎯/.test(x[0])&&!(x[0]==='🏠'&&Math.abs(ks.shift)>=80))add(x);
+  if(!good.length)add(['🎤','You sang along with the music!']);
+  let tip;
+  if(ks.stoppedEarly||ks.sang<.6)tip=['🏁','Keep singing all the way to the end!'];
+  else if(Math.abs(ks.shift)>=80&&ks.acc<.5)tip=['👂','Listen to the first note, then start right on it.'];
+  else if(ks.hiRate!=null&&ks.hiRate<.5&&ks.hiRate+.2<Math.max(ks.loRate??0,ks.midRate??0))tip=['🎈','Float up to the high notes, light like a balloon.'];
+  else if(ks.loRate!=null&&ks.loRate<.5&&ks.loRate+.2<Math.max(ks.hiRate??0,ks.midRate??0))tip=['🐻','Sing the low notes soft and easy, like a sleepy bear.'];
+  else if(card.tip[0]!=='🚀')tip=card.tip;// the take analysis: wandering notes, drifting flat or sharp, scooping, wobbly holds
+  else if(ks.lean<-18)tip=['🎈','Aim each note a tiny bit higher, like a floating balloon.'];
+  else if(ks.lean>18)tip=['🤫','Sing a little softer. Pushing makes notes go too high.'];
+  else tip=ks.acc>=.85?['🚀','Try a new song next!']:['👂','Listen to the tune once more, then sing it again!'];
+  return{good,tip,stars:n}}
+function karaFinish(early){if(KB.state!=='play'&&KB.state!=='count')return;karaClear();au.pause();au.removeAttribute('src');const tk=karaStopRec(false),g=KB.g,id=songId(g,KB.song);KB.state='done';karaBtns(false);window.__kara=null;
+  const dur=tk&&tk.pts.length?tk.pts[tk.pts.length-1].t:0;
+  if(!tk||dur<Math.min(4,KB.end*.5)||tk.pts.filter(p=>p.m!=null).length<15){say(early?'Stopped':'I couldn’t hear you',early?'':'Sing a bit louder or closer');return karaPick()}
+  const r={pts:tk.pts,dur,kara:g.n,mel:KB.notes.map(n=>({m:n.m,t0:n.t0,t1:n.t1}))};
+  const ks=karaScore(r,KB.notes);r.ks=ks;const c=karaCard(r,ks,g),d=new Date();r.card=c;
+  r.title=`Karaoke: ${g.n}, ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`;lastRes=r;
+  const best=store.get('kara',{});if(c.stars>(best[id]||0)){best[id]=c.stars;store.set('kara',best)}
+  const mm=r.pts.filter(p=>p.m!=null).map(p=>Math.round(p.m)).sort((a,b)=>a-b);
+  logHist({a:'Karaoke',r:`${g.n}: ${ks.hits}/${ks.N} notes${early?' (stopped early)':''}`,lo:mm[Math.floor(mm.length*.03)],hi:mm[Math.floor(mm.length*.97)]});
+  say('Ta-da!','');addStars(c.stars);chime();burst(60);
+  winCard(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['again','Again!','b-red'],['ksongs','Songs','b-sun'],['home','Home','b-white']],cardHtml(c))}
+function drawKara(g,now,light){
+  const st=KB.state==='play'?(now-KB.t0)/1000:KB.state==='count'?(now-KB.t0)/1000:KB.state==='done'?KB.end:0,N=KB.notes;if(!N.length)return false;
+  const ms=N.map(n=>n.m),lo=Math.min(...ms),hi=Math.max(...ms),span=Math.max(W<600?10:12,hi-lo+5),bot=(lo+hi)/2-span/2,top=H*.2,usable=H*.56,y=m=>top+usable*(1-(m-bot)/span);
+  const nx=W*.28,pps=KPPS(),x=t=>nx+(t-st)*pps,row=usable/span,bh=Math.max(14,Math.min(28,row*.8)),tol=SONG_TOL[store.get('diff','easy')];
+  for(let m=Math.ceil(bot);m<=bot+span;m++){const yy=y(m);g.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.1)';g.lineWidth=isBlack(m)?1:2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke()}
+  // progress along the top
+  g.fillStyle=light?'rgba(29,26,47,.12)':'rgba(255,255,255,.15)';g.fillRect(W*.1,10,W*.8,8);g.fillStyle='#ffc93c';g.fillRect(W*.1,10,W*.8*Math.max(0,Math.min(1,st/KB.end)),8);
+  // now line
+  g.strokeStyle='rgba(232,54,79,.5)';g.lineWidth=4;g.setLineDash([6,8]);g.beginPath();g.moveTo(nx,top-20);g.lineTo(nx,top+usable+20);g.stroke();g.setLineDash([]);
+  for(const n of N){const xa=x(n.t0),xb=x(n.t1)-3;if(xb<-20||xa>W+20)continue;const yy=y(n.m),on=st>=n.t0&&st<n.t1;
+    g.beginPath();g.roundRect?g.roundRect(xa,yy-bh/2,Math.max(6,xb-xa),bh,bh/2):g.rect(xa,yy-bh/2,Math.max(6,xb-xa),bh);
+    g.fillStyle=n.hit?'#ffc93c':on?'#fff':light?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)';g.fill();
+    g.lineWidth=on?4:2;g.strokeStyle=n.hit?'#e0a100':on?'#e8364f':light?'rgba(29,26,47,.2)':'rgba(255,255,255,.3)';g.stroke();
+    if(n.hit){starPath(g,xa+Math.min(bh*.7,(xb-xa)/2),yy,bh*.45);g.fillStyle='#fff';g.fill()}}
+  // her voice trail
+  g.lineWidth=Math.max(5,bh*.3);g.lineCap='round';
+  for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
+    const xa=nx-(now-a.t)/1000*pps,xb=nx-(now-b.t)/1000*pps;if(xb<0)continue;const tb=(b.t-KB.t0)/1000,tn=N.find(n=>tb-KLAT1<n.t1&&tb-KLAT0>=n.t0);
+    const e=tn?Math.abs(karaErr(b.m,tn.m)):999;g.strokeStyle=e<=tol?C.ok:e<=tol+30?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/3000);g.beginPath();g.moveTo(xa,y(a.m));g.lineTo(xb,y(b.m));g.stroke()}
+  g.globalAlpha=1;
+  // words: this line big, with the sung part gold and the word being sung red; the next line small underneath
+  const cn=N.find(n=>st<n.t1+KGAP/2)||N[N.length-1],pi=cn.ph,L=KB.lyr[pi]||[],nextL=KB.lyr[pi+1]||[];
+  const words=U=>U.map(u=>u.t),fs=Math.max(20,Math.min(40,W*.036)),ly=top+usable+fs*1.5;
+  const drawLine=(U,ph,yy,size,live)=>{if(!U.length)return;g.font=`600 ${size}px Fredoka,Nunito,sans-serif`;g.textBaseline='alphabetic';g.textAlign='left';
+    const parts=U.map((u,i)=>u.t.replace(/-$/,'')+(/-$/.test(u.t)||i===U.length-1?'':' '));let tw=parts.reduce((a,p)=>a+g.measureText(p).width,0),sc=Math.min(1,W*.92/tw);
+    if(sc<1){size*=sc;g.font=`600 ${size}px Fredoka,Nunito,sans-serif`;tw*=sc}let xx=(W-tw)/2;
+    U.forEach((u,i)=>{const a=N.find(n=>n.ph===ph&&n.j===u.a),z=N.find(n=>n.ph===ph&&n.j===u.z),done=live&&st>=z.t1,now_=live&&st>=a.t0&&st<z.t1;
+      g.lineWidth=5;g.lineJoin='round';g.strokeStyle=light?'rgba(255,255,255,.9)':'rgba(20,18,40,.7)';g.strokeText(parts[i],xx,yy);
+      g.fillStyle=now_?'#e8364f':done?(light?'#c98a00':'#ffc93c'):light?'#1d1a2f':'#fff';g.globalAlpha=live?1:.55;g.fillText(parts[i],xx,yy);g.globalAlpha=1;xx+=g.measureText(parts[i]).width})};
+  drawLine(L,pi,ly,fs,true);drawLine(nextL,pi+1,ly+fs*1.3,fs*.7,false);
+  cv.dataset.words=words(L).join('|');
+  return{y,nx}}
+
 // ---------- Voice Rocket: a song she knows, then a guided echo ladder ----------
 // Step 1: she sings a familiar song in whatever key comes naturally (no starting note is played). Fitting the tune's
 // note pattern to what she sang gives her song key (home note) and the zone she sings songs in.
@@ -658,7 +780,7 @@ colors();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change
 function sizeSky(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
 new ResizeObserver(sizeSky).observe(cv);
 const fx=[];
-function birdX(){return M.mode==='song'?(SG.bx??W*.1):W*(M.mode==='sing'?.72:.62)}
+function birdX(){return M.mode==='kara'?W*.28:M.mode==='song'?(SG.bx??W*.1):W*(M.mode==='sing'?.72:.62)}
 function burst(n,atStar,x0,y0){const x=x0??(atStar?W*.84:birdX()),y=y0??lastY??H/2;
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*6;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,c:['#e8364f','#ffc93c','#3fa9e6','#8b5cf6','#2fbf71'][i%5],r:3+Math.random()*4})}}
 function starPath(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath()}
@@ -679,6 +801,10 @@ function drawSky(now){
   if(M.mode==='rocket'){bgr.addColorStop(0,C.dark?'#0d0b24':'#5b4fc9');bgr.addColorStop(1,C.dark?'#241a3a':'#b9a8ff')}
   else if(C.dark){bgr.addColorStop(0,'#1a2b4a');bgr.addColorStop(1,'#241a3a')}else{bgr.addColorStop(0,'#9fd6fb');bgr.addColorStop(1,'#eaf6ff')}
   g.fillStyle=bgr;g.fillRect(0,0,W,H);
+  if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
+    if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
+    for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
+    g.globalAlpha=1;return}
   const sn=M.mode==='song'&&SG.notes.length?SG.notes.map(n=>n.m):null,sT=M.mode==='song'&&SG.state==='sing'&&SG.runs[SG.ri]?SG.runs[SG.ri].m:null;
   const span=Math.max(W<600?10:12,sn?Math.max(...sn)-Math.min(...sn)+5:0),tgt=M.mode==='game'?G.target:M.mode==='rocket'&&(R.phase==='up'||R.phase==='down')?R.target:null;
   const vs=hist.filter(p=>p.m!=null&&now-p.t<2500).map(p=>p.m);
@@ -806,12 +932,14 @@ function stats(r){
   return{segs,lo,hi,inTune,lean,wob,best,stars:1+(best>=.55)+(best>=.75)}}
 function drawRes(){
   const s=$('#roll'),w=s.clientWidth,h0=s.clientHeight;if(!w||!h0)return;const r=RES;if(!r){s.innerHTML='';return}const st=stats(r);
-  let lo=(st?st.lo:60)-2,hi=(st?st.hi:67)+2;while(hi-lo<9){lo--;hi++}
+  let lo=(st?st.lo:60)-2,hi=(st?st.hi:67)+2;if(r.mel){lo=Math.min(lo,...r.mel.map(n=>n.m-1));hi=Math.max(hi,...r.mel.map(n=>n.m+1))}while(hi-lo<9){lo--;hi++}
   const nL=hi-lo+1,h=h0/nL,K=w<520?42:58,x=t=>K+6+(t/r.dur)*(w-K-14),y=m=>h0-(m-lo+0.5)*h;let g='';
   const an=analyze(r);
   for(let m=lo;m<=hi;m++){const tp=h0-(m-lo+1)*h,b=isBlack(m);if(an&&an.scale.has(pcOf(m-an.off/100)))g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--sun)" opacity=".16"/>`;if(b)g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--line)" opacity=".55"/>`;
     g+=`<g data-m="${m}"><rect x="0" y="${tp+.5}" width="${b?K*.62:K}" height="${h-1}" rx="3" fill="${b?'var(--ink)':'var(--card)'}" stroke="var(--line)"/>`;
     if(!b&&(h>=15||m%12===0))g+=`<text x="${K-6}" y="${tp+h/2+4}" text-anchor="end" fill="var(--soft)">${nm(m)}</text>`;g+='</g>'}
+  // Karaoke: the song's notes as soft bars behind her voice
+  if(r.mel)for(const n of r.mel)g+=`<rect x="${x(n.t0).toFixed(1)}" y="${(y(n.m)-h*.4).toFixed(1)}" width="${Math.max(2,x(n.t1)-x(n.t0)-2).toFixed(1)}" height="${(h*.8).toFixed(1)}" rx="${Math.min(6,h*.3).toFixed(1)}" fill="var(--sun)" opacity=".45"/>`;
   const P={ok:'',near:'',off:''};
   for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
     P[cls((b.m-Math.round(b.m))*100)]+=`M${x(a.t).toFixed(1)} ${y(a.m).toFixed(1)}L${x(b.t).toFixed(1)} ${y(b.m).toFixed(1)}`}
@@ -849,6 +977,8 @@ $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=sto
   const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Song key: ${keyTxt(rg)}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Echo Songs keys: ${songList().map((g,i)=>{const[a,b]=songSpan(g,i),j=keyAdj(songId(g,i));return`${g.n} ${nm(a)}–${nm(b)}${j?` (${j>0?'+':''}${j} from auto)`:''}`}).join(', ')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
   if(st){const an=analyze(RES),c=RES.card||takeCard(RES);txt.push(`Last take key: ${keyLine(an)}`,`Report card she saw: ${c.stars} stars; went well: ${c.good.map(g=>g[1]).join(' / ')}; try next: ${c.tip[1]}`)}
   if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune with the piano (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
+  if(RES&&RES.ks){const k=RES.ks,pc=v=>Math.round(v*100)+'%';txt.push(`Last take was Karaoke (${RES.kara}): ${k.hits} of ${k.N} notes hit, sang on ${pc(k.sang)} of notes, lean on the tune's notes ${leanTxt(k.lean)}, high notes ${k.hiRate==null?'–':pc(k.hiRate)}, middle ${k.midRate==null?'–':pc(k.midRate)}, low ${k.loRate==null?'–':pc(k.loRate)}, usual offset ${Math.round(k.shift)} cents, phrases ${k.phs.map(pc).join(' ')}`)}
+  txt.push(`Karaoke best: ${songList().map((g,i)=>`${g.n} ${(store.get('kara',{})[songId(g,i)]||0)}/3`).join(', ')}`);
   txt.push('Recent: '+h.slice(0,10).map(r=>`${r.d} ${r.a} ${r.r}`).join('; '));
   const b=$('#copy');try{await navigator.clipboard.writeText(txt.join('\n'));b.textContent='Copied'}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy report for Claude',1800)});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
