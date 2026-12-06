@@ -34,6 +34,8 @@ async def main():
         n=await pg.locator('.songb').count();print('songs in picker',n)
         if n!=6:bad.append('picker')
         await pg.click('[data-w=song0]');await pg.wait_for_timeout(2600)
+        cw=await pg.get_attribute('#cv','data-words');print('cuckoo words',cw)
+        if cw!='Cuck-|oo':bad.append('built-in words')
         await pg.screenshot(path=f'{OUT}/s_listen.png')
         msgs=set()
         for i in range(90):
