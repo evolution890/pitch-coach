@@ -64,6 +64,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 - **Live tuner** plus **Play an A**, to check accuracy against a phone tuner app.
 - **Copy report for Claude:** paste it into Claude to get a lesson plan.
 - Settings: difficulty, reset range, reset stars, clear history.
+- **Backup** (Dec 6, 2026): save everything (stars, stickers, range and key, best scores, song keys, made songs, settings, history) to one file, and restore it on this iPad or a new one.
 
 ### Under the hood
 - YIN pitch detection on the live mic, smoothed by a median and an EMA. The noise gate adapts to the room's noise level.
@@ -102,7 +103,7 @@ These are ideas, not commitments. Justin decides priorities.
 - **Today's practice:** one big button for a guided 10-minute routine (warm-up → Catch the Star → an Echo Song), with a streak counter. This turns separate games into a lesson. Warm-ups is built and saves `pc.warm` (last day, count) for the streak.
 - **Progress over time for grown-ups:** trend charts for % in tune, range growth and song stars by week.
 - **Better Claude loop:** a structured report (JSON or Markdown) with recent sessions, so Claude can write a week-by-week lesson plan and suggest which songs and keys to add.
-- **Back up progress:** export and import a file, since local storage lives in one browser on one device and is lost if Safari data is cleared.
+- [x] **Back up progress:** shipped Dec 6, 2026 (Backup in the grown-ups' room). Local storage lives in one browser on one device and is lost if Safari data is cleared.
 - **Works offline:** a service worker so it opens without Wi-Fi (car rides, travel).
 
 ### Later: grow with her

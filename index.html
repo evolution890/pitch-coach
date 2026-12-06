@@ -273,6 +273,13 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     </div>
   </div></section>
   <section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+    <h2 class="t">Backup</h2>
+    <p class="note" style="margin-top:0;max-width:60em">Everything she has earned lives only in this browser: stars, stickers, her range and song key, best scores, song keys, songs you made, settings, and progress history. Deleting the Home Screen app or clearing Safari's website data wipes it. Save a backup now and then, and keep it in Files or iCloud Drive. Restore puts a backup back on this iPad or on a new one, and replaces what is here now. Recordings aren't in the backup.</p>
+    <div class="row2"><button id="bkSave">Save a backup</button><label class="btnl">Restore a backup<input id="bkFile" type="file" accept=".json,application/json,text/plain"></label></div>
+    <div id="bkAsk" hidden style="margin-top:12px"><p id="bkWhat" style="margin:0 0 8px;font-weight:600"></p><div class="row2"><button id="bkGo">Restore it</button><button id="bkNo">Cancel</button></div></div>
+    <p class="note" id="bkOut"></p>
+  </div></section>
+  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
     <h2 class="t">Song keys</h2>
     <p class="note" style="margin-top:0;max-width:60em">Each Echo Song is moved into her key automatically (the key she sang in Voice Rocket). If one still feels too high or too low for her (like a show tune written for an adult voice), move it here a half step at a time and tap ▶ to hear the first phrase in her new key. She can do the same herself with the ▼ and ▲ buttons while singing a song. Saved per song on this device.</p>
     <div id="keyList"></div>
@@ -1119,6 +1126,35 @@ function confirm2(id,label,fn){let armed=false;$(id).addEventListener('click',e=
 confirm2('#resetStars','Reset stars',()=>{stars=0;store.set('stars',0);store.set('seen',0);showStars()});
 confirm2('#resetRange','Reset range',()=>{try{localStorage.removeItem('pc.range')}catch(e){}showStars()});
 confirm2('#clear','Clear history',()=>store.set('hist',[]));
+// Backup and restore (grown-ups' room): every pc.* key goes into one JSON file, {app:'pitch-coach',v:1,saved,data:{key:value}}.
+// Generic over keys, so anything added later (warm-ups, streaks) is backed up too. Restore replaces all pc.* keys.
+const BK_KEY=/^[A-Za-z][\w.-]{0,40}$/;
+function backupData(){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('pc.'))continue;try{data[k.slice(3)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}catch(e){}
+  return{app:'pitch-coach',v:1,saved:new Date().toISOString(),data}}
+function backupCheck(o){if(!o||o.app!=='pitch-coach'||typeof o.data!=='object'||!o.data||Array.isArray(o.data))return null;
+  const data={};for(const k in o.data)if(BK_KEY.test(k)&&o.data[k]!==undefined)data[k]=o.data[k];return{...o,data}}
+function backupSummary(o){const d=o.data,parts=[],ms=Array.isArray(d.mysongs)?d.mysongs.length:0,h=Array.isArray(d.hist)?d.hist.length:0,dt=new Date(o.saved);
+  parts.push(`${+d.stars||0} star${+d.stars===1?'':'s'}`);
+  if(d.range&&d.range.lo!=null)parts.push(`range ${nm(d.range.lo)}–${nm(d.range.hi)}`+(d.range.home!=null?`, song key ${NN[((Math.round(d.range.home)%12)+12)%12]}`:''));else parts.push('no range yet');
+  if(ms)parts.push(`${ms} made song${ms>1?'s':''}`);parts.push(`${h} progress entr${h===1?'y':'ies'}`);
+  return`Backup from ${isNaN(dt)?'an unknown date':dt.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}: ${parts.join(', ')}.`}
+function restoreBackup(o){const old=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pc.'))old.push(k)}old.forEach(k=>localStorage.removeItem(k))}catch(e){}
+  for(const k in o.data)store.set(k,o.data[k]);
+  stars=store.get('stars',0);showStars()}
+let bkPending=null;
+$('#bkSave').addEventListener('click',async()=>{const o=backupData(),d=new Date(),name=`pitch-coach-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  const txt=JSON.stringify(o),out=$('#bkOut');
+  try{const f=new File([txt],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Pitch Coach backup'});out.textContent='Backup ready. Choose Save to Files to keep it.';return}}
+  catch(e){if(e&&e.name==='AbortError'){out.textContent='';return}}
+  const url=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  out.textContent=`Saved ${name}. Look in Downloads or Files.`});
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const out=$('#bkOut');
+  let o=null;try{o=backupCheck(JSON.parse(await f.text()))}catch(err){}
+  if(!o){bkPending=null;$('#bkAsk').hidden=true;out.textContent="That file isn't a Pitch Coach backup.";return}
+  bkPending=o;$('#bkWhat').textContent=backupSummary(o)+' This replaces everything on this device.';$('#bkAsk').hidden=false;out.textContent=''});
+$('#bkNo').addEventListener('click',()=>{bkPending=null;$('#bkAsk').hidden=true});
+confirm2('#bkGo','Restore it',()=>{if(!bkPending)return;restoreBackup(bkPending);bkPending=null;$('#bkAsk').hidden=true;$('#bkOut').textContent='Restored. Her stars, range, songs and settings are back.'});
 
 // ---------- song keys (grown-ups) ----------
 const stepTxt=j=>!j?'auto':`${Math.abs(j)} half step${Math.abs(j)>1?'s':''} ${j<0?'lower':'higher'}`;
