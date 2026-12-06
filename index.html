@@ -175,8 +175,9 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
       <p style="margin:16px 0 4px;font-weight:600">Her range: <span id="rangeTxt"></span></p>
       <p class="note" style="margin-top:0">Found by Voice Rocket. Catch the Star picks notes inside it. Run Voice Rocket again every few weeks, since kids' ranges grow.</p>
       <p style="margin:16px 0 4px;font-weight:600">Tuning check</p>
-      <p class="note" style="margin-top:0">Plays an A, listens to it through the mic, and checks they agree. Take headphones off and keep the room quiet.</p>
-      <div class="row2" style="margin-top:8px"><button id="tune">Run tuning check</button></div><p id="tuneOut" style="margin:8px 0 0;font-weight:600"></p>
+      <p class="note" style="margin-top:0">Use a free tuner app on your phone as the referee. 1) Start the tuner here and hum one steady note: the iPad and your phone should show the same note. 2) Tap Play an A: your phone should show A.</p>
+      <div class="row2" style="margin-top:8px"><button id="tune">Start tuner</button><button id="playA">Play an A</button></div>
+      <div id="tuneBox" hidden style="font:700 clamp(44px,8vw,64px)/1.1 Fredoka,sans-serif;margin-top:10px">…</div><p id="tuneOut" class="note"></p>
       <div class="row2"><button id="resetRange">Reset range</button><button id="resetStars">Reset stars</button><button id="clear">Clear history</button></div>
       <p class="note">Headphones help, so the app doesn't hear its own notes. Sit about 2 feet from the iPad in a quiet room. Tone and strain don't show here: watch for a tight neck or jaw.</p>
     </div>
@@ -262,7 +263,7 @@ function loop(){
   const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
   if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
   cur=ema;hist.push({t:now,m:cur});while(hist.length&&now-hist[0].t>6000)hist.shift();
-  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);
+  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='tuner')tunerTick();
   drawSky(now);raf=requestAnimationFrame(loop)}
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
@@ -460,11 +461,11 @@ function renderGrown(){
   const h=store.get('hist',[]);$('#hist').innerHTML=h.slice(0,12).map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.a||'')}</td><td class="n">${esc(r.r||'')}</td><td>${r.lo!=null?esc(nm(+r.lo)+'–'+nm(+r.hi)):''}</td></tr>`).join('')||'<tr><td colspan="4">Nothing yet.</td></tr>';
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';
   const d=store.get('diff','easy');document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
-  drawRes()}
+  tunerOff();drawRes()}
 $('#diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){store.set('diff',b.dataset.d);renderGrown()}});
 $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
-  const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Tuning check: ${store.get('tune','not run')}`,`Device: ${navigator.userAgent}`];
+  const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz`,`Device: ${navigator.userAgent}`];
   if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
   txt.push('Recent: '+h.slice(0,10).map(r=>`${r.d} ${r.a} ${r.r}`).join('; '));
   const b=$('#copy');try{await navigator.clipboard.writeText(txt.join('\n'));b.textContent='Copied'}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy report for Claude',1800)});
@@ -481,18 +482,13 @@ confirm2('#resetStars','Reset stars',()=>{stars=0;store.set('stars',0);showStars
 confirm2('#resetRange','Reset range',()=>{try{localStorage.removeItem('pc.range')}catch(e){}showStars()});
 confirm2('#clear','Clear history',()=>store.set('hist',[]));
 
-async function tuneCheck(){const out=$('#tuneOut');out.textContent='Listening…';
-  if(!await startMic()){out.textContent='The microphone was blocked. Allow it for this site in Settings → Apps → Safari → Microphone.';return}
-  const c=AC,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=440;g.gain.value=.5;o.connect(g);g.connect(c.destination);o.start();
-  const vals=[],t0=performance.now();
-  await new Promise(r=>{(function f(){const e=performance.now()-t0;if(e>2200)return r();if(e>600){const m=pitchNow();if(m!=null)vals.push(m)}setTimeout(f,30)})()});
-  try{o.stop()}catch(e){}stopMic();
-  const info=`Audio ${c.sampleRate} Hz, mic ${MICSR||'unknown'} Hz.`;
-  if(vals.length<10){out.textContent=`Couldn’t hear the test note. Turn the volume up and take headphones off. ${info}`;store.set('tune',`no reading; ${info}`);return}
-  vals.sort((a,b)=>a-b);const med=vals[vals.length>>1],cents=Math.round((med-69)*100);
-  const txt=Math.abs(cents)<=25?`Tuning is good: played A4, heard A4 (${cents>=0?'+':''}${cents} cents). ${info}`:`Tuning is off: played A4, heard ${nm(Math.round(med))} (${cents>0?'+':''}${cents} cents). Copy the report and send it to Claude. ${info}`;
-  out.textContent=txt;store.set('tune',txt)}
-$('#tune').addEventListener('click',tuneCheck);
+function tunerOff(){if(M.mode==='tuner'){M.mode=null;stopMic()}$('#tune').textContent='Start tuner';$('#tuneBox').hidden=true}
+$('#tune').addEventListener('click',async()=>{if(M.mode==='tuner')return tunerOff();
+  M.mode='tuner';$('#tuneOut').textContent='';
+  if(!await startMic()){M.mode=null;$('#tuneOut').textContent='The microphone was blocked. Allow it in Settings → Apps → Safari → Microphone.';return}
+  $('#tune').textContent='Stop tuner';$('#tuneBox').hidden=false});
+function tunerTick(){const b=$('#tuneBox');if(cur==null){b.textContent='…';return}const k=Math.round(cur),c=Math.round((cur-k)*100);b.textContent=`${nm(k)}  ${c>=0?'+':''}${c}¢`}
+$('#playA').addEventListener('click',()=>tone(69,2.5,'sine',.4));
 // ---------- navigation ----------
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 $('#back').addEventListener('click',goHome);$('#gBack').addEventListener('click',goHome);
