@@ -114,7 +114,7 @@ button:active{transform:scale(.96)}
 .winbox h2{font-size:34px;margin:10px 0 6px}.winbox p{margin:0 0 18px;font:500 20px Fredoka,sans-serif;color:var(--soft)}
 .winbox .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .winbox.wide{max-width:min(94vw,760px);padding:22px}
-.winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:62svh;overflow-y:auto;padding:4px 4px 10px}
 .songb{flex-direction:column;gap:2px;min-height:118px;border-radius:24px;padding:10px;font-size:19px;line-height:1.1}
 .songb .e{font-size:40px;line-height:1}.songb small{font-size:18px;letter-spacing:2px;color:#f0a800}.songb small em{font-style:normal;opacity:.25}
 @media(max-width:600px){.winbox .songs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -192,6 +192,19 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .note{color:var(--soft);font-size:14px;margin:6px 0 0}
 label.btnl{font:600 16px Nunito,sans-serif;min-height:44px;border-radius:999px;padding:0 18px;border:2px solid currentColor;display:inline-flex;align-items:center;cursor:pointer;position:relative}
 label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
+#myList{display:grid;gap:8px;margin-top:10px}.myrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.myrow b{flex:1;font-size:18px}
+.ed{margin-top:16px;padding:18px;border-radius:18px;background:var(--lane)}
+.ed input[type=text]{font:600 17px Nunito,sans-serif;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:220px}
+.seg.emo button{font-size:22px;padding:0 10px}
+.ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:2px solid transparent;cursor:pointer;margin-top:6px;background:var(--card)}
+.ph.sel{border-color:var(--red)}.ph>span:first-child{font-weight:800;font-size:14px;color:var(--soft);min-width:5.5em}
+.chip{display:inline-block;padding:2px 8px;border-radius:8px;background:var(--lane);font-weight:700;font-size:14px}.chip sub{font-weight:600;color:var(--soft)}
+.ph .sp{flex:1}
+.pianowrap{overflow-x:auto;margin-top:12px;-webkit-overflow-scrolling:touch}
+.piano{position:relative;height:150px;display:flex;min-width:760px}
+.wk{flex:1;border:1px solid #c9c4d6;background:#fff;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px Nunito,sans-serif;color:#8a8599;cursor:pointer;touch-action:manipulation}
+.bk{position:absolute;top:0;height:60%;background:#1d1a2f;border-radius:0 0 6px 6px;z-index:1;cursor:pointer;touch-action:manipulation}
+.wk.dn,.bk.dn{background:var(--sun)}
 @media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em}.stack td:empty{display:none}}
 </style>
@@ -233,6 +246,21 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
       <div id="tuneBox" hidden style="font:700 clamp(44px,8vw,64px)/1.1 Fredoka,sans-serif;margin-top:10px">…</div><div id="tuneLvl" hidden style="height:10px;border-radius:5px;background:#0002;margin-top:6px;overflow:hidden"><div style="height:100%;width:0;background:var(--green,#3a3);transition:width .1s"></div></div><p id="tuneOut" class="note"></p>
       <div class="row2"><button id="resetRange">Reset range</button><button id="resetStars">Reset stars</button><button id="clear">Clear history</button></div>
       <p class="note">Headphones help, so the app doesn't hear its own notes. Sit about 2 feet from the iPad in a quiet room. Tone and strain don't show here: watch for a tight neck or jaw.</p>
+    </div>
+  </div></section>
+  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+    <h2 class="t">Make a song</h2>
+    <p class="note" style="margin-top:0;max-width:60em">Add a song she loves to Echo Songs. Tap the tune out on the piano one short phrase at a time; 3 to 8 notes works well. Each phrase is what she hears and then sings back. Any key is fine, because the app moves the song into her range, and only the notes count, not the rhythm. Songs you make are saved on this iPad only.</p>
+    <div id="myList"></div>
+    <div class="row2"><button id="myNew">New song</button></div>
+    <div id="ed" class="ed" hidden>
+      <div class="row2" style="margin-top:0"><input type="text" id="edName" maxlength="24" placeholder="Song name" aria-label="Song name"><div class="seg emo" id="edEmo"></div></div>
+      <div id="edPh"></div>
+      <div class="row2"><span style="font-weight:700">Next note is</span><div class="seg" id="edLen"><button data-l=".5">short</button><button data-l="1">1 beat</button><button data-l="1.5">1½</button><button data-l="2">2 beats</button><button data-l="3">long</button></div></div>
+      <div class="pianowrap"><div class="piano" id="piano"></div></div>
+      <div class="row2"><button id="edUndo">Undo note</button><button id="edNewPh">Start next phrase</button><button id="edPlayAll">Play whole song</button></div>
+      <div class="row2"><button id="edSave" style="background:var(--ink);color:var(--bg)">Save song</button><button id="edCancel">Cancel</button></div>
+      <p class="note" id="edMsg"></p>
     </div>
   </div></section>
 </section>
@@ -417,13 +445,15 @@ const SG={state:'idle',song:0,ph:0,key:60,notes:[],runs:[],ri:0,lit:0,hold:0,tri
 function songClear(){SG.timers.forEach(clearTimeout);SG.timers=[];SG.playing=-1}
 const stars3=n=>[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');
 function songBtns(on){for(const id of ['#shear','#spick'])if($(id))$(id).hidden=!on}
+const songList=()=>SONGS.concat(store.get('mysongs',[]));
+const songId=(g,i)=>g.id?'my'+g.id:i;
 function songPick(){songClear();SG.state='pick';songBtns(false);SG.notes=[];say('Echo Songs','');const best=store.get('songs',{});
   $('#winSt').innerHTML='';$('#winH').textContent='Pick a song!';$('#winP').textContent='';$('.winbox').classList.add('wide');
-  $('#winRow').innerHTML=`<div class="songs">${SONGS.map((g,i)=>`<button class="big b-white songb" data-w="song${i}"><span class="e">${g.e}</span><span>${g.n}</span><small>${stars3(best[i]||0)}</small></button>`).join('')}</div>`;$('#win').hidden=false}
+  $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="song${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div>`;$('#win').hidden=false}
 function songKey(g){const all=g.p.flat().map(n=>n[0]),mn=Math.min(...all),mx=Math.max(...all),r=store.get('range',null),lo=r?r.lo+1:59,hi=r?r.hi-1:70;
   let k=Math.round((lo+hi)/2-(mn+mx)/2);if(k+mx>hi)k=hi-mx;if(k+mn<lo)k=lo-mn;return k}
-function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('wide');$('#win').hidden=true;SG.song=i;SG.ph=0;SG.caught=0;SG.key=songKey(SONGS[i]);phraseStart()}
-function phraseStart(){const ph=SONGS[SG.song].p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.runs=[];
+function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return songPick();SG.song=i;SG.g=L[i];SG.ph=0;SG.caught=0;SG.key=songKey(SG.g);phraseStart()}
+function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.runs=[];
   SG.notes.forEach((n,j)=>{const r=SG.runs[SG.runs.length-1];if(r&&r.m===n.m)r.to=j;else SG.runs.push({m:n.m,from:j,to:j})});SG.tries=0;songListen()}
 function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;say('Listen…','');let t=350;
   SG.notes.forEach((n,j)=>{SG.timers.push(setTimeout(()=>{SG.playing=j;tone(n.m,n.b*BEAT*.92)},t));t+=n.b*BEAT*1000});
@@ -437,9 +467,9 @@ function songTick(now,dt){
   if(now-SG.lastProg>7000){SG.tries++;SG.state='wait';
     if(SG.tries<2){say('Let’s listen again','');SG.timers.push(setTimeout(()=>{if(M.mode==='song')songListen()},900))}
     else{say('Good try!','Next one');SG.timers.push(setTimeout(phraseNext,1500))}}}
-function phraseNext(){if(M.mode!=='song')return;const g=SONGS[SG.song];SG.ph++;if(SG.ph<g.p.length)return phraseStart();
+function phraseNext(){if(M.mode!=='song')return;const g=SG.g,id=songId(g,SG.song);SG.ph++;if(SG.ph<g.p.length)return phraseStart();
   SG.state='done';SG.notes=[];songBtns(false);const tot=g.p.length,n=SG.caught>=tot?3:SG.caught*2>=tot?2:1,best=store.get('songs',{});
-  if(n>(best[SG.song]||0)){best[SG.song]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
+  if(n>(best[id]||0)){best[id]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
   say('Ta-da!','');addStars(n);chime();burst(60);
   winCard(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[['again','Again!','b-red'],['songs','Songs','b-sun'],['home','Home','b-white']])}
 function noteX(j){const tot=SG.notes.reduce((a,n)=>a+n.b,0);let c=0;for(let i=0;i<j;i++)c+=SG.notes[i].b;return W*.16+W*.76*(c+SG.notes[j].b/2)/tot}
@@ -582,11 +612,11 @@ function renderGrown(){
   $('#stkTxt').textContent=`${unlocked()} of ${STK.length} unlocked`;
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';
   const d=store.get('diff','easy');document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
-  tunerOff();drawRes()}
+  tunerOff();renderMy();drawRes()}
 $('#diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){store.set('diff',b.dataset.d);renderGrown()}});
 $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
-  const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Echo Songs best: ${SONGS.map((g,i)=>`${g.n} ${(store.get('songs',{})[i]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
+  const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
   if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
   txt.push('Recent: '+h.slice(0,10).map(r=>`${r.d} ${r.a} ${r.r}`).join('; '));
   const b=$('#copy');try{await navigator.clipboard.writeText(txt.join('\n'));b.textContent='Copied'}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy report for Claude',1800)});
@@ -602,6 +632,49 @@ function confirm2(id,label,fn){let armed=false;$(id).addEventListener('click',e=
 confirm2('#resetStars','Reset stars',()=>{stars=0;store.set('stars',0);store.set('seen',0);showStars()});
 confirm2('#resetRange','Reset range',()=>{try{localStorage.removeItem('pc.range')}catch(e){}showStars()});
 confirm2('#clear','Clear history',()=>store.set('hist',[]));
+
+// ---------- make a song (grown-ups) ----------
+// Saved in localStorage only (pc.mysongs): [{id,n,e,p:[[[midi,beats],...],...]}]. Absolute MIDI is fine: songKey shifts it into her range.
+const EMO=['🏰','☁️','🎵','🌙','🦋','🌈','🎤','💖','🐱','🌊'],PLO=53,PHI=84;
+let ED=null,edT=[];
+function playSeq(ns){edT.forEach(clearTimeout);edT=[];let t=0;for(const [m,b] of ns){if(m!=null)edT.push(setTimeout(()=>{tone(m,b*BEAT*.92);flashKey(m)},t));t+=b*BEAT*1000}}
+function flashKey(m){const k=document.querySelector(`#piano [data-k="${m}"]`);if(!k)return;k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),180)}
+function buildPiano(){const P=$('#piano');if(P.childElementCount)return;const whites=[];for(let m=PLO;m<=PHI;m++)if(!isBlack(m))whites.push(m);const w=100/whites.length;let h='';
+  whites.forEach(m=>h+=`<div class="wk" data-k="${m}">${nm(m)}</div>`);
+  for(let m=PLO;m<=PHI;m++)if(isBlack(m)){const wi=whites.indexOf(m+1);h+=`<div class="bk" data-k="${m}" style="left:${wi*w-w*.32}%;width:${w*.64}%" aria-label="${nm(m)}"></div>`}
+  P.innerHTML=h}
+function renderMy(){const L=store.get('mysongs',[]);
+  $('#myList').innerHTML=L.map(g=>`<div class="myrow"><b>${esc(g.e)} ${esc(g.n)}</b><span class="note" style="margin:0">${g.p.length} phrase${g.p.length>1?'s':''}</span><button data-ed="${g.id}">Edit</button><button data-del="${g.id}">Delete</button></div>`).join('')||'<p class="note" style="margin:0">No songs made yet.</p>'}
+function edOpen(g){ED=g?JSON.parse(JSON.stringify(g)):{id:Date.now(),n:'',e:EMO[0],p:[[]]};if(!ED.p.length)ED.p=[[]];ED.sel=ED.p.length-1;ED.len=1;
+  $('#ed').hidden=false;$('#myNew').hidden=true;$('#edName').value=ED.n;buildPiano();renderEd();$('#ed').scrollIntoView({block:'nearest'})}
+function edClose(){ED=null;$('#ed').hidden=true;$('#myNew').hidden=false;edT.forEach(clearTimeout)}
+function renderEd(){
+  $('#edEmo').innerHTML=EMO.map(e=>`<button data-e="${e}" aria-pressed="${e===ED.e}">${e}</button>`).join('');
+  document.querySelectorAll('#edLen button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===ED.len));
+  $('#edPh').innerHTML=ED.p.map((ph,i)=>`<div class="ph${i===ED.sel?' sel':''}" data-p="${i}"><span>Phrase ${i+1}</span>${ph.map(([m,b])=>`<span class="chip">${nm(m)}<sub> ${b===.5?'½':b===1.5?'1½':b}</sub></span>`).join(' ')||'<span class="note" style="margin:0">Tap piano keys to add notes</span>'}<span class="sp"></span><button data-pp="${i}">▶ Play</button><button data-px="${i}" aria-label="Delete phrase">✕</button></div>`).join('');
+  const all=ED.p.flat().map(n=>n[0]);$('#edMsg').textContent=all.length&&Math.max(...all)-Math.min(...all)>12?'This song spans more than an octave, so some notes may be outside her comfortable range.':''}
+$('#myNew').addEventListener('click',()=>edOpen(null));
+$('#edCancel').addEventListener('click',edClose);
+$('#myList').addEventListener('click',e=>{const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]');const L=store.get('mysongs',[]);
+  if(ed)edOpen(L.find(g=>g.id==ed.dataset.ed));
+  if(del){if(del.dataset.arm!=='1'){del.dataset.arm='1';del.textContent='Tap again to delete';setTimeout(()=>{if(del.isConnected){del.dataset.arm='';del.textContent='Delete'}},3000);return}
+    store.set('mysongs',L.filter(g=>g.id!=del.dataset.del));if(ED&&ED.id==del.dataset.del)edClose();renderMy()}});
+$('#edEmo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b){ED.e=b.dataset.e;renderEd()}});
+$('#edLen').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){ED.len=+b.dataset.l;renderEd()}});
+$('#edName').addEventListener('input',e=>{if(ED)ED.n=e.target.value});
+$('#piano').addEventListener('pointerdown',e=>{const k=e.target.closest('[data-k]');if(!k||!ED)return;e.preventDefault();const m=+k.dataset.k;
+  tone(m,Math.min(1.2,ED.len*BEAT*.92));flashKey(m);ED.p[ED.sel].push([m,ED.len]);renderEd()});
+$('#edPh').addEventListener('click',e=>{const pp=e.target.closest('[data-pp]'),px=e.target.closest('[data-px]'),row=e.target.closest('[data-p]');
+  if(pp)return playSeq(ED.p[+pp.dataset.pp]);
+  if(px){const i=+px.dataset.px;if(ED.p.length>1)ED.p.splice(i,1);else ED.p[0]=[];ED.sel=Math.min(ED.sel,ED.p.length-1);return renderEd()}
+  if(row){ED.sel=+row.dataset.p;renderEd()}});
+$('#edUndo').addEventListener('click',()=>{if(!ED)return;const ph=ED.p[ED.sel];if(ph.length)ph.pop();else if(ED.p.length>1){ED.p.splice(ED.sel,1);ED.sel=ED.p.length-1}renderEd()});
+$('#edNewPh').addEventListener('click',()=>{if(!ED)return;if(ED.p[ED.p.length-1].length)ED.p.push([]);ED.sel=ED.p.length-1;renderEd()});
+$('#edPlayAll').addEventListener('click',()=>{if(ED)playSeq(ED.p.filter(ph=>ph.length).flatMap(ph=>[...ph,[null,1]]))});
+$('#edSave').addEventListener('click',()=>{if(!ED)return;const n=$('#edName').value.trim(),p=ED.p.filter(ph=>ph.length);
+  if(!n){$('#edMsg').textContent='Give the song a name first.';return}if(!p.length){$('#edMsg').textContent='Add some notes first.';return}
+  const L=store.get('mysongs',[]),g={id:ED.id,n,e:ED.e,p},i=L.findIndex(x=>x.id==g.id);if(i>=0)L[i]=g;else L.push(g);
+  store.set('mysongs',L);edClose();renderMy()});
 
 function tunerOff(){if(M.mode==='tuner'){M.mode=null;stopMic()}$('#tune').textContent='Start tuner';$('#tuneBox').hidden=true;$('#tuneLvl').hidden=true}
 $('#tune').addEventListener('click',async()=>{if(M.mode==='tuner')return tunerOff();

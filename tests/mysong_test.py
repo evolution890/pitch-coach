@@ -1,0 +1,56 @@
+"""Make a song (grown-ups) -> it appears in Echo Songs and can be sung, edited and deleted."""
+import os, asyncio, pathlib, sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+from songs_test import INIT, URL
+from playwright.async_api import async_playwright
+OUT=os.environ.get('SHOTS','/tmp')
+async def grown(pg):
+    bb=await (await pg.query_selector('#gate')).bounding_box()
+    await pg.mouse.move(bb['x']+20,bb['y']+10);await pg.mouse.down();await pg.wait_for_timeout(1700);await pg.mouse.up();await pg.wait_for_timeout(300)
+async def main():
+    bad=[]
+    async with async_playwright() as p:
+        b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
+        pg=await b.new_page(viewport={'width':1024,'height':768})
+        errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.add_init_script(INIT);await pg.goto(URL);await pg.wait_for_timeout(300)
+        await grown(pg)
+        await pg.click('#myNew');await pg.fill('#edName','Test Song');await pg.click('#edEmo [data-e="🏰"]')
+        for m in (60,64,67):await pg.click(f'#piano [data-k="{m}"]')
+        await pg.click('#edLen [data-l="2"]');await pg.click('#piano [data-k="72"]')
+        await pg.click('#edUndo')
+        await pg.click('#edNewPh');await pg.click('#edLen [data-l="1"]')
+        for m in (67,66,64,62):await pg.click(f'#piano [data-k="{m}"]')
+        await pg.locator('#ed').screenshot(path=f'{OUT}/m_editor.png')
+        chips=await pg.locator('#edPh .ph').evaluate_all("rs=>rs.map(r=>[...r.querySelectorAll('.chip')].map(c=>c.textContent.split(' ')[0]))")
+        print('phrases',chips)
+        if chips!=[['C4','E4','G4'],['G4','F♯4','E4','D4']]:bad.append('editor notes')
+        await pg.click('#edSave');await pg.wait_for_timeout(200)
+        print('list:',await pg.text_content('#myList'))
+        if 'Test Song' not in await pg.text_content('#myList'):bad.append('list')
+        await pg.click('#gBack');await pg.click('[data-go=song]');await pg.wait_for_timeout(800)
+        n=await pg.locator('.songb').count();print('songs in picker',n)
+        if n!=7:bad.append('picker count')
+        await pg.screenshot(path=f'{OUT}/m_pick.png')
+        await pg.click('[data-w=song6]')
+        for i in range(120):
+            if await pg.is_visible('#win') and not await pg.is_visible('.winbox.wide'):break
+            await pg.wait_for_timeout(500)
+        await pg.wait_for_timeout(3000)
+        print('sung:',await pg.text_content('#winH'),'|',await pg.text_content('#winP'))
+        if await pg.text_content('#winH')!='Superstar!':bad.append('sing custom song')
+        await pg.click('[data-w=songs]');await pg.wait_for_timeout(300)
+        print('best shown',await pg.text_content('[data-w=song6] small'))
+        if await pg.text_content('[data-w=song6] small')!='★★★':bad.append('best stars')
+        await pg.click('#back');await grown(pg)
+        await pg.click('#myList [data-ed]');await pg.click('#piano [data-k="60"]');await pg.click('#edSave')
+        L=await pg.evaluate("JSON.parse(localStorage.getItem('pc.mysongs'))");print('after edit',[[n[0] for n in ph] for ph in L[0]['p']])
+        if len(L)!=1 or L[0]['p'][1][-1][0]!=60:bad.append('edit')
+        await pg.click('#myList [data-del]');await pg.click('#myList [data-del]')
+        L=await pg.evaluate("JSON.parse(localStorage.getItem('pc.mysongs'))");print('after delete',L)
+        if L:bad.append('delete')
+        print('errors',errs)
+        if errs:bad.append('js errors')
+        await b.close()
+    print('PASS' if not bad else f'FAIL {bad}');sys.exit(1 if bad else 0)
+asyncio.run(main())
