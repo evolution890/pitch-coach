@@ -189,7 +189,82 @@ async def review(b):
     check('fix_leave_by_ctl',r==[False,True],r)
     await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review}
+PX="""async([x,y])=>{const c=document.querySelector('#cv'),r=c.getBoundingClientRect(),d=devicePixelRatio,g=c.getContext('2d');return [...g.getImageData(Math.round(x*d),Math.round(y*d),1,1).data].slice(0,3)}"""
+async def px(pg,x,y):return await pg.evaluate(PX,[x,y])
+async def stage(b):
+    for w,h in [(1024,768),(390,844)]:
+        pg=await open_page(b,w,h);await pg.click('[data-go=sing]');await pg.wait_for_timeout(700)
+        S=await pg.evaluate("window.__scene||null")
+        if not S:check(f'stage_exists_{w}',False,'no __stage');await pg.close();continue
+        W,H=await pg.evaluate("[document.querySelector('#cv').clientWidth,document.querySelector('#cv').clientHeight]")
+        check(f'stage_curtain_w_{w}',12<=S['cw']<=40,S['cw'])
+        c=await px(pg,S['cw']/2,H/2);check(f'stage_velvet_{w}',c[0]>90 and c[0]>2*c[1],c)
+        f=await px(pg,W/2,H-4);check(f'stage_floor_{w}',f[0]>f[1]>f[2] and f[0]<200 and f[0]>40,f)
+        await pg.evaluate("window.__v={f:293.66,g:.3}");await pg.wait_for_timeout(700)
+        B=await pg.evaluate("window.__bird");S=await pg.evaluate("window.__scene")
+        sx=S['spot'];yy=S['floor']-30
+        if sx is None:check(f'stage_spot_{w}',False,'no spot')
+        else:
+            a=await px(pg,sx,yy);o=await px(pg,W*.3 if abs(W*.3-sx)>W*.15 else W*.5,yy)
+            check(f'stage_spot_{w}',sum(a)>sum(o)+20 and abs(sx-B.get('x',-99))<2,[a,o,sx,B.get('x')])
+        n0=S['builds'];await pg.wait_for_timeout(1000);n1=await pg.evaluate("window.__scene.builds");check(f'stage_cached_{w}',n1==n0,[n0,n1])
+        await pg.set_viewport_size({'width':w-40,'height':h});await pg.wait_for_timeout(400)
+        n2=await pg.evaluate("window.__scene.builds");check(f'stage_rebuild_resize_{w}',n2==n1+1,[n1,n2])
+        await pg.close()
+    pg=await open_page(b,390,844);await pg.click('[data-go=rocket]');await pg.wait_for_timeout(800)
+    S=await pg.evaluate("window.__scene||{}");check('stage_rocket_nospot',S.get('spot',1) is None and S.get('rocket') is True,S)
+    await pg.close()
+    for w,h in [(1024,768),(390,844)]:
+        pg=await open_page(b,w,h);await pg.click('[data-go=song]');await pg.wait_for_timeout(500);await pg.click('[data-w=song0]');await pg.wait_for_timeout(2500)
+        S=await pg.evaluate("window.__scene||{}");W=await pg.evaluate("document.querySelector('#cv').clientWidth")
+        ns=S.get('notes') or []
+        check(f'stage_notes_clear_{w}',len(ns)>0 and all(x-r>S['cw'] and x+r<W-S['cw'] for x,r,*_ in ns),[S.get('cw'),ns[:2],ns[-1:]])
+        if ns and len(ns[-1])>2:
+            cs=[await px(pg,n[0],n[2]) for n in ns];check(f'bubble_cream_{w}',any(c[0]>235 and 190<c[2]<240 and c[0]-c[2]>=12 for c in cs),cs[:4])
+        else:check(f'bubble_cream_{w}',False,'no y')
+        check(f'stage_labels_clear_{w}',S.get('lab',0)>=S.get('cw',99),S.get('lab'))
+        await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=kara]');await pg.wait_for_timeout(500);await pg.click('[data-w=kara0]');await pg.wait_for_timeout(2500)
+    S=await pg.evaluate("window.__scene||{}");W=await pg.evaluate("document.querySelector('#cv').clientWidth")
+    check('stage_kara_spot',S.get('spot') is not None and abs(S['spot']-W*.28)<2,[S.get('spot'),W*.28])
+    await pg.screenshot(path=f'{OUT}/stage_kara.png');await pg.close()
+
+async def bird2(b):
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+    await pg.evaluate("window.__v={f:293.66,g:.3}");await pg.wait_for_timeout(900)
+    B=await pg.evaluate("window.__bird");h=await px(pg,B['x'],B['y']-B['r']*1.3)
+    check('bird_top_hat',max(h)<60,[h,B])
+    B=await pg.evaluate("window.__bird");r=B['r']
+    ts=[await px(pg,B['x']+r*dx,B['y']+r*dy) for dx in (-.05,.2,.45) for dy in (.9,1.0,1.1)]
+    check('bird_bow_tie',sum(1 for t in ts if t[0]>150 and t[1]<80)>=3,ts)
+    await pg.close()
+    pg=await open_page(b,1024,768)
+    cs=await pg.evaluate("(()=>{const sp=document.createElement('span');document.querySelector('#stage').appendChild(sp);const o={};for(const k of ['ok','near','off']){sp.style.color=`var(--${k})`;o[k]=getComputedStyle(sp).color}sp.remove();return o})()")
+    rs={k:round(ratio(parse(v),[61,13,26]),1) for k,v in cs.items()}
+    check('trail_contrast',all(r>=4.5 for r in rs.values()) and len(set(cs.values()))==3,[cs,rs])
+    await pg.close()
+
+async def words(b):
+    for w,h in [(1024,768),(390,844)]:
+        pg=await open_page(b,w,h);await pg.click('[data-go=song]');await pg.wait_for_timeout(500);await pg.click('[data-w=song4]');await pg.wait_for_timeout(2500)
+        S=await pg.evaluate("window.__scene||{}");R=S.get('words');ns=S.get('notes') or []
+        ok=bool(R) and R['h']>0 and ns and R['y']>max(n[2] for n in ns)
+        if ok:
+            a=await px(pg,R['x']+R['w']/2,R['y']+3);o=await px(pg,R['x']+R['w']/2,R['y']-8)
+            ok=sum(a)<sum(o)
+        check(f'words_strip_{w}',ok,[R,a if R else None])
+        await pg.screenshot(path=f'{OUT}/words_song_{w}.png');await pg.close()
+    for w,h in [(1024,768),(390,844)]:
+        pg=await open_page(b,w,h);await pg.click('[data-go=kara]');await pg.wait_for_timeout(500);await pg.click('[data-w=kara4]');await pg.wait_for_timeout(5000)
+        S=await pg.evaluate("window.__scene||{}");R=S.get('words');W=await pg.evaluate("document.querySelector('#cv').clientWidth")
+        ok=bool(R) and R['h']>0 and 'base' in R
+        if ok:
+            a=await px(pg,W*.5,R['y']+4);o=await px(pg,W*.5,R['y']-6)
+            ok=sum(a)<sum(o) and R['y']<R['base'][0]-R['fs']*.8 and R['y']+R['h']>=R['base'][1]+R['fs']*.7*.3 and R['tw']<=R['w']-8
+        check(f'words_surtitle_{w}',ok,[R])
+        await pg.screenshot(path=f'{OUT}/words_kara_{w}.png');await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
