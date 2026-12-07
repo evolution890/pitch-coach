@@ -74,7 +74,7 @@ async def main():
         # then the pattern is sung back in order
         await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300)
         stars0=int(await pg.evaluate("document.querySelector('.starN').textContent"))
-        await pg.add_script_tag(content="""window.__saw={up:false,say:[]};setInterval(()=>{const P=window.__prac;if(!P||P.state!=='sing'){window.__voice=null;return}
+        await pg.add_script_tag(content="""window.__saw={up:false,say:[]};setInterval(()=>{if(window.__drv===false)return;const P=window.__prac;if(!P||P.state!=='sing'){window.__voice=null;return}
           if(P.hint==='up')window.__saw.up=true;const t=document.querySelector('#msg').textContent;if(!window.__saw.say.includes(t))window.__saw.say.push(t);
           window.__voice={m:P.step==='note'?P.k+(P.tries===0?-.8:0):P.nb[Math.min(P.pi,P.nb.length-1)]}},30)""")
         await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(600)
@@ -111,6 +111,21 @@ async def main():
         stale=await pg.evaluate("({state:window.__prac.state,step:window.__prac.step})");print('after Next during decode',stale)
         if stale['step']!='pat' or stale['state']!='hear':bad.append(f'stale hear-it restarted a sequence {stale}')
         await pg.click('#pquit');await pg.wait_for_timeout(400);await feed(pg,{'low':[2,3,11]});await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(300)
+        await pg.evaluate('window.__drv=false')
+        # the bird sits where she is singing, on the octave nearest the target (a child often sings an octave off, and the app accepts that)
+        await pg.add_script_tag(content="""setInterval(()=>{const P=window.__prac;window.__voice=(P&&P.state==='sing'&&window.__off!=null)?{m:P.k+window.__off}:null},30)""")
+        for off,expect in ((-12,0),(-9,-3),(3,-3)):
+            await run(pg,"()=>{pracStart();return 1}");await pg.evaluate(f"window.__off={off}")
+            for i in range(60):
+                if (await pg.evaluate("window.__prac.state"))=='sing':break
+                await pg.wait_for_timeout(250)
+            await pg.wait_for_timeout(750)
+            m=await pg.evaluate("({cur:window.__prac.cur,k:window.__prac.k,by:window.__prac.by,ty:window.__prac.ty,pps:window.__prac.pps,st:window.__prac.state})")
+            semis=(m['by']-m['ty'])/m['pps']
+            print('cur',m['cur'],'k',m['k']);print('bird',off,'->',round(semis,2),'semitones below the target line, want',expect,m['st'])
+            if abs(semis-expect)>.6:bad.append(f'bird at {semis:.1f} semitones for a voice {off} away (want {expect})')
+            await pg.evaluate("window.__off=null")
+        await pg.evaluate("window.__off=null")
         # again, then leave in the middle of a try (RF5)
         await pg.evaluate("window.__prac.state")
         await run(pg,"()=>{pracStart();return 1}")
