@@ -291,7 +291,32 @@ async def step3(b):
     check('watch_stage',S.get('look')=='stage' and S.get('spot') is not None and abs(S['spot']-B.get('x',-99))<2,[S.get('look'),S.get('spot'),B.get('x')])
     await pg.screenshot(path=f'{OUT}/step3_watch.png');await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3}
+async def step3b(b):
+    pg=await open_page(b,1024,768);await pg.click('#bookBtn');await pg.wait_for_timeout(400)
+    st=await pg.evaluate("(()=>{const p=getComputedStyle(document.querySelector('#book .page'));return[p.backgroundColor,p.borderTopColor,p.borderTopWidth]})()")
+    check('playbill_page',st[0]=='rgb(251, 238, 221)' and float(st[2][:-2])>=10,st)
+    await pg.evaluate("document.querySelector('#stkPop').hidden=false")
+    pp=await pg.evaluate("(()=>{const d=getComputedStyle(document.querySelector('#stkPop>div'));return[d.backgroundColor,d.borderTopColor,!!document.querySelector('#stkPop .burst')]})()")
+    check('sticker_pop',pp[0]=='rgb(251, 238, 221)' and pp[1]=='rgb(217, 164, 65)' and pp[2],pp)
+    await pg.screenshot(path=f'{OUT}/step3_pop.png');await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await pg.click('#rec');await pg.wait_for_timeout(300)
+    for f in [293.66,293.66,440,440,392,293.66]:
+        await pg.evaluate(f"window.__v={{f:{f},g:.3}}");await pg.wait_for_timeout(500)
+    await pg.evaluate("window.__v={f:0,g:0}");await pg.wait_for_timeout(300);await pg.click('#rec');await pg.wait_for_timeout(3500)
+    await inject(pg,"()=>{window.__wb=[];const w=document.querySelector('#win');new MutationObserver(()=>window.__wb.push(w.classList.contains('spot'))).observe(w,{attributes:true,attributeFilter:['class']})}")
+    await pg.click('[data-w=stage]');await pg.wait_for_timeout(600);on=await pg.evaluate("document.querySelector('#win').classList.contains('spot')")
+    await pg.click('[data-w=stage]');await pg.wait_for_timeout(300);off=await pg.evaluate("document.querySelector('#win').classList.contains('spot')")
+    check('onstage_flash',on and not off,[on,off,await pg.evaluate("window.__wb")])
+    if await pg.locator('[data-w=notes]').count():await pg.click('[data-w=notes]');await pg.wait_for_timeout(400)
+    bc=await pg.evaluate("[...document.querySelectorAll('#winX .bub')].map(b=>getComputedStyle(b).borderTopColor)")
+    check('bubbles_gold_ring',len(bc)>0 and all(c in('rgb(217, 164, 65)','rgb(240, 138, 36)','rgb(224, 161, 0)') for c in bc),bc[:6])
+    await pg.close()
+    pg=await open_page(b,1024,768);await pg.evaluate("document.querySelector('#grown').hidden=false")
+    f=await pg.evaluate("getComputedStyle(document.querySelector('#grown h2.t')).fontFamily");check('backstage_font','Limelight' in f,f)
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3,'step3b':step3b}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:

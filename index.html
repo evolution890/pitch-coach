@@ -183,6 +183,19 @@ button:active{transform:scale(.96)}
 #stkPop>div{background:#fff;color:#1d1a2f;border-radius:32px;padding:20px 36px;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.2);animation:pop .6s ease}
 #stkPop .stk{font-size:110px}#stkPop b{display:block;font:700 34px Fredoka,sans-serif;margin-top:6px}
 @media(max-width:700px){#book .page{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* step 3: playbill page, sticker pop-up, bubbles, On stage spotlight flash */
+#book .page{background:#fbeedd;border-top:14px solid var(--velvet)}
+#stkPop>div{position:relative;background:#fbeedd;color:#3b0d18;border:3px solid var(--gold);box-shadow:0 0 0 7px rgba(217,164,65,.25),0 14px 30px rgba(0,0,0,.5)}
+#stkPop b{font:400 32px Limelight,Georgia,serif;color:#3b0d18}
+#stkPop .burst{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,215,122,.55) 0 10deg,rgba(255,215,122,0) 10deg 24deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.bub{border-color:#d9a441}
+#win.spot::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 60% 70% at 50% 0%,rgba(255,236,190,.38),rgba(255,236,190,0) 70%);animation:spotOn .5s ease-out}
+@keyframes spotOn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#stkPop .burst{animation:none}#win.spot::after{animation:none}}
+#grown h2.t,#grown .top h2{font-family:Limelight,Georgia,serif;font-weight:400;letter-spacing:.03em}
 </style>
 <section id="book" class="screen" hidden>
   <div class="bar">
@@ -197,7 +210,7 @@ button:active{transform:scale(.96)}
     <button class="round" id="pNext" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </section>
-<div id="stkPop" hidden><div><div class="stk" id="stkE"></div><b>New sticker!</b></div></div>
+<div id="stkPop" hidden><div><div class="burst"></div><div class="stk" id="stkE"></div><b>New sticker!</b></div></div>
 
 <!-- ================= GROWN-UPS ================= -->
 <style>
@@ -620,8 +633,8 @@ function applause(c,t0,dur,dest){if(!clapB||clapB.sampleRate!==c.sampleRate){con
     s.buffer=clapB;s.playbackRate.value=.8+Math.random()*.5;f.type='bandpass';f.frequency.value=700+Math.random()*1800;f.Q.value=1.2;
     g.gain.value=Math.min(1,u*5)*(1-u)**.7*(.3+Math.random()*.4);s.connect(f);f.connect(g);g.connect(dest);s.start(t0+u*dur)}}
 function stageStop(){clearTimeout(ST.t);if(ST.src){ST.src.onended=null;try{ST.src.stop()}catch(e){}ST.src=null}
-  if(ST.out){try{ST.out.disconnect()}catch(e){}ST.out=null}if(ST.b){ST.b.textContent='✨ On stage!';ST.b=null}if(ST.on){ST.on=false;muteUntil=performance.now()}}
-async function stageMe(b){if(ST.b){stageStop();return}au.pause();const S=SHOW;if(!S)return;ST.b=b;ST.on=true;b.textContent='…';
+  if(ST.out){try{ST.out.disconnect()}catch(e){}ST.out=null}if(ST.b){ST.b.textContent='✨ On stage!';ST.b=null}if(ST.on){ST.on=false;muteUntil=performance.now()}$('#win').classList.remove('spot')}
+async function stageMe(b){if(ST.b){stageStop();return}au.pause();const S=SHOW;if(!S)return;ST.b=b;ST.on=true;$('#win').classList.add('spot');b.textContent='…';
   const buf=await takeBuffer(S);if(ST.b!==b)return;if(!buf){stageStop();return}
   try{const c=ac();c.resume();const t0=c.currentTime+.05,src=c.createBufferSource(),out=c.createGain(),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),pre=c.createDelay(.2);
     src.buffer=buf;conv.buffer=hallIR(c);pre.delayTime.value=.04;dry.gain.value=.8;wet.gain.value=.55;out.gain.value=S.gain||1;
