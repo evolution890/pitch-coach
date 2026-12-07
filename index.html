@@ -446,15 +446,17 @@ function pitchNow(){an.getFloatTimeDomainData(tbuf);const {y,sr2}=down(tbuf,AC.s
 let nfloor=0.0003,lvl=0,peak=0,lvlSeg=[],segT=0;
 
 // ---------- shared live state ----------
-const hist=[],recent=[];let cur=null,ema=null,lastT=0,center=64,lastY=null;
+const EASE=10,hist=[],recent=[];let cur=null,ema=null,lastT=0,center=64,lastY=null;
 const M={mode:null};
 function loop(){
   if(!live)return;
   const now=performance.now(),dt=lastT?Math.min(100,now-lastT):16;lastT=now;
   if(now<muteUntil)lvlSeg=[];const raw=now<muteUntil?null:pitchNow();
-  recent.push(raw);if(recent.length>5)recent.shift();
-  const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
-  if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
+  recent.push(raw);if(recent.length>3)recent.shift();
+  // 3-frame median (drops a single wrong frame) + easing by time, not frames: the bird reaches a change in ~0.11 s (about 60 ms of that is the pitch window itself).
+  // It used to trail her by ~0.17 s, and she kept moving her voice up and down chasing it.
+  const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<2?null:vs.length===2?(vs[0]+vs[1])/2:vs[1];
+  if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*(1-Math.exp(-dt/EASE));
   cur=ema;hist.push({t:now,m:cur});while(hist.length&&now-hist[0].t>6000)hist.shift();
   if(RP.on)watchTick();else if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='warm')warmTick(now,dt);else if(M.mode==='prac')pracTick(now,dt);else if(M.mode==='tuner')tunerTick();
   drawSky(now);raf=requestAnimationFrame(loop)}
@@ -931,9 +933,10 @@ function drawKara(g,now,light){
   g.fillStyle=light?'rgba(29,26,47,.12)':'rgba(255,255,255,.15)';g.fillRect(W*.1,10,W*.8,8);g.fillStyle='#ffc93c';g.fillRect(W*.1,10,W*.8*Math.max(0,Math.min(1,st/KB.end)),8);
   // now line
   g.strokeStyle='rgba(232,54,79,.5)';g.lineWidth=4;g.setLineDash([6,8]);g.beginPath();g.moveTo(nx,top-20);g.lineTo(nx,top+usable+20);g.stroke();g.setLineDash([]);
+  const kn=KB.state==='play'?N.find(n=>st>=n.t0&&st<n.t1):null,kon=!!kn&&cur!=null&&Math.abs(karaErr(cur,kn.m))<=tol;
   for(const n of N){const xa=x(n.t0),xb=x(n.t1)-3;if(xb<-20||xa>W+20)continue;const yy=y(n.m),on=st>=n.t0&&st<n.t1;
     g.beginPath();g.roundRect?g.roundRect(xa,yy-bh/2,Math.max(6,xb-xa),bh,bh/2):g.rect(xa,yy-bh/2,Math.max(6,xb-xa),bh);
-    g.fillStyle=n.hit?'#ffc93c':on?'#fff':light?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)';g.fill();
+    g.fillStyle=n.hit?'#ffc93c':on&&kon?'#8fe3b4':on?'#fff':light?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)';g.fill();
     g.lineWidth=on?4:2;g.strokeStyle=n.hit?'#e0a100':on?'#e8364f':light?'rgba(29,26,47,.2)':'rgba(255,255,255,.3)';g.stroke();
     if(n.hit){starPath(g,xa+Math.min(bh*.7,(xb-xa)/2),yy,bh*.45);g.fillStyle='#fff';g.fill()}}
   // her voice trail
@@ -953,7 +956,7 @@ function drawKara(g,now,light){
       g.fillStyle=now_?'#e8364f':done?(light?'#c98a00':'#ffc93c'):light?'#1d1a2f':'#fff';g.globalAlpha=live?1:.55;g.fillText(parts[i],xx,yy);g.globalAlpha=1;xx+=g.measureText(parts[i]).width})};
   drawLine(L,pi,ly,fs,true);drawLine(nextL,pi+1,ly+fs*1.3,fs*.7,false);
   cv.dataset.words=words(L).join('|');
-  return{y,nx}}
+  return{y,nx,on:kon,now:kn?kn.m:null}}
 
 // ---------- Warm-ups: a gentle two-minute routine in the middle of her voice ----------
 // Breathing (smell the flower, blow the candle), a bee hum on her home note, motorboat lips on 1-2-3-4-5-4-3-2-1, and a
@@ -1136,6 +1139,8 @@ function birdX(){return M.mode==='kara'?W*.28:M.mode==='song'?(SG.bx??W*.1):W*(M
 function burst(n,atStar,x0,y0){const x=x0??(atStar?W*.84:birdX()),y=y0??lastY??H/2;
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*6;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,c:['#e8364f','#ffc93c','#3fa9e6','#8b5cf6','#2fbf71'][i%5],r:3+Math.random()*4})}}
 function starPath(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath()}
+// "You're on it": a soft green halo behind the bird while she is within the note's tolerance, so the cue is to stay put.
+function glow(g,x,y,r,now){const R=r*(1.9+Math.sin(now/180)*.12),gr=g.createRadialGradient(x,y,r*.6,x,y,R);gr.addColorStop(0,'rgba(47,191,113,.75)');gr.addColorStop(1,'rgba(47,191,113,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
 function bird(g,x,y,r,tilt,alpha,wing){g.save();g.globalAlpha=alpha;g.translate(x,y);g.rotate(tilt);
   g.fillStyle='#ffc93c';g.beginPath();g.arc(0,0,r,0,7);g.fill();
   g.fillStyle='#f0a800';g.beginPath();g.ellipse(-r*.25,r*.2+wing*r*.25,r*.55,r*.35,-.3,0,7);g.fill();
@@ -1157,7 +1162,7 @@ function drawSky(now){
   if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='prac'){drawPrac(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
-    if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
+    if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;window.__bird={m:cur,on:K.on,t:K.now};if(K.on)glow(g,K.nx,lastY,br,now);bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
     for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     g.globalAlpha=1;return}
   const sn=M.mode==='song'&&SG.notes.length?SG.notes.map(n=>n.m):null,sT=M.mode==='song'&&SG.state==='sing'&&SG.runs[SG.ri]?SG.runs[SG.ri].m:null;
@@ -1172,8 +1177,10 @@ function drawSky(now){
   const br=Math.max(20,Math.min(34,W*.035));
   if(M.mode==='song'){const goal=SG.state==='sing'&&SG.runs[SG.ri]?noteX(SG.runs[SG.ri].from)-br*2.4:W*.1;SG.bx=SG.bx==null?goal:SG.bx+(goal-SG.bx)*.12}
   const bx=birdX();
+  const onT=sT??(tgt!=null&&(M.mode==='game'?G.state:R.state)==='sing'?tgt:null),onTol=M.mode==='song'?SONG_TOL[store.get('diff','easy')]:M.mode==='game'?DIFF[store.get('diff','easy')].tol:60,
+    on=onT!=null&&cur!=null&&Math.abs(cur-onT)*100<=onTol;
   if(sn){const tol=SONG_TOL[store.get('diff','easy')],nr=Math.max(14,br*.75);
-    if(sT!=null){const ty=y(sT),bh=Math.max(br*1.4,y(sT-tol/100)-y(sT+tol/100));g.fillStyle='rgba(255,201,60,.3)';g.fillRect(0,ty-bh/2,W,bh)}
+    if(sT!=null){const ty=y(sT),bh=Math.max(br*1.4,y(sT-tol/100)-y(sT+tol/100));g.fillStyle=on?'rgba(47,191,113,.4)':'rgba(255,201,60,.3)';g.fillRect(0,ty-bh/2,W,bh)}
     g.lineWidth=3;g.setLineDash([2,10]);g.strokeStyle=light?'rgba(29,26,47,.25)':'rgba(255,255,255,.3)';g.beginPath();SG.notes.forEach((n,j)=>g.lineTo(noteX(j),y(n.m)));g.stroke();g.setLineDash([]);
     SG.notes.forEach((n,j)=>{const x=noteX(j),yy=y(n.m),run=SG.runs[SG.ri],isCur=SG.state==='sing'&&run&&j>=run.from&&j<=run.to;
       if(j<SG.lit){starPath(g,x,yy,nr*1.35);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
@@ -1184,7 +1191,7 @@ function drawSky(now){
   if(tgt!=null&&(M.mode==='game'?G.state:R.state)!=='idle'&&!(M.mode==='rocket'&&R.state==='done')){
     const tol=M.mode==='game'?DIFF[store.get('diff','easy')].tol:60,need=M.mode==='game'?DIFF[store.get('diff','easy')].need:700,hold=M.mode==='game'?G.hold:R.hold,st=M.mode==='game'?G.state:R.state;
     const ty=y(tgt),bh=Math.max(br*1.6,y(tgt-tol/100)-y(tgt+tol/100));
-    g.fillStyle='rgba(255,201,60,.38)';g.fillRect(0,ty-bh/2,W,bh);
+    g.fillStyle=on?'rgba(47,191,113,.42)':'rgba(255,201,60,.38)';g.fillRect(0,ty-bh/2,W,bh);
     const sx=W*.84,sr=br*1.5*(st==='sing'?1+Math.sin(now/220)*.06:st==='listen'?1+Math.sin(now/90)*.1:1);
     starPath(g,sx,ty,sr);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();
     g.lineWidth=8;g.lineCap='round';g.strokeStyle='rgba(255,255,255,.6)';g.beginPath();g.arc(sx,ty,sr*1.35,0,7);g.stroke();
@@ -1204,6 +1211,7 @@ function drawSky(now){
   const prev=hist.length>4?hist[hist.length-5].m:null;
   if(cur!=null)lastY=Math.max(br,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(center);else lastY=Math.min(top+usable,lastY+0.6);
   const tilt=cur!=null&&prev!=null?Math.max(-.5,Math.min(.5,-(cur-prev)*.35)):0;
+  window.__bird={m:cur,on,t:onT};if(on)glow(g,bx,lastY,br,now);
   if(M.mode==='rocket')rocket(g,bx,lastY,br*1.2,cur!=null?1:.7,cur!=null?1+Math.sin(now/40)*.3:.3);
   else bird(g,bx,lastY,br,tilt,cur!=null?1:.6,cur!=null?Math.sin(now/60):0);
   for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}
