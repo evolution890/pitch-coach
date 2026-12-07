@@ -1,4 +1,4 @@
-import os, asyncio, pathlib, wave
+import os, sys, asyncio, pathlib, wave
 import numpy as np
 from playwright.async_api import async_playwright
 URL=(pathlib.Path(__file__).resolve().parent.parent/'index.html').as_uri()
@@ -13,7 +13,11 @@ async def main():
         await pg.goto(URL)
         await pg.evaluate("document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!=='grown')")
         await pg.click('#tune');await pg.wait_for_timeout(2000)
-        print(repr(await pg.text_content('#tuneBox')),await pg.text_content('#tune'),errs)
+        box=await pg.text_content('#tuneBox');print(repr(box),await pg.text_content('#tune'),errs)
         await pg.click('#playA');await pg.click('#tune');print(await pg.is_visible('#tuneBox'))
         await b.close()
+        bad=[]
+        if 'A4' not in (box or ''):bad.append('tuner did not read A4')
+        if errs:bad.append(f'page errors {errs}')
+        print('PASS' if not bad else f'FAIL {bad}');sys.exit(1 if bad else 0)
 asyncio.run(main())

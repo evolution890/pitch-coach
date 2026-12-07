@@ -126,6 +126,7 @@ These are ideas, not commitments. Justin decides priorities.
 ## 6. How to work on it
 
 - Start a Claude Code session on `evolution890/pitch-coach`. `CLAUDE.md` loads automatically, and this brief lives at `docs/PROJECT_BRIEF.md`.
-- Work happens on `claude/...` branches merged through PRs, or directly on `main` for small fixes. Every push to `main` redeploys within about a minute.
-- Run the test suites in `tests/` before pushing, then check on the real iPad. Fully close and reopen the Home Screen app to load updates.
+- Work happens on `claude/...` branches merged to `main` through PRs, small fixes included, and Justin says yes before each merge. Every push to `main` redeploys the live app within about a minute.
+- Claude works with the superpowers skills; `CLAUDE.md` ("How we work") says how they fit this project.
+- Run `python3 tests/run_all.py` before opening a PR, then check on the real iPad. Fully close and reopen the Home Screen app to load updates.
 - When something sounds off on the device, check the tuner against a phone tuner first. That separates mic-side problems from speaker-side ones.
