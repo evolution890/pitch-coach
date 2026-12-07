@@ -68,7 +68,7 @@ async def main():
         await pg.screenshot(path=f'{OUT}/rec_shelf.png')
         await pg.locator('[data-w^=tk]').first.click();await pg.wait_for_timeout(400)
         btns=await pg.locator('#winRow [data-w]').evaluate_all('e=>e.map(x=>x.dataset.w)');print('shelf card',await pg.text_content('#winH'),btns)
-        if btns!=['hear','stage','watch','shelf','home'] or not await pg.is_visible('#win .rc'):bad.append('shelf card')
+        if btns!=['hear','stage','watch','notes','shelf','home'] or not await pg.is_visible('#win .rc'):bad.append('shelf card')
         await pg.click('[data-w=watch]');await pg.wait_for_timeout(2500)
         if not await pg.evaluate('window.__rp.on'):bad.append('watch from shelf')
         await pg.click('#rpStop');await pg.wait_for_timeout(300)

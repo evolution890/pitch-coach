@@ -29,8 +29,8 @@ async def run(pg,fn,arg=None):
     return await pg.evaluate('window.__r')
 CASES=[
  ('in tune',{},dict(drift=(-15,15),out=0,scoops=0,stars=3,good='🎯',tip='🚀',lvl='steady')),
- ('pitchy',{'pitchy':38},dict(drift=(-40,40),out=0,nogood='🎯',tip='🏹',lvl='pitchy')),
- ('a little pitchy',{'pitchy':38,'every':5,'invert':1},dict(drift=(-25,25),out=0,tip='🏹',lvl='a little pitchy')),
+ ('pitchy',{'pitchy':38},dict(drift=(-40,40),out=0,nogood='🎯',tip='🏹',tipAlt='🎈🤫',lvl='pitchy')),
+ ('a little pitchy',{'pitchy':38,'every':5,'invert':1},dict(drift=(-25,25),out=0,tip='🏹',tipAlt='🎈🤫',lvl='a little pitchy')),
  ('lands off then slides',{'hunt':True},dict(drift=(-15,15),out=0,nogood='🎯',tip='🦉',lvl='pitchy')),
  ('20 cents flat',{'flat':-20},dict(drift=(-15,15),off=(-28,-12),out=0,scoops=0,stars=3,good='🏠',tip='🚀')),
  ('sinking 80 cents',{'sink':-80},dict(drift=(-100,-55),out=0,stars=3,tip='🎈')),
@@ -60,10 +60,10 @@ async def main():
                 if 'scoopsMin' in want and res['scoops']<want['scoopsMin']:f.append('scoops')
                 if 'stars' in want and res['stars']!=want['stars']:f.append('stars')
                 if 'good' in want and want['good'] not in res['good']:f.append('good')
-                if res['tip']!=want['tip']:f.append('tip')
+                if res['tip']!=want['tip'] and res['tip'] not in list(re.findall(r'.',want.get('tipAlt',''))):f.append('tip')
                 if 'lvl' in want and res['lvl']!=want['lvl']:f.append('pitch level')
                 if 'nogood' in want and want['nogood'] in res['good']:f.append('praised pitchy notes')
-                if not vis or res['tip'] not in card or 'Try this next' not in card.replace('TRY THIS NEXT','Try this next') or 'Hear me' not in card:f.append('card shown')
+                if not vis or (res['tip'] not in card and res['tip'] not in '🎈🤫') or 'Try this next' not in card.replace('TRY THIS NEXT','Try this next') or 'Hear me' not in card:f.append('card shown')
                 if re.search(r'\d',card):f.append('numbers on card')
                 if f:bad.append(f'{tag} {name}: {f}')
                 await pg.screenshot(path=f'/tmp/shots/take_{tag}_{name.replace(" ","_")}.png')

@@ -130,7 +130,7 @@ button:active{transform:scale(.96)}
 .rc{display:flex;flex-direction:column;gap:10px;margin:12px 0 20px;text-align:start;min-width:min(80vw,400px)}
 .rc>div{display:flex;align-items:center;gap:14px;border-radius:22px;padding:10px 18px;font:600 clamp(19px,2.6vw,23px)/1.2 Fredoka,sans-serif}
 .rc .e{font-size:42px;line-height:1;flex:none}.rc small{display:block;font:700 15px Fredoka,sans-serif;text-transform:uppercase;letter-spacing:1px;color:light-dark(#9a6b00,#ffd76a)}
-.rc-good{background:light-dark(#e9f8ef,#1f3328)}.rc-try{background:light-dark(#fff4cc,#3a3118);border:3px solid var(--sun)}
+.rc-try .big{display:block;margin-top:10px;min-height:60px;width:100%}.rc-good{background:light-dark(#e9f8ef,#1f3328)}.rc-try{background:light-dark(#fff4cc,#3a3118);border:3px solid var(--sun)}
 @media(max-height:620px){.rc .e{font-size:32px}.rc>div{padding:6px 14px}.winbox .st{font-size:48px}}
 .winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:62svh;overflow-y:auto;padding:4px 4px 10px}
 .songb{flex-direction:column;gap:2px;min-height:118px;border-radius:24px;padding:10px;font-size:19px;line-height:1.1}
@@ -460,9 +460,12 @@ let winT=0;
 let WC=null;
 function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
-$('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);au.pause();stageStop();$('#win').hidden=true;
+function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
-  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))});
+  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
+$('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
+function notesOpen(){}
+function pracStart(){}
 
 const CTL={
   sing:`<button class="big b-red" id="rec" aria-pressed="false"><span class="dot"></span><span>Record me</span></button><button class="big b-white" id="shelfB">🎙️ My recordings</button>`,
@@ -511,7 +514,7 @@ function stopTake(silent){if(!take)return;const t=take;take=null;
   const pa=analyze(res);logHist({a:'Sing Along',r:`${Math.round(st.inTune*100)}% in tune${pa&&pa.pitch.lvl?', '+pa.pitch.lvl:''}`,lo:st.lo,hi:st.hi});
   const card=takeCard(res);res.card=card;
   addStars(st.stars);chime();burst(40);showTake(res,null,bp);keepTake('sing',res,bp);
-  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['again','Again!','b-red'],['home','Home','b-white']],cardHtml(card))}
+  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['notes','🫧 My notes','b-white'],['again','Again!','b-red'],['home','Home','b-white']],cardHtml(card))}
 // stops a MediaRecorder and resolves with the take's audio as a Blob (null if there is none); it also becomes the grown-ups' "Last take" audio
 function recDone(r,ch){return new Promise(res=>{r.onstop=()=>{let b=null;try{if(ch.length){b=new Blob(ch,{type:r.mimeType||'audio/mp4'});if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(b);au.src=lastAudio}}catch(e){}res(b)};try{r.stop()}catch(e){res(null)}})}
 // tests: finish a Sing Along take from given pitch points, as if she had sung them
@@ -611,7 +614,7 @@ async function shelfOpen(){if(take||RP.on)return;stageStop();au.pause();SHELF=aw
     `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Home</button>`;$('#win').hidden=false}
 function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
-  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['shelf','🎙️ More','b-white'],['home','Home','b-white']],cardHtml(t.card))}
+  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Home','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
 
 // ---------- Catch the Star ----------
 const G={state:'idle',target:64,hold:0,caught:0,lv:0,t0:0,timer:0};
@@ -1214,15 +1217,19 @@ function takeCard(r){const st=stats(r),an=analyze(r),good=[];let tip=['🚀','Tr
   if(wob!=null&&wob<=12&&(!an||an.steadyN>=3)&&pl!=='pitchy')good.push(['🕯️','You held your notes nice and steady!']);
   if(nN>=4&&sr<=.1)good.push(['🐸','You hopped right onto your notes!']);
   if(!good.length)good.push(['🎤','Brave singing! Every song makes your voice stronger.']);
+  let lvlTip=false;
   if(few)tip=['👂','Some notes wandered off. Listen to that part, then sing it slowly.'];
-  else if(pl==='pitchy')tip=pitchyTip(an.pitch);
+  else if(pl==='pitchy'){tip=pitchyTip(an.pitch);lvlTip=true}
   else if(an&&an.drift<=-35)tip=['🎈','Take a big balloon breath and think up high!'];
   else if(an&&an.drift>=35)tip=['🤫','Sing softer, like telling a secret.'];
   else if(an&&an.scoops>=2&&sr>=.25)tip=['🐸','Hop right onto each note, like a frog onto a lily pad!'];
-  else if(wob!=null&&wob>18)tip=['🕯️','Hold each note still, like a candle flame.'];
-  else if(pl==='a little pitchy')tip=pitchyTip(an.pitch);
-  return{good:good.slice(0,2),tip,stars:st.stars}}
-function cardHtml(c){return`<div class="rc">${c.good.map(([e,t])=>`<div class="rc-good"><span class="e">${e}</span><span>${esc(t)}</span></div>`).join('')}<div class="rc-try"><span class="e">${c.tip[0]}</span><span><small>Try this next</small>${esc(c.tip[1])}</span></div></div>`}
+  else if(wob!=null&&wob>18){tip=['🕯️','Hold each note still, like a candle flame.'];lvlTip=true}
+  else if(pl==='a little pitchy'){tip=pitchyTip(an.pitch);lvlTip=true}
+  else lvlTip=true;
+  // Practise it!: when one note is worth practising the tip names it (take-level tips keep their words) and the card gets a button
+  const pk=practicePick(r);if(pk&&lvlTip)tip=noteTip(pk);
+  return{good:good.slice(0,2),tip,stars:st.stars,prac:!!pk}}
+function cardHtml(c){return`<div class="rc">${c.good.map(([e,t])=>`<div class="rc-good"><span class="e">${e}</span><span>${esc(t)}</span></div>`).join('')}<div class="rc-try"><span class="e">${c.tip[0]}</span><span><small>Try this next</small>${esc(c.tip[1])}${c.prac?'<button class="big b-sun" data-w="prac">🎯 Practise it!</button>':''}</span></div></div>`}
 function stats(r){
   const v=r.pts.filter(p=>p.m!=null);if(v.length<15)return null;
   const segs=[];let c=null;const close=()=>{if(c&&c.t1-c.t0>=0.15)segs.push(c)};
