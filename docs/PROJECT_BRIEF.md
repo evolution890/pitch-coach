@@ -51,6 +51,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 - **Voice Rocket** (start here). Step 1: she sings a song she knows (Happy Birthday or Twinkle) her own way, and the app finds her *home key* from it. Step 2: a guided echo ladder. The rocket plays a note, she copies it, and it climbs until she misses twice, then goes down. The result is her range.
 - **Warm-ups.** About two minutes, nothing to pass or fail: smell the flower and blow the candle, buzz like a bee on her home note, motorboat lips over 1-2-3-4-5-4-3-2-1, and two rocket slides over a little hill. Every note stays in the middle of her range, never near the top. Added Dec 6, 2026.
 - **Sing Along.** A bird flies with her voice and celebrates steady notes. Record a take to earn stars, then see a picture report card: what went well, one thing to try next, and "Hear me!" to play it back. Stars count the better of in tune with the piano and in tune with her own key, since singing without music usually drifts.
+- **My recordings** (Dec 7, 2026): her last 10 Sing Along and Karaoke takes stay on the iPad. From any report card she can tap 👀 Watch me! (the bird replays her song and her steady notes turn into gold stars) or ✨ On stage! (her voice with a concert-hall echo, then applause). Grown-ups can compare two takes side by side.
 - **Catch the Star.** Hear a note, sing it back, and hold it inside the glowing band. Easy, Medium or Hard.
 - **Echo Songs.** Six public-domain songs, plus any songs Justin makes, played phrase by phrase in *her* key, with the words under the note bubbles. She echoes each phrase.
 - **Karaoke.** Any Echo Song plays start to finish in *her* key while she sings along. The notes scroll by as bars, with the words underneath. At the end a score card judges her against the tune (notes hit, which phrase she nailed, high or low notes) and adds what the take analysis noticed, with one thing to try next and "Hear me!" to play it back. Added Dec 6, 2026.
@@ -97,6 +98,8 @@ These are ideas, not commitments. Justin decides priorities.
 - [ ] **Have Piper retry Catch the Star** to confirm she no longer feels she must sing higher. This is the last open check on the iOS fix.
 - [ ] Test the song-key finder (Voice Rocket step 1) with Piper on the iPad.
 - [ ] Try Warm-ups with Piper: does the candle flame react to her "sss", does the detector follow her motorboat lips or should she hum, and are the slides comfortable?
+- [ ] Check the new pitchiness measure on real takes (Dec 2026): Justin thinks she's pitchy. After a few Sing Along and Karaoke takes, see whether the grown-ups' room says Steady, A little pitchy or Pitchy, and whether the orange-dashed notes match what he hears. Thresholds (25¢ off centre per note; 15%/35% of notes or a 14¢/22¢ spread) may need tuning.
+- [ ] Try My recordings with Piper on the iPad: is On stage loud enough with the mic on, does Watch me stay in time with her voice, and do takes survive closing the Home Screen app?
 - [ ] Watch a real session: what she ignores, where she gets stuck, what she replays. Adjust from that.
 
 ### Next: make practice a habit

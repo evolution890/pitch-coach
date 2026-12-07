@@ -136,6 +136,8 @@ button:active{transform:scale(.96)}
 .songb{flex-direction:column;gap:2px;min-height:118px;border-radius:24px;padding:10px;font-size:19px;line-height:1.1}
 .songb .e{font-size:40px;line-height:1}.songb small{font-size:18px;letter-spacing:2px;color:#f0a800}.songb small em{font-style:normal;opacity:.25}
 #winX:empty{display:none}
+.winbox .songs{flex-basis:100%}.songb .when{font:600 14px Nunito,sans-serif;opacity:.7}
+#ctl.rp>*{display:none!important}#ctl.rp>#rpStop{display:inline-flex!important}#ctl:not(.rp)>#rpStop{display:none}
 @media(max-width:600px){.winbox .songs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section id="stage" class="screen" hidden>
@@ -213,6 +215,8 @@ label.btnl{font:600 16px Nunito,sans-serif;min-height:44px;border-radius:999px;p
 label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 #keyList{display:grid;gap:0;margin-top:6px}.keyrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}.keyrow b{flex:1;font-size:17px;min-width:9em}.keyrow .kv{min-width:11em;font-weight:600}.keyrow .out{color:var(--red)}
 #myList{display:grid;gap:8px;margin-top:10px}.myrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.myrow b{flex:1;font-size:18px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:16px}.cmp .rollcard{min-height:200px}.cmp svg text{font:600 11px Nunito,sans-serif}.cmp h3{margin:0 0 8px;font:600 18px Fredoka,sans-serif}
+@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
 .ed textarea{width:100%;min-height:180px;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .ed{margin-top:16px;padding:18px;border-radius:18px;background:var(--lane)}
 .ed input[type=text]{font:600 17px Nunito,sans-serif;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:220px}
@@ -241,6 +245,12 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     <p class="note" id="noTake">No takes yet. In Sing Along, she taps the red Record button, and her take shows up here.</p>
   </div></section>
   <section class="band score"><div class="wrap tiles" id="tiles"></div></section>
+  <section class="band"><div class="wrap">
+    <h2 class="t">Saved takes</h2>
+    <p class="note" style="margin-top:0;max-width:60em">Her last 10 takes from Sing Along and Karaoke stay on this iPad with their audio, newest first; the oldest drops off when a new one comes in. She can hear them, play them “on stage” with echo and applause, or watch the bird replay them from 🎙️ My recordings. Show puts a take in Last take above. Tick two to compare them side by side. Saved takes aren't in the backup.</p>
+    <div id="tkList"></div>
+    <div id="tkCmp"></div>
+  </div></section>
   <section class="band"><div class="wrap two">
     <div><h2 class="t">What to practice next</h2><ul class="tips" id="tips"></ul></div>
     <div><h2 class="t">Held notes</h2>
@@ -439,22 +449,23 @@ function loop(){
   const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
   if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
   cur=ema;hist.push({t:now,m:cur});while(hist.length&&now-hist[0].t>6000)hist.shift();
-  if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='warm')warmTick(now,dt);else if(M.mode==='tuner')tunerTick();
+  if(RP.on)watchTick();else if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='warm')warmTick(now,dt);else if(M.mode==='tuner')tunerTick();
   drawSky(now);raf=requestAnimationFrame(loop)}
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
-function goHome(){if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
+function goHome(){watchStop();stageStop();if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
   M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
-function winCard(n,h,p,btns,x=''){clearTimeout(winT);if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
+let WC=null;
+function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
-$('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);au.pause();$('#win').hidden=true;
+$('#winRow').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
-  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))});
+  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))});
 
 const CTL={
-  sing:`<button class="big b-red" id="rec" aria-pressed="false"><span class="dot"></span><span>Record me</span></button>`,
+  sing:`<button class="big b-red" id="rec" aria-pressed="false"><span class="dot"></span><span>Record me</span></button><button class="big b-white" id="shelfB">🎙️ My recordings</button>`,
   game:`<button class="big b-sun" id="hear">Hear it again</button>`,
   song:`<button class="round keyb" id="skeyDn" aria-label="Lower"><svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="big b-sun" id="shear">Hear it again</button><button class="big b-white" id="spick">Songs</button><button class="round keyb" id="skeyUp" aria-label="Higher"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`,
   kara:`<button class="big b-red" id="kstop" hidden><span class="dot" style="border-radius:4px"></span><span>Stop</span></button><button class="big b-white" id="kpick" hidden>Songs</button>`,
@@ -466,7 +477,7 @@ async function go(mode){
   hist.length=0;cur=ema=null;fx.length=0;lastY=null;
   say('Getting ready…');
   if(!await startMic())return;
-  if(mode==='sing'){S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');$('#rec').onclick=()=>take?stopTake():startTake()}
+  if(mode==='sing'){S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');$('#rec').onclick=()=>take?stopTake():startTake();$('#shelfB').onclick=()=>{if(!take)shelfOpen()}}
   if(mode==='game'){G.caught=0;G.lv=0;newRound(true);$('#hear').onclick=()=>{if(G.state==='sing'||G.state==='listen')listen()}}
   if(mode==='song'){songPick();$('#shear').onclick=()=>{if(SG.state==='sing'||SG.state==='listen')songListen()};$('#spick').onclick=songPick;$('#skeyDn').onclick=()=>songShift(-1);$('#skeyUp').onclick=()=>songShift(1)}
   if(mode==='warm'){$('#wnext').onclick=warmSkip;warmStart()}
@@ -491,22 +502,116 @@ function startTake(){take={t0:performance.now(),pts:[]};chunks=[];au.pause();au.
   (function rec(){if(!take)return;const p={t:(performance.now()-take.t0)/1000,m:cur};take.pts.push(p);if(p.t>180)return stopTake();setTimeout(rec,25)})()}
 function stopTake(silent){if(!take)return;const t=take;take=null;
   const b=$('#rec');if(b){b.setAttribute('aria-pressed','false');b.lastChild.textContent='Record me'}
-  if(mr){const r=mr;mr=null;r.onstop=()=>{try{if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(new Blob(chunks,{type:r.mimeType||'audio/mp4'}));$('#au').src=lastAudio}catch(e){}};try{r.stop()}catch(e){}}
+  const bp=mr?recDone(mr,chunks):Promise.resolve(null);mr=null;
   const dur=t.pts.length?t.pts[t.pts.length-1].t:0;if(silent)return;
   if(dur<2){say('Too short!','Record a little longer');return}
   const res={pts:t.pts,dur},st=stats(res);
   if(!st){say('I couldn’t hear you','Sing a bit louder or closer');return}
   const d=new Date();res.title=`Take at ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`;lastRes=res;
-  logHist({a:'Sing Along',r:`${Math.round(st.inTune*100)}% in tune`,lo:st.lo,hi:st.hi});
+  const pa=analyze(res);logHist({a:'Sing Along',r:`${Math.round(st.inTune*100)}% in tune${pa&&pa.pitch.lvl?', '+pa.pitch.lvl:''}`,lo:st.lo,hi:st.hi});
   const card=takeCard(res);res.card=card;
-  addStars(st.stars);chime();burst(40);
-  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky']]:[]),['again','Again!','b-red'],['home','Home','b-white']],cardHtml(card))}
+  addStars(st.stars);chime();burst(40);showTake(res,null,bp);keepTake('sing',res,bp);
+  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['again','Again!','b-red'],['home','Home','b-white']],cardHtml(card))}
+// stops a MediaRecorder and resolves with the take's audio as a Blob (null if there is none); it also becomes the grown-ups' "Last take" audio
+function recDone(r,ch){return new Promise(res=>{r.onstop=()=>{let b=null;try{if(ch.length){b=new Blob(ch,{type:r.mimeType||'audio/mp4'});if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(b);au.src=lastAudio}}catch(e){}res(b)};try{r.stop()}catch(e){res(null)}})}
 // tests: finish a Sing Along take from given pitch points, as if she had sung them
 function lastTake(){return lastRes}
 function simTake(pts,silent){take={t0:performance.now(),pts,rec:!silent};stopTake(silent);if(silent)lastRes={pts,dur:pts[pts.length-1].t,title:'Test take'};return lastRes}
 // plays her take back from the report card (tap again to stop)
-function hearMe(b){if(!au.paused){au.pause();return}if(!au.src){b.textContent='…';setTimeout(()=>{b.textContent='▶ Hear me!';if(au.src)hearMe(b)},400);return}
+function hearMe(b){stageStop();if(!au.paused){au.pause();return}if(!au.src){b.textContent='…';setTimeout(()=>{b.textContent='▶ Hear me!';if(au.src)hearMe(b)},400);return}
   au.currentTime=0;const p=au.play();if(p&&p.catch)p.catch(()=>{});b.textContent='⏸ Stop';au.onpause=au.onended=()=>{b.textContent='▶ Hear me!'}}
+
+// ---------- her recordings: saved takes, "On stage!" playback and the Watch me replay ----------
+// The last 10 Sing Along and Karaoke takes stay on this device (IndexedDB), with their pitch points, card and audio.
+// SHOW is the take on the card she's looking at (just sung, or picked from My recordings).
+const TK_MAX=10,tmem=[];let tdb=null,SHOW=null,SHELF=[],shelfUrl=null,TKC=[];
+function tkDB(){return tdb||(tdb=new Promise(res=>{try{const q=indexedDB.open('pitch-coach',1);q.onupgradeneeded=()=>q.result.createObjectStore('takes',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}}))}
+const tkReq=(q)=>new Promise(res=>{q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});
+async function tkAll(){const d=await tkDB();let L=tmem.slice();if(d){try{L=await tkReq(d.transaction('takes').objectStore('takes').getAll())||[]}catch(e){}}return L.sort((a,b)=>b.id-a.id)}
+async function tkDel(id){const i=tmem.findIndex(t=>t.id===id);if(i>=0)tmem.splice(i,1);const d=await tkDB();if(d)try{await tkReq(d.transaction('takes','readwrite').objectStore('takes').delete(id))}catch(e){}}
+async function tkPut(t){const d=await tkDB();let ok=false;if(d)try{ok=(await tkReq(d.transaction('takes','readwrite').objectStore('takes').put(t)))!=null}catch(e){}
+  if(!ok){tmem.unshift(t);tmem.length=Math.min(tmem.length,TK_MAX)}
+  const L=await tkAll();for(const x of L.slice(TK_MAX))await tkDel(x.id)}
+let tkLast=0;
+function keepTake(kind,r,bp){const id=tkLast=Math.max(Date.now(),tkLast+1);bp.then(async b=>{
+  const t={id,kind,name:r.kara||'My song',e:r.e||'🐦',title:r.title,stars:r.card.stars,card:r.card,dur:r.dur,kara:r.kara,mel:r.mel,ks:r.ks,
+    pts:r.pts.map(p=>({t:Math.round(p.t*1000)/1000,m:p.m==null?null:Math.round(p.m*1000)/1000}))};
+  if(b)try{t.audio=await b.arrayBuffer();t.mime=b.type}catch(e){}
+  await tkPut(t);if(SHOW&&SHOW.r===r)SHOW.id=id})}
+function tkTake(t){return{pts:t.pts,dur:t.dur,mel:t.mel,ks:t.ks,kara:t.kara,title:t.title,card:t.card,e:t.e}}
+function tkBlob(t){return t.audio?new Blob([t.audio],{type:t.mime||'audio/mp4'}):null}
+function showTake(r,blob,bp){SHOW={r,blob};if(bp)bp.then(b=>{if(SHOW&&SHOW.r===r&&!SHOW.blob)SHOW.blob=b})}
+// "Today", "Yesterday", a weekday, or "A while ago": no numbers on her screens
+function whenWord(id){const d=new Date(id),a=new Date();a.setHours(0,0,0,0);const days=Math.ceil((a-d)/864e5);
+  return Date.now()-id<6e5?'Just now':days<=0?'Today':days===1?'Yesterday':days<7?d.toLocaleDateString(undefined,{weekday:'long'}):'A while ago'}
+// her take as an AudioBuffer, plus a gain that brings a quiet recording up to a good level
+async function takeBuffer(S){if(S.buf!==undefined)return S.buf;S.buf=null;
+  try{if(!S.blob)return null;const ab=await S.blob.arrayBuffer(),c=ac();S.buf=await new Promise((res,rej)=>{const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+    let pk=0;for(let ch=0;ch<S.buf.numberOfChannels;ch++){const d=S.buf.getChannelData(ch);for(let i=0;i<d.length;i+=3){const v=Math.abs(d[i]);if(v>pk)pk=v}}S.gain=pk?Math.min(8,.8/pk):1}catch(e){S.buf=null}
+  return S.buf}
+// ✨ On stage!: her take with a concert-hall echo, then applause. The app doesn't listen while it plays.
+const ST={src:null,out:null,b:null,t:0,on:false};let hallB=null,clapB=null;
+function hallIR(c){if(hallB&&hallB.sampleRate===c.sampleRate)return hallB;const n=c.sampleRate*2.4|0;hallB=c.createBuffer(2,n,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=hallB.getChannelData(ch);for(let i=0;i<n;i++){const t=i/c.sampleRate;d[i]=(Math.random()*2-1)*Math.exp(-t*3)*(t<.015?t/.015:1)*.5}}return hallB}
+function applause(c,t0,dur,dest){if(!clapB||clapB.sampleRate!==c.sampleRate){const n=c.sampleRate*.04|0;clapB=c.createBuffer(1,n,c.sampleRate);const d=clapB.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*7)}
+  const N=Math.round(dur*60);for(let i=0;i<N;i++){const u=Math.random(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+    s.buffer=clapB;s.playbackRate.value=.8+Math.random()*.5;f.type='bandpass';f.frequency.value=700+Math.random()*1800;f.Q.value=1.2;
+    g.gain.value=Math.min(1,u*5)*(1-u)**.7*(.3+Math.random()*.4);s.connect(f);f.connect(g);g.connect(dest);s.start(t0+u*dur)}}
+function stageStop(){clearTimeout(ST.t);if(ST.src){ST.src.onended=null;try{ST.src.stop()}catch(e){}ST.src=null}
+  if(ST.out){try{ST.out.disconnect()}catch(e){}ST.out=null}if(ST.b){ST.b.textContent='✨ On stage!';ST.b=null}if(ST.on){ST.on=false;muteUntil=performance.now()}}
+async function stageMe(b){if(ST.b){stageStop();return}au.pause();const S=SHOW;if(!S)return;ST.b=b;ST.on=true;b.textContent='…';
+  const buf=await takeBuffer(S);if(ST.b!==b)return;if(!buf){stageStop();return}
+  try{const c=ac();c.resume();const t0=c.currentTime+.05,src=c.createBufferSource(),out=c.createGain(),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),pre=c.createDelay(.2);
+    src.buffer=buf;conv.buffer=hallIR(c);pre.delayTime.value=.04;dry.gain.value=.8;wet.gain.value=.55;out.gain.value=S.gain||1;
+    src.connect(dry);dry.connect(out);src.connect(pre);pre.connect(conv);conv.connect(wet);wet.connect(out);out.connect(c.destination);src.start(t0);
+    ST.src=src;ST.out=out;b.textContent='⏸ Stop';muteUntil=Math.max(muteUntil,performance.now()+(buf.duration+6)*1000);
+    src.onended=()=>{if(ST.src!==src)return;ST.src=null;const cl=c.createGain();cl.gain.value=.9;cl.connect(c.destination);applause(c,c.currentTime+.3,3.2,cl);burst(50,false,W/2,H*.3);
+      ST.t=setTimeout(()=>{try{cl.disconnect()}catch(e){}if(ST.out===out)stageStop()},4200)}}catch(e){stageStop()}}
+// 👀 Watch me!: the bird flies back through her take in time with her recording, and steady notes turn into gold stars
+const RP={on:false,r:null,clock:null,src:null,items:[],bot:60,span:12};window.__rp=RP;window.__stage=ST;window.__tkAll=tkAll;
+function watchItems(r){const an=analyze(r);return(an?an.notes:[]).filter(n=>n.t1-n.t0>=.4&&!n.out).map(n=>({t:n.t1,m:n.m,pop:false}))}
+async function watchMe(){const S=SHOW;if(!S||RP.on)return;stageStop();au.pause();$('#win').hidden=true;const r=S.r;
+  RP.r=r;RP.on=true;RP.clock=null;RP.items=watchItems(r);
+  const ms=r.pts.filter(p=>p.m!=null).map(p=>p.m).concat(r.mel?r.mel.map(n=>n.m):[]).sort((a,b)=>a-b),lo=ms.length?ms[Math.floor(ms.length*.02)]:60,hi=ms.length?ms[Math.max(0,Math.ceil(ms.length*.98)-1)]:67;
+  RP.span=Math.max(W<600?10:12,hi-lo+5);RP.bot=(lo+hi)/2-RP.span/2;lastY=null;fx.length=0;
+  const ctl=$('#ctl');ctl.classList.add('rp');if(!$('#rpStop')){ctl.insertAdjacentHTML('beforeend','<button class="big b-red" id="rpStop"><span class="dot" style="border-radius:4px"></span><span>Stop</span></button>');$('#rpStop').onclick=watchEnd}
+  say('👀 Watch me sing!','');muteUntil=Math.max(muteUntil,performance.now()+(r.dur+3)*1000);
+  const buf=await takeBuffer(S);if(!RP.on||RP.r!==r)return;
+  if(buf)try{const c=ac();await c.resume();const t0=c.currentTime+.1,src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(t0);RP.src=src;
+    if(c.state==='running'){RP.clock=()=>c.currentTime-t0;return}}catch(e){}
+  const p0=performance.now();RP.clock=()=>(performance.now()-p0)/1000}
+function watchTick(){if(RP.clock&&RP.clock()>RP.r.dur+.8)watchEnd()}
+function watchStop(){if(!RP.on)return;RP.on=false;RP.clock=null;if(RP.src){try{RP.src.stop()}catch(e){}RP.src=null}$('#ctl').classList.remove('rp');muteUntil=performance.now()}
+function watchEnd(){if(!RP.on)return;const lit=RP.items.length;watchStop();say(lit?'Ta-da!':'Lovely!','');if(lit){chime();burst(40)}if(WC)winCard(...WC)}
+function pitchAt(P,t){let a=0,b=P.length-1;if(b<0||t<P[0].t||t>P[b].t+.05)return null;while(a<b){const m=(a+b+1)>>1;if(P[m].t<=t)a=m;else b=m-1}return P[a].m}
+function drawReplay(g,now,light){const r=RP.r,t=RP.clock?Math.max(0,RP.clock()):0,top=H*.2,usable=H*.68,y=m=>top+usable*(1-(m-RP.bot)/RP.span);
+  const br=Math.max(20,Math.min(34,W*.035)),bx=r.mel?W*.35:W*.62,pps=Math.max(100,W/8),x=tt=>bx+(tt-t)*pps;
+  for(let m=Math.ceil(RP.bot);m<=RP.bot+RP.span;m++){const yy=y(m);g.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.1)';g.lineWidth=isBlack(m)?1:2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke()}
+  g.fillStyle=light?'rgba(29,26,47,.12)':'rgba(255,255,255,.15)';g.fillRect(W*.1,10,W*.8,8);g.fillStyle='#ffc93c';g.fillRect(W*.1,10,W*.8*Math.max(0,Math.min(1,t/r.dur)),8);
+  // Karaoke: the song's notes go by as bars, gold where she hit them
+  if(r.mel){const bh=Math.max(14,Math.min(28,usable/RP.span*.8));r.mel.forEach((n,i)=>{const xa=x(n.t0),xb=x(n.t1)-3;if(xb<-20||xa>W+20)return;const hit=t>=n.t1&&r.ks&&r.ks.notes[i]&&r.ks.notes[i].hit,yy=y(n.m);
+    g.beginPath();g.roundRect?g.roundRect(xa,yy-bh/2,Math.max(6,xb-xa),bh,bh/2):g.rect(xa,yy-bh/2,Math.max(6,xb-xa),bh);g.fillStyle=hit?'#ffc93c':light?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)';g.fill();
+    g.lineWidth=2;g.strokeStyle=hit?'#e0a100':light?'rgba(29,26,47,.2)':'rgba(255,255,255,.3)';g.stroke()})}
+  // her voice so far
+  g.lineWidth=Math.max(6,br*.35);g.lineCap='round';const P=r.pts,tMin=t-bx/pps;
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(b.t<tMin)continue;if(b.t>t)break;if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
+    const e=Math.abs((b.m-Math.round(b.m))*100);g.strokeStyle=e<=25?C.ok:e<=50?C.near:C.off;g.globalAlpha=Math.max(.2,1-(t-b.t)/(bx/pps));g.beginPath();g.moveTo(x(a.t),y(a.m));g.lineTo(x(b.t),y(b.m));g.stroke()}
+  g.globalAlpha=1;
+  // each steady note turns into a gold star as the bird finishes it
+  for(const s of RP.items){if(s.t>t)continue;const sx=x(s.t),sy=y(s.m);if(sx<-40)continue;if(!s.pop){s.pop=true;burst(12,false,sx,sy)}
+    const k=Math.min(1,(t-s.t)/.3);starPath(g,sx,sy,br*.6*(.4+.6*k));g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke()}
+  const m=pitchAt(P,t);if(m!=null)lastY=Math.max(br,Math.min(H-br,y(m)));else if(lastY==null)lastY=H*.55;
+  bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
+// 🎙️ My recordings: her saved takes as picture tiles, newest first
+async function shelfOpen(){if(take||RP.on)return;stageStop();au.pause();SHELF=await tkAll();if(take||RP.on)return;
+  $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='My recordings';$('.winbox').classList.remove('card');$('.winbox').classList.add('wide');
+  $('#winP').textContent=SHELF.length?'Tap one to watch it again!':'Nothing here yet. Sing a song and it shows up here!';
+  const back=M.mode==='kara'?['ksongs','Songs']:['close','Back'];
+  $('#winRow').innerHTML=(SHELF.length?`<div class="songs">${SHELF.map(t=>`<button class="big b-white songb" data-w="tk${t.id}"><span class="e">${esc(t.e)}</span><span>${esc(t.name)}</span><small>${stars3(t.stars)}</small><span class="when">${esc(whenWord(t.id))}</span></button>`).join('')}</div>`:'')+
+    `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Home</button>`;$('#win').hidden=false}
+function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
+  au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
+  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['shelf','🎙️ More','b-white'],['home','Home','b-white']],cardHtml(t.card))}
 
 // ---------- Catch the Star ----------
 const G={state:'idle',target:64,hold:0,caught:0,lv:0,t0:0,timer:0};
@@ -651,7 +756,7 @@ function karaLine(g,key){const N=[];let t=0;g.p.forEach((ph,pi)=>{ph.forEach(([o
 function karaPick(){karaClear();karaStopRec(true);KB.state='pick';KB.notes=[];karaBtns(false);say('Karaoke','');const best=store.get('kara',{});
   if(store.get('mysongs',[]).length)pianoLoad();
   $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Pick a song!';$('#winP').textContent='Sing it all the way through';$('.winbox').classList.add('wide');
-  $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="kara${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div>`;$('#win').hidden=false}
+  $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="kara${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div><button class="big b-sky" data-w="shelf">🎙️ My recordings</button>`;$('#win').hidden=false}
 function karaStart(i){karaClear();$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return karaPick();
   const g=L[i];KB.song=i;KB.g=g;KB.key=songKey(g,i);KB.notes=karaLine(g,KB.key);KB.lyr=g.p.map((ph,pi)=>lyrLayout(g.w&&g.w[pi],ph.length));
   KB.end=KB.notes[KB.notes.length-1].t1;KB.state='count';karaBtns(true);fx.length=0;
@@ -667,7 +772,7 @@ function karaRec(){KB.take={pts:[]};KB.chunks=[];
   try{KB.mr=new MediaRecorder(stream);KB.mr.ondataavailable=e=>{if(e.data.size)KB.chunks.push(e.data)};KB.mr.start()}catch(e){KB.mr=null}
   (function rec(){const tk=KB.take;if(!tk)return;tk.pts.push({t:(performance.now()-KB.t0)/1000,m:cur});setTimeout(rec,25)})()}
 function karaStopRec(silent){const tk=KB.take;KB.take=null;
-  if(KB.mr){const r=KB.mr;KB.mr=null;r.onstop=silent?null:()=>{try{if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(new Blob(KB.chunks,{type:r.mimeType||'audio/mp4'}));au.src=lastAudio}catch(e){}};try{r.stop()}catch(e){}}
+  if(KB.mr){const r=KB.mr;KB.mr=null;if(silent){r.onstop=null;try{r.stop()}catch(e){}}else if(tk)tk.bp=recDone(r,KB.chunks)}
   return tk}
 function karaTick(now,dt){
   if(KB.state!=='play')return;const st=(now-KB.t0)/1000,tol=SONG_TOL[store.get('diff','easy')];
@@ -677,35 +782,42 @@ function karaTick(now,dt){
 function karaErr(m,target){let d=(m-target)%12;if(d>6)d-=12;if(d<-6)d+=12;return d*100}
 // Score a take against the melody. Each note's window starts a little late (she reacts to the music) and runs past its end.
 function karaScore(r,notes){const tol=SONG_TOL[store.get('diff','easy')],P=r.pts,out=[],all=[];let i=0,lsum=0,ln=0;
-  for(const n of notes){const a=n.t0+KLAT0,b=n.t1+KLAT1;while(i<P.length&&P[i].t<a)i++;let k=i,tot=0,voiced=0,good=0,run=0,best=0,es=0,en=0;
-    for(;k<P.length&&P[k].t<b;k++){tot++;const m=P[k].m;if(m==null){run=0;continue}voiced++;const e=karaErr(m,n.m);all.push(e);
+  for(const n of notes){const a=n.t0+KLAT0,b=n.t1+KLAT1;while(i<P.length&&P[i].t<a)i++;let k=i,tot=0,voiced=0,good=0,run=0,best=0,es=0,en=0;const bo=[];
+    for(;k<P.length&&P[k].t<b;k++){tot++;const m=P[k].m;if(m==null){run=0;continue}voiced++;const e=karaErr(m,n.m);all.push(e);if(P[k].t>=a+.1&&P[k].t<=n.t1+.15)bo.push(e);
       if(Math.abs(e)<=tol){good++;run+=25;best=Math.max(best,run)}else run=0;if(Math.abs(e)<=100){es+=e;en++}}
     const need=Math.min(SHOLD,(n.t1-n.t0)*400),hit=best>=need||good*25>=need*1.3;if(en){lsum+=es;ln+=en}
-    out.push({m:n.m,t0:n.t0,t1:n.t1,ph:n.ph,hit,sang:tot?voiced/tot>.3:false,err:en?es/en:null})}
+    out.push({m:n.m,t0:n.t0,t1:n.t1,ph:n.ph,hit,sang:tot?voiced/tot>.3:false,err:en?es/en:null,bo})}
   const N=out.length,hits=out.filter(n=>n.hit).length,sang=out.filter(n=>n.sang).length,ms=out.map(n=>n.m).sort((a,b)=>a-b);
   const hiCut=ms[Math.floor(N*.75)],loCut=ms[Math.floor(N*.25)],rate=f=>{const s=out.filter(f);return s.length?s.filter(n=>n.hit).length/s.length:null};
   const phs=[];out.forEach(n=>{(phs[n.ph]||(phs[n.ph]={n:0,h:0})).n++;if(n.hit)phs[n.ph].h++});
-  all.sort((a,b)=>a-b);const lastSang=out.reduce((a,n,j)=>n.sang?j:a,-1);
-  return{notes:out,N,hits,acc:N?hits/N:0,sang:N?sang/N:0,lean:ln?lsum/ln:0,hiRate:hiCut>loCut?rate(n=>n.m>=hiCut):rate(()=>true),loRate:hiCut>loCut?rate(n=>n.m<=loCut):rate(()=>true),
-    midRate:rate(n=>n.m>loCut&&n.m<hiCut),shift:all.length?all[all.length>>1]:0,phs:phs.map(p=>p.n?p.h/p.n:0),stoppedEarly:lastSang>=0&&lastSang<N*.7}}
+  all.sort((a,b)=>a-b);const lastSang=out.reduce((a,n,j)=>n.sang?j:a,-1),shift=all.length?all[all.length>>1]:0;
+  // pitchiness against the tune: where each sung note settles once her usual offset is taken out (more than 25 cents off centre counts)
+  for(const n of out){const d=n.bo.map(e=>{let x=(e-shift)%1200;if(x>600)x-=1200;if(x<-600)x+=1200;return x}).filter(x=>Math.abs(x)<=150).sort((x,y)=>x-y);delete n.bo;
+    if(n.sang&&d.length>=3){n.c=d[d.length>>1];n.offc=Math.abs(n.c)>25}}
+  const pn=out.filter(n=>n.c!=null),offC=pn.filter(n=>n.offc).length,pitch={n:pn.length,offC,hunts:0,shaky:offC,share:pn.length?offC/pn.length:0,spread:pn.length?Math.sqrt(pn.reduce((a,n)=>a+n.c*n.c,0)/pn.length):0};pitch.lvl=pitchLvl(pitch);
+  return{pitch,notes:out,N,hits,acc:N?hits/N:0,sang:N?sang/N:0,lean:ln?lsum/ln:0,hiRate:hiCut>loCut?rate(n=>n.m>=hiCut):rate(()=>true),loRate:hiCut>loCut?rate(n=>n.m<=loCut):rate(()=>true),
+    midRate:rate(n=>n.m>loCut&&n.m<hiCut),shift,phs:phs.map(p=>p.n?p.h/p.n:0),stoppedEarly:lastSang>=0&&lastSang<N*.7}}
 // The kid card: up to two things that went well and one thing to try, as pictures and words (no numbers).
 // Builds on the take analysis card (takeCard) when it is there, and replaces its parts with what the melody shows.
 function karaCard(r,ks,g){const card=takeCard(r),good=[],add=x=>{if(good.length<2&&!good.some(y=>y[0]===x[0]))good.push(x)};
   const n=ks.acc>=.7?3:ks.acc>=.4?2:1,best=ks.phs.reduce((a,v,i)=>v>ks.phs[a]?i:a,0),wd=i=>(g.w&&g.w[i]||'').replace(/(\S)-(?=\S)/g,'$1').replace(/[_~]/g,m=>m==='~'?' ':'').trim().replace(/[,;:.]+$/,'');
   if(ks.acc>=.7)add(['🎯','You hit so many notes!']);
+  if(ks.pitch.lvl==='steady'&&ks.acc>=.5)add(['🏹','You landed right in the middle of your notes!']);
   if(ks.phs[best]>=.99&&wd(best))add(['⭐',`You nailed “${wd(best)}”`]);
   if(ks.sang>=.85)add(['💪','You sang the whole song!']);
   // then what the take analysis noticed (steady notes, staying in key, hopping onto notes); accuracy is judged by the melody instead
-  for(const x of card.good)if(!/^🎤|^🎯/.test(x[0])&&!(x[0]==='🏠'&&Math.abs(ks.shift)>=80))add(x);
+  for(const x of card.good)if(!/^🎤|^🎯|^🏹/.test(x[0])&&!(x[0]==='🏠'&&Math.abs(ks.shift)>=80))add(x);
   if(!good.length)add(['🎤','You sang along with the music!']);
   let tip;
   if(ks.stoppedEarly||ks.sang<.6)tip=['🏁','Keep singing all the way to the end!'];
   else if(Math.abs(ks.shift)>=80&&ks.acc<.5)tip=['👂','Listen to the first note, then start right on it.'];
   else if(ks.hiRate!=null&&ks.hiRate<.5&&ks.hiRate+.2<Math.max(ks.loRate??0,ks.midRate??0))tip=['🎈','Float up to the high notes, light like a balloon.'];
   else if(ks.loRate!=null&&ks.loRate<.5&&ks.loRate+.2<Math.max(ks.hiRate??0,ks.midRate??0))tip=['🐻','Sing the low notes soft and easy, like a sleepy bear.'];
-  else if(card.tip[0]!=='🚀')tip=card.tip;// the take analysis: wandering notes, drifting flat or sharp, scooping, wobbly holds
+  else if(ks.pitch.lvl==='pitchy')tip=PITCHY[0];// notes settle off the tune's notes
+  else if(card.tip[0]!=='🚀'&&!(card.tip===PITCHY[0]&&ks.pitch.lvl==='steady'))tip=card.tip;// the take analysis: wandering notes, drifting flat or sharp, scooping, wobbly holds
   else if(ks.lean<-18)tip=['🎈','Aim each note a tiny bit higher, like a floating balloon.'];
   else if(ks.lean>18)tip=['🤫','Sing a little softer. Pushing makes notes go too high.'];
+  else if(ks.pitch.lvl==='a little pitchy')tip=PITCHY[0];
   else tip=ks.acc>=.85?['🚀','Try a new song next!']:['👂','Listen to the tune once more, then sing it again!'];
   return{good,tip,stars:n}}
 function karaFinish(early){if(KB.state!=='play'&&KB.state!=='count')return;karaClear();au.pause();au.removeAttribute('src');const tk=karaStopRec(false),g=KB.g,id=songId(g,KB.song);KB.state='done';karaBtns(false);window.__kara=null;
@@ -716,9 +828,9 @@ function karaFinish(early){if(KB.state!=='play'&&KB.state!=='count')return;karaC
   r.title=`Karaoke: ${g.n}, ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`;lastRes=r;
   const best=store.get('kara',{});if(c.stars>(best[id]||0)){best[id]=c.stars;store.set('kara',best)}
   const mm=r.pts.filter(p=>p.m!=null).map(p=>Math.round(p.m)).sort((a,b)=>a-b);
-  logHist({a:'Karaoke',r:`${g.n}: ${ks.hits}/${ks.N} notes${early?' (stopped early)':''}`,lo:mm[Math.floor(mm.length*.03)],hi:mm[Math.floor(mm.length*.97)]});
-  say('Ta-da!','');addStars(c.stars);chime();burst(60);
-  winCard(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['again','Again!','b-red'],['ksongs','Songs','b-sun'],['home','Home','b-white']],cardHtml(c))}
+  logHist({a:'Karaoke',r:`${g.n}: ${ks.hits}/${ks.N} notes${ks.pitch.lvl?', '+ks.pitch.lvl:''}${early?' (stopped early)':''}`,lo:mm[Math.floor(mm.length*.03)],hi:mm[Math.floor(mm.length*.97)]});
+  say('Ta-da!','');addStars(c.stars);chime();burst(60);const bp=tk.bp||Promise.resolve(null);r.e=g.e;showTake(r,null,bp);keepTake('kara',r,bp);
+  winCard(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],['again','Again!','b-red'],['ksongs','Songs','b-white'],['home','Home','b-white']],cardHtml(c))}
 function drawKara(g,now,light){
   const st=KB.state==='play'?(now-KB.t0)/1000:KB.state==='count'?(now-KB.t0)/1000:KB.state==='done'?KB.end:0,N=KB.notes;if(!N.length)return false;
   const ms=N.map(n=>n.m),lo=Math.min(...ms),hi=Math.max(...ms),span=Math.max(W<600?10:12,hi-lo+5),bot=(lo+hi)/2-span/2,top=H*.2,usable=H*.56,y=m=>top+usable*(1-(m-bot)/span);
@@ -950,6 +1062,7 @@ function drawSky(now){
   if(M.mode==='rocket'){bgr.addColorStop(0,C.dark?'#0d0b24':'#5b4fc9');bgr.addColorStop(1,C.dark?'#241a3a':'#b9a8ff')}
   else if(C.dark){bgr.addColorStop(0,'#1a2b4a');bgr.addColorStop(1,'#241a3a')}else{bgr.addColorStop(0,'#9fd6fb');bgr.addColorStop(1,'#eaf6ff')}
   g.fillStyle=bgr;g.fillRect(0,0,W,H);
+  if(RP.on){drawReplay(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
     if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
@@ -1016,9 +1129,19 @@ const leanTxt=l=>Math.abs(l)<8?'Right on':Math.round(Math.abs(l))+'¢ '+(l<0?'fl
 // ---------- smarter take analysis ----------
 // Finds the key she sang in and where it sits against the piano, how far that tuning drifts (window by window),
 // how in tune she is with her own key, held notes outside the key, scoops (slow slides of over half a step into a note) and wobble.
+// Pitchiness: the share of held notes that settle more than 25 cents off centre, or land off and then slide to the note,
+// and how widely note centres spread (RMS cents). Either one can make it pitchy.
+const pitchLvl=p=>p.n<4?null:p.share>=.35||p.spread>=22?'pitchy':p.share>=.15||p.spread>=14?'a little pitchy':'steady';
+const PITCHY=[['🏹','Aim for the middle of each note, like an arrow hitting the bullseye!'],['🦉','Hear each note in your head first, then land right on it!']];
+const pitchyTip=p=>p.hunts>p.offC?PITCHY[1]:PITCHY[0];
+const pitchTxt=p=>p&&p.lvl?`${p.lvl[0].toUpperCase()+p.lvl.slice(1)}: ${p.shaky} of ${p.n} held notes were shaky (${p.offC} settled over 25¢ off centre, ${p.hunts} landed off and slid onto the note), note centres spread ±${Math.round(p.spread)}¢`:'not enough held notes to judge';
 const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17],MAJ=[0,2,4,5,7,9,11];
 const pcOf=m=>((Math.round(m)%12)+12)%12;
-function circOff(ms){let x=0,y=0;for(const m of ms){const a=2*Math.PI*m;x+=Math.cos(a);y+=Math.sin(a)}return Math.atan2(y,x)/(2*Math.PI)}
+// Where her note grid sits (as a fraction of a semitone): the busiest spot on the circle, then a circular mean of the pitches near it.
+// A plain circular mean falls apart for pitchy singing (notes scattered ±30 cents point every way), so this finds the peak first.
+function circOff(ms){const f=ms.map(m=>m-Math.round(m)),wr=d=>d-Math.round(d);let bc=0,bs=-1;
+  for(let c=-.5;c<.5;c+=.01){let sc=0;for(const v of f){const d=wr(v-c);sc+=Math.exp(-d*d/.045)}if(sc>bs){bs=sc;bc=c}}
+  let x=0,y=0;for(const v of f){const d=wr(v-bc),w=Math.exp(-d*d/.045),a=2*Math.PI*d;x+=w*Math.cos(a);y+=w*Math.sin(a)}return wr(bc+Math.atan2(y,x)/(2*Math.PI))}
 function corr(a,b){const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let num=0,da=0,db=0;for(let i=0;i<n;i++){num+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return da&&db?num/Math.sqrt(da*db):0}
 function analyze(r){if(r.an!==undefined)return r.an;
   const P=r.pts,n=P.length,dt=n>1?r.dur/(n-1):.025;
@@ -1027,12 +1150,16 @@ function analyze(r){if(r.an!==undefined)return r.an;
   if(stable.length*dt<1)return r.an=null;
   // tuning of her note grid against the piano, about every 6 s
   const WIN=6;let ws=[];
-  for(let t=0;t<r.dur+1e-6;t+=WIN){const ms=stable.filter(p=>p.t>=t&&p.t<t+WIN);if(ms.length*dt>=1.5)ws.push({t:ms.reduce((a,p)=>a+p.t,0)/ms.length,o:circOff(ms.map(p=>p.m)),w:ms.length})}
+  // each window's grid: the trimmed mean of her pitches,
+  // measured around the whole take's grid (g0), so a few off-centre notes can't flip a window to the next semitone
+  const wr=d=>d-Math.round(d),g0=circOff(stable.map(p=>p.m)),winOff=ms=>{const d=ms.map(m=>wr(m-g0)).sort((a,b)=>a-b),k=Math.floor(d.length*.15),c=d.slice(k,d.length-k);return g0+c.reduce((a,v)=>a+v,0)/c.length};
+  for(let t=0;t<r.dur+1e-6;t+=WIN){const ms=stable.filter(p=>p.t>=t&&p.t<t+WIN);if(ms.length*dt>=1.5)ws.push({t:ms.reduce((a,p)=>a+p.t,0)/ms.length,o:winOff(ms.map(p=>p.m)),w:ms.length})}
   if(!ws.length)ws=[{t:r.dur/2,o:circOff(stable.map(p=>p.m)),w:stable.length}];
   for(let i=1;i<ws.length;i++){while(ws[i].o-ws[i-1].o>.5)ws[i].o--;while(ws[i].o-ws[i-1].o<-.5)ws[i].o++}
   const W=ws.reduce((a,w)=>a+w.w,0),mo=ws.reduce((a,w)=>a+w.o*w.w,0)/W,sh=Math.round(mo);for(const w of ws)w.o-=sh;
-  const offAt=t=>{if(t<=ws[0].t)return ws[0].o;for(let i=1;i<ws.length;i++)if(t<=ws[i].t){const a=ws[i-1],b=ws[i];return a.o+(b.o-a.o)*(t-a.t)/(b.t-a.t)}return ws[ws.length-1].o};
-  let drift=0;if(ws.length>1){const mt=ws.reduce((a,w)=>a+w.t,0)/ws.length,mv=ws.reduce((a,w)=>a+w.o,0)/ws.length;let nu=0,de=0;for(const w of ws){nu+=(w.t-mt)*(w.o-mv);de+=(w.t-mt)**2}const vt=P.filter(p=>p.m!=null);drift=de?nu/de*(vt[vt.length-1].t-vt[0].t)*100:0}
+  let drift=0,line=null;if(ws.length>1){const mt=ws.reduce((a,w)=>a+w.t,0)/ws.length,mv=ws.reduce((a,w)=>a+w.o,0)/ws.length;let nu=0,de=0;for(const w of ws){nu+=(w.t-mt)*(w.o-mv);de+=(w.t-mt)**2}const vt=P.filter(p=>p.m!=null);drift=de?nu/de*(vt[vt.length-1].t-vt[0].t)*100:0;if(de)line=t=>mv+nu/de*(t-mt)}
+  // her grid follows the drift as a straight line, so note-to-note pitchiness isn't soaked up by the windows (a window only holds a few notes)
+  const offAt=line||(()=>ws[0].o);
   // her pitch measured against her own (drifting) note grid
   const q=P.map(p=>p.m==null?null:p.m-offAt(p.t));
   const segs=[];let c=null;const close=()=>{if(c&&c.t1-c.t0>=.15)segs.push(c)};
@@ -1051,22 +1178,31 @@ function analyze(r){if(r.an!==undefined)return r.an;
     if(a<=s.i1&&a>0&&q[a-1]!=null){const dir=Math.sign(s.k-q[a-1]);let j=a-1,stall=0;
       while(j>0&&q[j-1]!=null&&a-j<24&&Math.abs(s.k-q[j-1])<4){const d=(q[j]-q[j-1])*dir;if(d<.01){if(++stall>1)break}else stall=0;j--}
       j+=stall;const ext=Math.abs(s.k-q[j]),tm=P[a].t-P[j].t;s.scoop=ext>=.5&&tm>=.12&&ext/tm<=12;if(s.scoop)scoops++}
+    // pitchiness: where the note settles against her own grid (its centre), and whether she landed off and then moved
+    let p0=-1;for(let i=Math.max(s.i0,2);i<=s.i1;i++)if(q[i]!=null&&q[i-2]!=null&&Math.abs(q[i]-q[i-2])<.12){p0=i;break}
+    if(p0>=0){const tl=P[p0].t,ld=[],rs=[];for(let i=p0;i<=s.i1;i++){const e=(q[i]-s.k)*100;if(P[i].t<tl+.1)ld.push(e);else if(P[i].t>=tl+.15&&P[i].t<=s.t1-.03)rs.push(e)}
+      const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},body=rs.length>=3?rs:[...ld,...rs];
+      if(body.length>=3){s.c=med(body);s.offc=Math.abs(s.c)>25;if(rs.length>=3&&ld.length>=2&&!s.scoop)s.hunt=Math.abs(ld.reduce((x,y)=>x+y,0)/ld.length-s.c)>=30}}
     if(s.t1-s.t0>=.4){const e=[];for(let i=s.i0;i<=s.i1;i++)if(P[i].t>=s.t0+.1)e.push((q[i]-s.k)*100);if(e.length>3){const mu=e.reduce((x,y)=>x+y,0)/e.length;wsum+=Math.sqrt(e.reduce((x,y)=>x+(y-mu)**2,0)/e.length);wn++}}}
-  const outs=notes.filter(s=>s.out);
-  return r.an={key:T,minor,name:`${NN[T]} ${minor?'minor':'major'}`,scale,off:ws.reduce((a,w)=>a+w.o*w.w,0)/W*100,drift,ws,inTuneSelf,notes,outs,scoops,wob:wn?wsum/wn:null,steadyN:wn,long:ws.length>1}}
+  const outs=notes.filter(s=>s.out),pn=notes.filter(s=>s.c!=null),offC=pn.filter(s=>s.offc).length,hunts=pn.filter(s=>s.hunt).length,shaky=pn.filter(s=>s.offc||s.hunt).length;
+  const pitch={n:pn.length,offC,hunts,shaky,share:pn.length?shaky/pn.length:0,spread:pn.length?Math.sqrt(pn.reduce((a,s)=>a+s.c*s.c,0)/pn.length):0};pitch.lvl=pitchLvl(pitch);
+  return r.an={pitch,key:T,minor,name:`${NN[T]} ${minor?'minor':'major'}`,scale,off:ws.reduce((a,w)=>a+w.o*w.w,0)/W*100,drift,ws,inTuneSelf,notes,outs,scoops,wob:wn?wsum/wn:null,steadyN:wn,long:ws.length>1}}
 // Piper's report card: up to two things that went well, and one thing to try next. Pictures and words only.
 function takeCard(r){const st=stats(r),an=analyze(r),good=[];let tip=['🚀','Try a new song next!'];if(!st)return{good:[['🎤','Brave singing! Every song makes your voice stronger.']],tip,stars:1};
-  const nN=an?an.notes.length:0,sr=nN?an.scoops/nN:0,wob=an?an.wob:st.wob,few=an&&an.outs.length>=2;
-  if(st.best>=.75&&!few)good.push(['🎯','Your notes were right on!']);
+  const nN=an?an.notes.length:0,sr=nN?an.scoops/nN:0,wob=an?an.wob:st.wob,few=an&&an.outs.length>=2,pl=an&&an.pitch.lvl;
+  if(st.best>=.75&&!few&&(!pl||pl==='steady'))good.push(['🎯','Your notes were right on!']);
   if(an&&an.long&&Math.abs(an.drift)<25&&!an.outs.length)good.push(['🏠','Your song stayed in its home key!']);
-  if(wob!=null&&wob<=12&&(!an||an.steadyN>=3))good.push(['🕯️','You held your notes nice and steady!']);
+  if(pl==='steady'&&an.pitch.n>=6)good.push(['🏹','You landed right in the middle of your notes!']);
+  if(wob!=null&&wob<=12&&(!an||an.steadyN>=3)&&pl!=='pitchy')good.push(['🕯️','You held your notes nice and steady!']);
   if(nN>=4&&sr<=.1)good.push(['🐸','You hopped right onto your notes!']);
   if(!good.length)good.push(['🎤','Brave singing! Every song makes your voice stronger.']);
   if(few)tip=['👂','Some notes wandered off. Listen to that part, then sing it slowly.'];
+  else if(pl==='pitchy')tip=pitchyTip(an.pitch);
   else if(an&&an.drift<=-35)tip=['🎈','Take a big balloon breath and think up high!'];
   else if(an&&an.drift>=35)tip=['🤫','Sing softer, like telling a secret.'];
   else if(an&&an.scoops>=2&&sr>=.25)tip=['🐸','Hop right onto each note, like a frog onto a lily pad!'];
   else if(wob!=null&&wob>18)tip=['🕯️','Hold each note still, like a candle flame.'];
+  else if(pl==='a little pitchy')tip=pitchyTip(an.pitch);
   return{good:good.slice(0,2),tip,stars:st.stars}}
 function cardHtml(c){return`<div class="rc">${c.good.map(([e,t])=>`<div class="rc-good"><span class="e">${e}</span><span>${esc(t)}</span></div>`).join('')}<div class="rc-try"><span class="e">${c.tip[0]}</span><span><small>Try this next</small>${esc(c.tip[1])}</span></div></div>`}
 function stats(r){
@@ -1080,8 +1216,8 @@ function stats(r){
   const inTune=errs.filter(e=>Math.abs(e)<=20).length/errs.length,lean=errs.reduce((a,b)=>a+b,0)/errs.length,wob=segs.length?segs.reduce((a,s)=>a+s.sd,0)/segs.length:0;
   const an=analyze(r),best=Math.max(inTune,an?an.inTuneSelf:0);
   return{segs,lo,hi,inTune,lean,wob,best,stars:1+(best>=.55)+(best>=.75)}}
-function drawRes(){
-  const s=$('#roll'),w=s.clientWidth;let h0=s.clientHeight;if(!w||!h0)return;const r=RES;if(!r){s.innerHTML='';return}const st=stats(r);
+function drawRes(){drawRoll($('#roll'),RES,true)}
+function drawRoll(s,r,withPh){const w=s.clientWidth;let h0=s.clientHeight;if(!w||!h0)return;if(!r){s.innerHTML='';return}const st=stats(r);
   let lo=(st?st.lo:60)-2,hi=(st?st.hi:67)+2;if(r.mel){lo=Math.min(lo,...r.mel.map(n=>n.m-1));hi=Math.max(hi,...r.mel.map(n=>n.m+1))}while(hi-lo<9){lo--;hi++}
   // a take that spans many notes gets a taller roll, so each row stays at least 15 px
   const nL=hi-lo+1,mh=`max(clamp(240px,36vh,380px),${Math.min(nL*15,1100)}px)`;if(s.parentNode.style.minHeight!==mh){s.parentNode.style.minHeight=mh;h0=s.clientHeight}
@@ -1096,21 +1232,27 @@ function drawRes(){
   for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
     P[cls((b.m-Math.round(b.m))*100)]+=`M${x(a.t).toFixed(1)} ${y(a.m).toFixed(1)}L${x(b.t).toFixed(1)} ${y(b.m).toFixed(1)}`}
   for(const k of ['ok','near','off'])g+=`<path d="${P[k]}" stroke="var(--${k})" stroke-width="${w<520?3:4}" stroke-linecap="round" fill="none"/>`;
+  // shaky notes (pitchy): an orange line under the note
+  const shk=r.ks?r.ks.notes.filter(n=>n.offc).map(n=>({t0:n.t0+KLAT0,t1:Math.min(n.t1+.15,r.dur),m:n.m+n.c/100,c:n.c})):an?an.notes.filter(n=>n.offc||n.hunt):[];
+  for(const n of shk)g+=`<line x1="${x(n.t0).toFixed(1)}" x2="${Math.max(x(n.t0)+4,x(n.t1)).toFixed(1)}" y1="${(y(n.m)+h*.55).toFixed(1)}" y2="${(y(n.m)+h*.55).toFixed(1)}" stroke="var(--near)" stroke-width="3" stroke-dasharray="4 3" class="shaky"><title>${n.offc?`off centre ${n.c>0?'+':''}${Math.round(n.c)}¢`:'landed off, then slid'}</title></line>`;
   let lastSc=-99;
   if(an)for(const n of an.notes){if(!n.out&&!n.scoop)continue;if(!n.out){if(x(n.t0)-lastSc<14)continue;lastSc=x(n.t0)}const cx=(x(n.t0)+x(n.t1))/2,cy=y(n.m);
     g+=n.out?`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${Math.max(10,(x(n.t1)-x(n.t0))/2+6).toFixed(1)}" ry="${Math.max(10,h*.7).toFixed(1)}" fill="none" stroke="var(--red)" stroke-width="2.5"><title>${nm(Math.round(n.m))}: not in her key</title></ellipse>`:`<text x="${x(n.t0).toFixed(1)}" y="${(cy+h*.9+10).toFixed(1)}" text-anchor="middle" font-size="13" fill="var(--soft)">↗<title>scooped up</title></text>`}
-  g+=`<line id="ph" x1="${K}" x2="${K}" y1="0" y2="${h0}" stroke="var(--red)" stroke-width="2" opacity="0"/>`;s.innerHTML=g}
+  if(withPh)g+=`<line id="ph" x1="${K}" x2="${K}" y1="0" y2="${h0}" stroke="var(--red)" stroke-width="2" opacity="0"/>`;s.innerHTML=g}
 new ResizeObserver(drawRes).observe($('#roll'));
-function noteFlags(an,s){if(!an)return'';const mid=(s.t0+s.t1)/2,n=an.notes.find(n=>n.t0<=mid&&n.t1>=mid);if(!n)return'';return(n.out?', <b style="color:var(--off)">not in her key</b>':'')+(n.scoop?', scooped up':'')}
+function noteFlags(an,s){if(!an)return'';const mid=(s.t0+s.t1)/2,n=an.notes.find(n=>n.t0<=mid&&n.t1>=mid);if(!n)return'';return(n.out?', <b style="color:var(--off)">not in her key</b>':'')+(n.scoop?', scooped up':'')+(n.offc?`, <b style="color:var(--near)">off centre ${n.c>0?'+':''}${Math.round(n.c)}¢</b>`:'')+(n.hunt?', <b style="color:var(--near)">landed off, then slid</b>':'')}
 function renderGrown(){
-  RES=lastRes;$('#noTake').hidden=!!RES;$('#resTitle').textContent=RES?.title||'Last take';
+  RES=lastRes;if((lastAudio||'')!==(au.getAttribute('src')||'')){au.pause();if(lastAudio)au.src=lastAudio;else au.removeAttribute('src')}$('#noTake').hidden=!!RES;$('#resTitle').textContent=RES?.title||'Last take';
   const st=RES?stats(RES):null,an=RES?analyze(RES):null,T=$('#tiles'),rg=store.get('range',null);
   if(!st){T.innerHTML=`<div><b>${stars}</b><span>stars collected</span></div><div><b>${rg?nm(rg.lo)+'–'+nm(rg.hi):'–'}</b><span>her range</span></div><div><b>–</b><span>no take yet</span></div><div><b>–</b><span>usual lean</span></div>`;
     $('#tips').innerHTML=rg?'<li><b>Record a take</b>In Sing Along, have her tap Record and sing one verse of a favorite song.</li>':'<li><b>Start with Voice Rocket</b>She sings a song she knows, which finds her song key, then copies notes the rocket plays, climbing until she can’t reach, then going down. That finds her range. Echo Songs then plays every song in her key, and Catch the Star picks notes inside her range.</li>';$('#notes').innerHTML=''}
-  else{T.innerHTML=`<div><b class="stars">${[1,2,3].map(i=>i<=st.stars?'★':'<em>★</em>').join('')}</b><span>stars for this take</span></div><div><b>${Math.round(st.inTune*100)}%</b><span>of held notes in tune</span></div><div><b>${nm(st.lo)}–${nm(st.hi)}</b><span>notes she sang</span></div><div><b>${leanTxt(st.lean)}</b><span>usual lean</span></div>`+(an?`<div><b>${NN[an.key]}</b><span>her key${an.minor?' (minor)':''}, ${esc(centsTxt(an.off))}</span></div><div><b>${Math.round(an.inTuneSelf*100)}%</b><span>in tune with herself</span></div><div><b>${an.long?driftTxt(an.drift):'–'}</b><span>drift across the take</span></div><div><b>${an.scoops} of ${an.notes.length}</b><span>notes scooped into</span></div>`:'');
+  else{T.innerHTML=`<div><b class="stars">${[1,2,3].map(i=>i<=st.stars?'★':'<em>★</em>').join('')}</b><span>stars for this take</span></div><div><b>${Math.round(st.inTune*100)}%</b><span>of held notes in tune</span></div><div><b>${nm(st.lo)}–${nm(st.hi)}</b><span>notes she sang</span></div><div><b>${leanTxt(st.lean)}</b><span>usual lean</span></div>`+(an?`<div><b>${NN[an.key]}</b><span>her key${an.minor?' (minor)':''}, ${esc(centsTxt(an.off))}</span></div><div><b>${Math.round(an.inTuneSelf*100)}%</b><span>in tune with herself</span></div><div><b>${an.long?driftTxt(an.drift):'–'}</b><span>drift across the take</span></div><div><b>${an.scoops} of ${an.notes.length}</b><span>notes scooped into</span></div>`+(lp=>lp.lvl?`<div><b style="color:var(--${lp.lvl==='steady'?'ok':lp.lvl==='pitchy'?'off':'near'})">${lp.lvl[0].toUpperCase()+lp.lvl.slice(1)}</b><span>${lp.shaky} of ${lp.n} notes shaky${RES.ks?' (vs the tune)':''}</span></div>`:'')(RES.ks?RES.ks.pitch:an.pitch):'');
     const tips=[];
     if(an&&an.outs.length>=2)tips.push(['Notes outside her key',`${an.outs.length} held notes fell outside ${an.name} (circled on the piano roll). Play the take, find that spot, and have her sing it slowly with the piano.`]);
     if(an&&an.long&&Math.abs(an.drift)>=35)tips.push([`Her key ${an.drift<0?'sank':'rose'} during the song`,`It slid about ${Math.round(Math.abs(an.drift))}¢ ${an.drift<0?'flat':'sharp'} from start to finish. That's normal when singing without music. ${an.drift<0?'A big breath and a bright, "think high" sound help':'Singing softer and relaxing the jaw help'}, and Echo Songs keeps her anchored to the piano.`]);
+    const pp=RES.ks?RES.ks.pitch:an&&an.pitch;
+    if(pp&&pp.lvl&&pp.lvl!=='steady')tips.push([pp.lvl==='pitchy'?'Pitchy: notes settle off centre':'A little pitchy',`${pp.shaky} of ${pp.n} held notes were shaky${RES.ks?' against the tune (after taking out her usual offset)':''}: ${pp.offC} settled more than 25¢ off the middle of the note${RES.ks?'':`, ${pp.hunts} landed off and then slid onto it`}. Centres spread about ±${Math.round(pp.spread)}¢ (as a rough guide, under 15¢ sounds solid and over 22¢ sounds pitchy). They're marked orange on the piano roll. Try slow Echo Songs on Hard, and Catch the Star on Medium or Hard: holding one note dead-centre trains this. Humming the note first, then opening to "oo", helps her find the middle before she sings.`]);
+    else if(pp&&pp.lvl==='steady')tips.push(['Notes land in the middle',`${pp.n-pp.shaky} of ${pp.n} held notes settled within 25¢ of centre. Not pitchy.`]);
     if(an&&an.scoops>=2&&an.scoops/an.notes.length>=.25)tips.push(['Scooping into notes',`She slides up into ${an.scoops} of ${an.notes.length} notes. Hum the note first, then sing it "right on top", like a frog hopping onto a lily pad.`]);
     if(an&&an.inTuneSelf-st.inTune>=.2)tips.push(['In tune with herself',`Her notes fit each other well (${Math.round(an.inTuneSelf*100)}%) even where they sit off the piano. That's good relative pitch. Catch the Star and Echo Songs will line it up with the piano.`]);
     if(st.lean<-10)tips.push(['Notes land a little flat','Imagine each note on a shelf just above her head, and keep breath flowing to the end of the note.']);
@@ -1123,15 +1265,39 @@ function renderGrown(){
   $('#stkTxt').textContent=`${unlocked()} of ${STK.length} unlocked`;
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';$('#keyTxt').textContent=keyTxt(rg);
   const d=store.get('diff','easy');document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
-  tunerOff();renderMy();renderKeys();drawRes()}
+  tunerOff();renderMy();renderKeys();renderTakes();drawRes()}
+// Saved takes in the grown-ups' room: Show (as Last take), Delete (tap twice), and compare two side by side
+const tkCmpSel=new Set();
+async function renderTakes(){const L=await tkAll();TKC=L;for(const id of [...tkCmpSel])if(!L.some(t=>t.id===id))tkCmpSel.delete(id);
+  $('#tkList').innerHTML=L.length?L.map(t=>{const d=new Date(t.id);return`<div class="myrow"><label style="display:flex;align-items:center;gap:6px;font-weight:600"><input type="checkbox" data-tc="${t.id}"${tkCmpSel.has(t.id)?' checked':''}>Compare</label><b>${esc(t.e)} ${esc(t.kind==='kara'?'Karaoke: '+t.name:'Sing Along')}</b><span>${esc(d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</span><span class="stars" style="color:#f0a800">${stars3(t.stars)}</span><span class="note" style="margin:0">${Math.round(t.dur)} s${t.audio?'':', no audio'}</span><button data-ts="${t.id}">Show</button><button data-td="${t.id}">Delete</button></div>`}).join(''):'<p class="note">No saved takes yet. Takes from Sing Along and Karaoke show up here.</p>';
+  renderCmp()}
+function renderCmp(){const box=$('#tkCmp'),T=[...tkCmpSel].map(id=>TKC.find(t=>t.id===id)).filter(Boolean).sort((a,b)=>a.id-b.id);
+  if(T.length<2){box.innerHTML=TKC.length>1?'<p class="note">Tick two takes to compare them.</p>':'';return}
+  const R=T.map(tkTake),rows=[['Stars',(r,t)=>stars3(t.stars)]];
+  const pc=v=>Math.round(v*100)+'%',S=R.map(r=>stats(r)),A=R.map(r=>analyze(r));
+  rows.push(['In tune with the piano',(r,t,i)=>S[i]?pc(S[i].inTune):'–'],['In tune with herself',(r,t,i)=>A[i]?pc(A[i].inTuneSelf):'–'],['Key',(r,t,i)=>A[i]?esc(A[i].name):'–'],
+    ['Drift',(r,t,i)=>A[i]&&A[i].long?esc(driftTxt(A[i].drift)):'–'],['Scoops',(r,t,i)=>A[i]?`${A[i].scoops} of ${A[i].notes.length}`:'–'],['Wobble',(r,t,i)=>S[i]?Math.round(S[i].wob)+'¢':'–'],
+    ['Notes she sang',(r,t,i)=>S[i]?`${nm(S[i].lo)}–${nm(S[i].hi)}`:'–'],['Usual lean',(r,t,i)=>S[i]?esc(leanTxt(S[i].lean)):'–'],['Karaoke notes hit',r=>r.ks?`${r.ks.hits} of ${r.ks.N}`:'–'],['Length',(r,t)=>Math.round(t.dur)+' s']);
+  const head=t=>{const d=new Date(t.id);return esc(`${t.kind==='kara'?t.name:'Sing Along'}, ${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`)};
+  box.innerHTML=`<div class="cmp">${T.map((t,i)=>`<div><h3>${head(t)}</h3><div class="rollcard fig"><svg data-cr="${i}" role="img" aria-label="Pitch over time"></svg></div>${t.audio?`<audio controls preload="auto" data-ca="${i}"></audio>`:''}</div>`).join('')}</div>
+    <table style="margin-top:14px"><thead><tr><th></th>${T.map(t=>`<th>${head(t)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><td>${l}</td>${T.map((t,i)=>`<td>${f(R[i],t,i)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  T.forEach((t,i)=>{drawRoll(box.querySelector(`[data-cr="${i}"]`),R[i],false);const a=box.querySelector(`[data-ca="${i}"]`);if(a)a.src=URL.createObjectURL(tkBlob(t))})}
+let tkArm=0;
+$('#tkList').addEventListener('click',async e=>{const b=e.target.closest('button,input');if(!b)return;
+  if(b.dataset.tc){const id=+b.dataset.tc;if(b.checked){tkCmpSel.add(id);if(tkCmpSel.size>2)tkCmpSel.delete([...tkCmpSel][0])}else tkCmpSel.delete(id);
+    document.querySelectorAll('#tkList [data-tc]').forEach(c=>c.checked=tkCmpSel.has(+c.dataset.tc));renderCmp();return}
+  if(b.dataset.ts){const t=TKC.find(x=>x.id===+b.dataset.ts);if(!t)return;const r=tkTake(t),bl=tkBlob(t);if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=bl?URL.createObjectURL(bl):null;lastRes=r;renderGrown();scrollTo({top:0,behavior:'smooth'});return}
+  if(b.dataset.td){const id=+b.dataset.td;if(tkArm!==id){tkArm=id;b.textContent='Tap again to delete';setTimeout(()=>{if(tkArm===id){tkArm=0;b.textContent='Delete'}},3000);return}
+    tkArm=0;await tkDel(id);tkCmpSel.delete(id);renderTakes()}});
 $('#diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){store.set('diff',b.dataset.d);renderGrown()}});
 $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
   const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Song key: ${keyTxt(rg)}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Echo Songs keys: ${songList().map((g,i)=>{const[a,b]=songSpan(g,i),j=keyAdj(songId(g,i));return`${g.n} ${nm(a)}–${nm(b)}${j?` (${j>0?'+':''}${j} from auto)`:''}`}).join(', ')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Warm-ups: ${(w=>w.n?`${w.n} done, last ${w.last}`:'none yet')(store.get('warm',{}))}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
-  if(st){const an=analyze(RES),c=RES.card||takeCard(RES);txt.push(`Last take key: ${keyLine(an)}`,`Report card she saw: ${c.stars} stars; went well: ${c.good.map(g=>g[1]).join(' / ')}; try next: ${c.tip[1]}`)}
+  if(st){const an=analyze(RES),c=RES.card||takeCard(RES);txt.push(`Last take key: ${keyLine(an)}`,`Pitchiness: ${pitchTxt(RES.ks?RES.ks.pitch:an&&an.pitch)}${RES.ks?' (against the tune, her usual offset taken out)':' (against her own note grid)'}`,`Report card she saw: ${c.stars} stars; went well: ${c.good.map(g=>g[1]).join(' / ')}; try next: ${c.tip[1]}`)}
   if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune with the piano (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
   if(RES&&RES.ks){const k=RES.ks,pc=v=>Math.round(v*100)+'%';txt.push(`Last take was Karaoke (${RES.kara}): ${k.hits} of ${k.N} notes hit, sang on ${pc(k.sang)} of notes, lean on the tune's notes ${leanTxt(k.lean)}, high notes ${k.hiRate==null?'–':pc(k.hiRate)}, middle ${k.midRate==null?'–':pc(k.midRate)}, low ${k.loRate==null?'–':pc(k.loRate)}, usual offset ${Math.round(k.shift)} cents, phrases ${k.phs.map(pc).join(' ')}`)}
   txt.push(`Karaoke best: ${songList().map((g,i)=>`${g.n} ${(store.get('kara',{})[songId(g,i)]||0)}/3`).join(', ')}`);
+  if(TKC.length)txt.push('Saved takes: '+TKC.map(t=>`${new Date(t.id).toLocaleDateString()} ${t.kind==='kara'?'Karaoke '+t.name:'Sing Along'} ${t.stars}/3 stars ${Math.round(t.dur)}s`).join('; '));
   txt.push('Recent: '+h.slice(0,10).map(r=>`${r.d} ${r.a} ${r.r}`).join('; '));
   const b=$('#copy');try{await navigator.clipboard.writeText(txt.join('\n'));b.textContent='Copied'}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy report for Claude',1800)});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
