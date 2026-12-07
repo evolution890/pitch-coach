@@ -31,6 +31,7 @@ button:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="velv" x1="0" x2="1"><stop offset="0" stop-color="#5e0c1c"/><stop offset=".25" stop-color="#a3172f"/><stop offset=".5" stop-color="#6a0d1f"/><stop offset=".75" stop-color="#b01c35"/><stop offset="1" stop-color="#4a0816"/></linearGradient></defs></svg>
 <!-- ================= HOME ================= -->
 <style>
 #home{min-height:100svh;background:radial-gradient(ellipse at 50% 28%,#4a1020 0%,var(--deep) 45%,var(--deep2) 100%);color:var(--cream);display:flex;flex-direction:column;position:relative;overflow:hidden}
@@ -74,7 +75,7 @@ button:active{transform:scale(.96)}
 </style>
 <section id="home" class="screen pad">
 <svg class="valance" viewBox="0 0 1024 46" preserveAspectRatio="none" aria-hidden="true"><path fill="#8e1328" d="M0 0H1024V28q-14 18-28.4 0t-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0V0z"/><rect y="25" width="1024" height="4" fill="#d9a441"/></svg>
-<svg class="curtain l" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="velv" x1="0" x2="1"><stop offset="0" stop-color="#5e0c1c"/><stop offset=".25" stop-color="#a3172f"/><stop offset=".5" stop-color="#6a0d1f"/><stop offset=".75" stop-color="#b01c35"/><stop offset="1" stop-color="#4a0816"/></linearGradient></defs><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
+<svg class="curtain l" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
 <svg class="curtain r" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
 <div class="wrap" style="display:flex;flex-direction:column;flex:1;width:100%;position:relative;z-index:3">
   <div class="hello">
@@ -122,21 +123,25 @@ button:active{transform:scale(.96)}
 .b-red .dot{background:#e8364f}
 .dot{width:20px;height:20px;border-radius:50%;background:#fff}[aria-pressed=true] .dot{border-radius:4px}
 #win{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,16,30,.55);z-index:3}
-.winbox{background:var(--card);color:var(--ink);border-radius:32px;padding:28px 32px;text-align:center;max-width:min(92vw,480px);box-shadow:0 12px 0 rgba(0,0,0,.2)}
+.winbox{position:relative;z-index:1;background:#fbeedd;color:#3b0d18;border:3px solid var(--gold);border-radius:24px;padding:28px 32px;text-align:center;max-width:min(92vw,480px);box-shadow:0 0 0 7px rgba(217,164,65,.22),0 14px 30px rgba(0,0,0,.5)}
+#win{overflow:hidden}#win .curtain{width:52%;transition:transform .6s ease-in-out;z-index:0}
+#win .curtain.l{transform:translateX(-101%)}#win .curtain.r{transform:translateX(101%) scaleX(-1)}
+#win.closed .curtain.l{transform:none}#win.closed .curtain.r{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){#win .curtain{transition:none}}
 .winbox .st{font-size:64px;letter-spacing:6px;color:#f0a800;line-height:1}.winbox .st em{font-style:normal;opacity:.2}
-.winbox h2{font-size:34px;margin:10px 0 6px}.winbox p{margin:0 0 18px;font:500 20px Fredoka,sans-serif;color:var(--soft)}
+.winbox h2{font:400 34px/1.1 Limelight,Georgia,serif;margin:10px 0 6px;color:#3b0d18}.winbox p{margin:0 0 18px;font:500 20px Fredoka,sans-serif;color:#7a3a3a}
 .winbox .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .winbox.wide{max-width:min(94vw,760px);padding:22px}
 .winbox{max-height:calc(100% - 16px);overflow-y:auto}.winbox.card{max-width:min(94vw,620px);padding:22px 28px}.winbox.card .big{padding:0 26px}
 .rc{display:flex;flex-direction:column;gap:10px;margin:12px 0 20px;text-align:start;min-width:min(80vw,400px)}
 .rc>div{display:flex;align-items:center;gap:14px;border-radius:22px;padding:10px 18px;font:600 clamp(19px,2.6vw,23px)/1.2 Fredoka,sans-serif}
-.rc .e{font-size:42px;line-height:1;flex:none}.rc small{display:block;font:700 15px Fredoka,sans-serif;text-transform:uppercase;letter-spacing:1px;color:light-dark(#9a6b00,#ffd76a)}
+.rc .e{font-size:42px;line-height:1;flex:none}.rc small{display:block;font:700 15px Fredoka,sans-serif;text-transform:uppercase;letter-spacing:1px;color:#8a5a00}
 .bubs{display:flex;flex-wrap:wrap;gap:22px 8px;justify-content:center;align-items:center;max-height:42vh;overflow-y:auto;padding:22px 6px}
 .bub{position:relative;height:56px;min-width:56px;border-radius:28px;border:4px solid var(--line);background:var(--lane);font-size:24px;line-height:1;padding:0 8px;cursor:pointer;color:var(--ink)}
 .bub.gold{background:#ffc93c;border-color:#e0a100}.bub.wob{animation:wig .5s ease-in-out infinite;border-style:dashed;border-color:#f08a24}
 .bub.up,.bub.dn{border-color:#f08a24}.bub.pick{box-shadow:0 0 0 6px rgba(255,201,60,.55);animation:ring 1.1s ease-in-out infinite}.bub.pop{transform:scale(1.25)}
 @keyframes wig{0%,100%{transform:translateX(-3px) rotate(-3deg)}50%{transform:translateX(3px) rotate(3deg)}}@keyframes ring{50%{box-shadow:0 0 0 12px rgba(255,201,60,.15)}}
-.rc-try .big{display:block;margin-top:10px;min-height:60px;width:100%}.rc-good{background:light-dark(#e9f8ef,#1f3328)}.rc-try{background:light-dark(#fff4cc,#3a3118);border:3px solid var(--sun)}
+.rc-try .big{display:block;margin-top:10px;min-height:60px;width:100%}.rc-good{background:#e6f3e4;color:#1e3a22}.rc-try{background:#fff1cf;color:#3b0d18;border:3px solid var(--gold)}
 @media(max-height:620px){.rc .e{font-size:32px}.rc>div{padding:6px 14px}.winbox .st{font-size:48px}}
 .winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:62svh;overflow-y:auto;padding:4px 4px 10px}
 .songb{flex-direction:column;gap:2px;min-height:118px;border-radius:18px;padding:10px;font-size:19px;line-height:1.1;background:#3a0f1b linear-gradient(160deg,#4b1424,#2b0911);color:var(--cream);border:2px solid #c8923a;box-shadow:inset 0 0 0 4px #2b0911,inset 0 0 0 5px rgba(217,164,65,.5)}
@@ -154,7 +159,7 @@ button:active{transform:scale(.96)}
   </div>
   <div class="sky"><canvas id="cv"></canvas>
     <div class="say"><div id="msg">Sing!</div><div id="sub"></div></div>
-    <div id="win" hidden><div class="winbox"><div class="st" id="winSt"></div><h2 id="winH">Great singing!</h2><p id="winP"></p><div id="winX"></div><div class="row" id="winRow"></div></div></div>
+    <div id="win" hidden><svg class="curtain l" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/></svg><svg class="curtain r" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/></svg><div class="winbox"><div class="st" id="winSt"></div><h2 id="winH">Great singing!</h2><p id="winP"></p><div id="winX"></div><div class="row" id="winRow"></div></div></div>
   </div>
   <div class="ctl" id="ctl"></div>
 </section>
@@ -465,14 +470,20 @@ function loop(){
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
-function goHome(){watchStop();stageStop();if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='prac')pracStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
+function goHome(){CC.pending=false;curtainsOpen();watchStop();stageStop();if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='prac')pracStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
   M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
 let WC=null;
 let WCR=null;
+// Curtain call: only a game or take that has just ended closes the curtains (and claps, onCurtainCall). A card shown again
+// (My recordings, back from My notes, after Watch me or Practise it) opens them. If the sticker pop-up delays the card, pending waits for it.
+const CC={pending:false,closed:false,count:0};window.__cc=CC;let onCurtainCall=()=>{};
+function curtainsOpen(){CC.closed=false;$('#win').classList.remove('closed')}
+function curtainCall(...a){CC.pending=true;winCard(...a)}
 function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(x.includes('class="rc"'))WCR=WC;if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
-  $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
-function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
+  $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false;
+  if(CC.pending){CC.pending=false;CC.count++;CC.closed=true;$('#win').classList.add('closed');onCurtainCall()}else curtainsOpen()}
+function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;curtainsOpen();const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='pagain')pracStart();else if(w==='sing')singBack();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
 $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
@@ -546,7 +557,7 @@ function stopTake(silent){if(!take)return;const t=take;take=null;
   const pa=analyze(res);logHist({a:'Sing Along',r:`${Math.round(st.inTune*100)}% in tune${pa&&pa.pitch.lvl?', '+pa.pitch.lvl:''}`,lo:st.lo,hi:st.hi});
   const card=takeCard(res);res.card=card;
   addStars(st.stars);chime();burst(40);showTake(res,null,bp);keepTake('sing',res,bp);
-  winCard(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['notes','🫧 My notes','b-white'],['again','Again!','b-red'],['home','Home','b-white']],cardHtml(card))}
+  curtainCall(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['notes','🫧 My notes','b-white'],['again','Encore!','b-red'],['home','Take a bow','b-white']],cardHtml(card))}
 // stops a MediaRecorder and resolves with the take's audio as a Blob (null if there is none); it also becomes the grown-ups' "Last take" audio
 function recDone(r,ch){return new Promise(res=>{r.onstop=()=>{let b=null;try{if(ch.length){b=new Blob(ch,{type:r.mimeType||'audio/mp4'});if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(b);au.src=lastAudio}}catch(e){}res(b)};try{r.stop()}catch(e){res(null)}})}
 // tests: finish a Sing Along take from given pitch points, as if she had sung them
@@ -646,7 +657,7 @@ async function shelfOpen(){if(take||RP.on)return;stageStop();au.pause();SHELF=aw
     `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Home</button>`;$('#win').hidden=false}
 function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
-  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Home','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
+  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
 
 // ---------- 🎯 Practise it! ----------
 // A short drill on the one note practicePick chose: hear it (her own good version if she has one, else the piano), think it (quiet),
@@ -685,7 +696,7 @@ function pracPatEnd(){PR.ptries++;const all=PR.plit.length&&PR.plit.every(Boolea
   pAt(1300,()=>{if(all||PR.ptries>=2)pracDone();else pracPatRound()})}
 function pracDone(){pracClear();PR.state='done';PR.step='done';const why={low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly',hunt:'landed off'}[PR.why],pl=PR.plit.filter(Boolean).length;
   addStars(1);logHist({a:'Practise it',r:`${nm(PR.k)} (${why}): ${PR.hits} of 3 hits${PR.ptries?`, notes ${pl} of ${PR.nb.length}`:''}`});burst(50);
-  winCard(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Again','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 '+NAMES.sing,'b-sky'],['home','Home','b-white']])}
+  curtainCall(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Encore!','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 '+NAMES.sing,'b-sky'],['home','Take a bow','b-white']])}
 function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),patX=i=>W*(.25+.5*i/Math.max(1,PR.nb.length-1)),tg=pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k,
     // in the pattern step the bird flies along the bubbles, left to right, to the one she is singing; with one note it stays put
     tx=pat?patX(Math.min(PR.pi,PR.nb.length-1)):birdX(),bx=(PR.bx==null||!pat||PR.bx===undefined)?tx:PR.bx+(tx-PR.bx)*Math.min(1,(now-(PR.bt||now))/160),
@@ -797,7 +808,7 @@ function phraseNext(){if(M.mode!=='song')return;const g=SG.g,id=songId(g,SG.song
   SG.state='done';SG.notes=[];songBtns(false);const tot=g.p.length,n=SG.caught>=tot?3:SG.caught*2>=tot?2:1,best=store.get('songs',{});
   if(n>(best[id]||0)){best[id]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
   say('Ta-da!','');addStars(n);chime();burst(60);
-  winCard(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[['again','Again!','b-red'],['songs','Songs','b-sun'],['home','Home','b-white']])}
+  curtainCall(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[['again','Encore!','b-red'],['songs','Songs','b-sun'],['home','Take a bow','b-white']])}
 // Words: one cell per note. Saved text spells the alignment out: "cas-tle" = two notes, "cloud_" = held one more note, "How~I" = two words on one note.
 // Plain words (an imported lyric line, or typed with no marks) are split by a syllable guess once, then saved spelled out, so playback never guesses.
 function sylCount(w){w=w.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z']/g,'');let x=0;
@@ -927,7 +938,7 @@ function karaFinish(early){if(KB.state!=='play'&&KB.state!=='count')return;karaC
   const mm=r.pts.filter(p=>p.m!=null).map(p=>Math.round(p.m)).sort((a,b)=>a-b);
   logHist({a:'Karaoke',r:`${g.n}: ${ks.hits}/${ks.N} notes${ks.pitch.lvl?', '+ks.pitch.lvl:''}${early?' (stopped early)':''}`,lo:mm[Math.floor(mm.length*.03)],hi:mm[Math.floor(mm.length*.97)]});
   say('Ta-da!','');addStars(c.stars);chime();burst(60);const bp=tk.bp||Promise.resolve(null);r.e=g.e;showTake(r,null,bp);keepTake('kara',r,bp);
-  winCard(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],['again','Again!','b-red'],['ksongs','Songs','b-white'],['home','Home','b-white']],cardHtml(c))}
+  curtainCall(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],['again','Encore!','b-red'],['ksongs','Songs','b-white'],['home','Take a bow','b-white']],cardHtml(c))}
 function drawKara(g,now,light){
   const st=KB.state==='play'?(now-KB.t0)/1000:KB.state==='count'?(now-KB.t0)/1000:KB.state==='done'?KB.end:0,N=KB.notes;if(!N.length)return false;
   const ms=N.map(n=>n.m),lo=Math.min(...ms),hi=Math.max(...ms),span=Math.max(W<600?10:12,hi-lo+5),bot=(lo+hi)/2-span/2,top=H*.2,usable=H*.56,y=m=>top+usable*(1-(m-bot)/span);
@@ -1029,7 +1040,7 @@ function warmDone(){warmClear();WU.state='done';WU.k=null;$('#wnext').hidden=tru
   const done=WSTEPS.filter(s=>!L.skipped.includes(s.k));
   logHist({a:'Warm-ups',r:`${L.breaths} breaths${L.blew?` (${L.blew} heard)`:''}, hum ${L.hum?'held':'tried'}${L.boat?`, motorboat ×${L.boat}`:''}${L.slides?`, slides ×${L.slides} (${L.lit}/5 stars)`:''}${L.skipped.length?', skipped '+L.skipped.join('/'):''}`,lo,hi});
   addStars(1);chime();burst(50);
-  winCard('★','Voice warmed up!','',[['songs2',NAMES.song,'b-sun'],['again','Again!','b-white'],['home','Home','b-white']],
+  curtainCall('★','Voice warmed up!','',[['songs2',NAMES.song,'b-sun'],['again','Encore!','b-white'],['home','Take a bow','b-white']],
     `<div class="rc">${(done.length?done:[{e:'🎤',g:'Ready to sing'}]).map(s=>`<div class="rc-good"><span class="e">${s.e}</span><span>${s.g}</span></div>`).join('')}</div>`)}
 function fxDraw(g){for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=Math.max(0,p.life);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}g.globalAlpha=1}
 function flowerPic(g,x,y,r,open){g.save();g.translate(x,y);g.strokeStyle='#2f9e57';g.lineWidth=r*.22;g.lineCap='round';g.beginPath();g.moveTo(0,r*.6);g.lineTo(0,r*3.2);g.stroke();
@@ -1124,7 +1135,7 @@ function rFinish(){clearTimeout(R.timer);R.state='done';R.phase='done';rBtns(fal
   const all=R.ok.concat(H?[H.clo,H.chi]:[]),lo=Math.min(...all),hi=Math.max(...all),keys=hi-lo+1,n=keys>=15?3:keys>=10?2:1;
   store.set('range',H?{lo,hi,home:H.m,clo:H.clo,chi:H.chi,song:H.song,fit:H.fit}:{lo,hi});
   say('Blast off!','');logHist({a:'Voice Rocket',r:`${keys} keys${H?', song key '+NN[H.m%12]:''}`,lo,hi});addStars(n);chime();burst(60);showStars();
-  winCard(n,`${keys} keys tall!`,`Your voice goes from ${nm(lo)} up to ${nm(hi)}.${H?' Now every song is in your key!':' Now Catch the Star knows your notes!'}`,[['songs2',NAMES.song,'b-sun'],['star','Catch the Star','b-white'],['home','Home','b-white']])}
+  curtainCall(n,`${keys} keys tall!`,`Your voice goes from ${nm(lo)} up to ${nm(hi)}.${H?' Now every song is in your key!':' Now Catch the Star knows your notes!'}`,[['songs2',NAMES.song,'b-sun'],['star','Catch the Star','b-white'],['home','Take a bow','b-white']])}
 function rocketTick(now,dt){
   if(R.state!=='sing')return;if(R.phase==='song')return rSongTick(now,dt);
   if(cur!=null){const e=(cur-R.target)*100;if(Math.abs(e)<=60){R.hold+=dt;say('Hold it…','')}else say(e<0?'A little higher':'A little lower',e<0?'▲':'▼')}

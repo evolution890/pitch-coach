@@ -97,7 +97,44 @@ async def controls(b):
     px=await pg.evaluate("(()=>{const c=document.querySelector('#cv'),g=c.getContext('2d'),d=g.getImageData(c.width*.6|0,c.height*.7|0,1,1).data;return[d[0],d[1],d[2]]})()")
     check('no_light_canvas',lum(px)<.15,px);await pg.close()
 
-GROUPS={'home':home,'controls':controls}
+CC="(window.__cc?{closed:window.__cc.closed,count:window.__cc.count}:null)"
+async def labels(pg):return await pg.evaluate("[...document.querySelectorAll('#winRow button')].map(b=>b.textContent.trim())")
+async def curtain(b):
+    pg=await open_page(b,1024,768)
+    await sing_card(pg);await pg.wait_for_timeout(900)   # stars 0->3 unlocks a sticker first, so the card waits for the pop-up
+    cc=await pg.evaluate(CC);check('curtain_after_sticker',bool(cc) and cc['count']==1 and await pg.is_hidden('#stkPop'),cc)
+    box=await pg.evaluate("(()=>{const c=document.querySelector('#win .curtain.l');if(!c||!c.getClientRects().length)return null;const r=c.getBoundingClientRect(),w=document.querySelector('#win').getBoundingClientRect();return[r.left-w.left,r.width]})()")
+    check('curtain_end',bool(cc) and cc['closed'] and box is not None and abs(box[0])<2 and box[1]>40,[cc,box])
+    L=await labels(pg);check('curtain_buttons','Encore!' in L and 'Take a bow' in L and not any(x in L for x in ['Again!','Again','Home']),L)
+    await pg.screenshot(path=f'{OUT}/curtain_card.png')
+    await pg.click('[data-w=notes]');await pg.wait_for_timeout(500);c1=await pg.evaluate(CC)
+    await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(900);c2=await pg.evaluate(CC)
+    check('curtain_reopen_notes',c1 and c2 and not c1['closed'] and not c2['closed'] and c2['count']==1,[c1,c2])
+    await pg.click('[data-w=watch]');await pg.wait_for_timeout(200);c3=await pg.evaluate(CC)
+    check('curtain_opens_on_tap',c3 and not c3['closed'],c3)
+    await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800);await pg.click('#shelfB');await pg.wait_for_timeout(600)
+    n=await pg.locator('[data-w^=tk]').count()
+    if n:
+        await pg.locator('[data-w^=tk]').first.click();await pg.wait_for_timeout(900);c4=await pg.evaluate(CC)
+        check('curtain_reopen_shelf',await pg.is_visible('#win .rc') and c4 and not c4['closed'] and c4['count']==0,c4)
+    else:check('curtain_reopen_shelf',False,'no saved take on the shelf')
+    await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click('[data-go=warm]');await pg.wait_for_timeout(1500)
+    for i in range(12):
+        if await pg.is_visible('#win'):break
+        if await pg.is_visible('#wnext'):await pg.click('#wnext')
+        await pg.wait_for_timeout(700)
+    await pg.wait_for_timeout(800);cw=await pg.evaluate(CC)
+    await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(600)
+    check('encore',cw and cw['closed'] and await pg.is_hidden('#win') and await pg.evaluate("(document.querySelector('#title')||{}).textContent")=='Vocal Warm-up',cw)
+    for i in range(12):
+        if await pg.is_visible('#win'):break
+        if await pg.is_visible('#wnext'):await pg.click('#wnext')
+        await pg.wait_for_timeout(700)
+    await pg.click('#winRow [data-w=home]');await pg.wait_for_timeout(500)
+    check('take_a_bow',await pg.is_visible('#home') and not (await pg.evaluate(CC) or {'closed':1})['closed'])
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
