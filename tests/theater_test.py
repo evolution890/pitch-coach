@@ -306,6 +306,8 @@ async def step3b(b):
     await pg.evaluate("window.__v={f:0,g:0}");await pg.wait_for_timeout(300);await pg.click('#rec');await pg.wait_for_timeout(3500)
     await inject(pg,"()=>{window.__wb=[];const w=document.querySelector('#win');new MutationObserver(()=>window.__wb.push(w.classList.contains('spot'))).observe(w,{attributes:true,attributeFilter:['class']})}")
     await pg.click('[data-w=stage]');await pg.wait_for_timeout(600);on=await pg.evaluate("document.querySelector('#win').classList.contains('spot')")
+    z=await pg.evaluate("[getComputedStyle(document.querySelector('#win'),'::after').zIndex,getComputedStyle(document.querySelector('.winbox')).zIndex]")
+    check('onstage_glow_behind_card',z[0]!='auto' and int(z[0])<int(z[1]),z)
     await pg.click('[data-w=stage]');await pg.wait_for_timeout(300);off=await pg.evaluate("document.querySelector('#win').classList.contains('spot')")
     check('onstage_flash',on and not off,[on,off,await pg.evaluate("window.__wb")])
     if await pg.locator('[data-w=notes]').count():await pg.click('[data-w=notes]');await pg.wait_for_timeout(400)
@@ -322,9 +324,16 @@ async def step3c(b):
             pg=await open_page(b,w,h);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
             await inject(pg,"()=>simTake(("+mk+")())");await pg.wait_for_timeout(3800)
             r=await pg.evaluate("(()=>{const x=document.querySelector('.winbox');return[x.scrollHeight,x.clientHeight,document.querySelectorAll('#winRow button,#winX button').length]})()")
-            if w==390:check(f'card_fits_{w}_{name}',True,r)
+            if w==390:
+                q=await pg.evaluate("(()=>{const x=document.querySelector('.winbox');x.scrollTop=x.scrollHeight;const bs=[...document.querySelectorAll('#winRow button')],l=bs[bs.length-1].getBoundingClientRect(),X=x.getBoundingClientRect();return[l.bottom,X.bottom,l.top,X.top]})()")
+                check(f'card_fits_{w}_{name}',q[0]<=q[1]+1 and q[2]>=q[3],q)
             else:check(f'card_fits_{w}_{name}',r[0]<=r[1]+1,r)
             if name=='steady' and w==1024:
+                q=await pg.evaluate("(()=>{const g=document.querySelectorAll('#winX .rc-good');if(g.length<2)return null;g[1].remove();const a=g[0].getBoundingClientRect().width,t=document.querySelector('#winX .rc-try').getBoundingClientRect().width;return[a,t]})()")
+                check('card_one_good_row_full',q is not None and abs(q[0]-q[1])<2,q)
+            if name=='steady' and w==1024:
+                await pg.goto(URL);await pg.wait_for_timeout(500);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+                await inject(pg,"()=>simTake(("+mk+")())");await pg.wait_for_timeout(3800)
                 await pg.screenshot(path=f'{OUT}/step3_card_{w}.png')
                 await pg.click('[data-w=notes]');await pg.wait_for_timeout(400)
                 t=await pg.evaluate("[...document.querySelectorAll('#winRow button')].map(b=>b.textContent.trim())")
@@ -339,9 +348,11 @@ async def step3c(b):
     pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
     await pg.evaluate("window.__v={f:220,g:.3}");await pg.wait_for_timeout(2500)
     await pg.evaluate("window.__v={f:1400,g:.3}");ys=[]
+    hit=False
     for i in range(8):
         await pg.wait_for_timeout(60);B=await pg.evaluate("window.__bird");ys.append(round(B['y']-B['r']*1.62,1))
-    check('hat_on_screen',min(ys)>=0,ys)
+        if B['m'] is not None and B['m']>70 and abs(B['y']-B['r']*1.7)<1:hit=True
+    check('hat_on_screen',min(ys)>=0 and hit,[ys,hit,B])
     await pg.close()
 
 GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3,'step3b':step3b,'step3c':step3c}

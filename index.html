@@ -192,13 +192,13 @@ button:active{transform:scale(.96)}
   background:repeating-conic-gradient(rgba(255,215,122,.55) 0 10deg,rgba(255,215,122,0) 10deg 24deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 9s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 .bub{border-color:#d9a441}
-#win.spot::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 60% 70% at 50% 0%,rgba(255,236,190,.38),rgba(255,236,190,0) 70%);animation:spotOn .5s ease-out}
+#win.spot::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 60% 70% at 50% 0%,rgba(255,236,190,.38),rgba(255,236,190,0) 70%);animation:spotOn .5s ease-out}
 @keyframes spotOn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#stkPop .burst{animation:none}#win.spot::after{animation:none}}
 #grown h2.t,#grown .top h2{font-family:Limelight,Georgia,serif;font-weight:400;letter-spacing:.03em}
 
 /* the report card fits a landscape iPad without scrolling: wider, good rows side by side, tighter spacing */
-@media (orientation:landscape) and (min-width:900px){.winbox.card{max-width:min(94vw,880px)}.winbox.card .rc{display:grid;grid-template-columns:1fr 1fr}.winbox.card .rc .rc-try{grid-column:1/-1}.winbox.card .rc>div:only-child{grid-column:1/-1}}
+@media (orientation:landscape) and (min-width:900px){.winbox.card{max-width:min(94vw,880px)}.winbox.card .rc{display:grid;grid-template-columns:1fr 1fr}.winbox.card .rc .rc-try{grid-column:1/-1}.winbox.card .rc>div:only-child,.winbox.card .rc-good:first-child:nth-last-child(2){grid-column:1/-1}}
 @media (orientation:landscape) and (max-height:820px){.winbox.card{padding:16px 24px}.winbox.card .st{font-size:50px}.winbox.card h2{margin:4px 0 2px}.winbox.card .rc{margin:8px 0 12px;gap:8px}.winbox.card .rc>div{padding:6px 16px}.winbox.card .rc .e{font-size:34px}.winbox.card .rc-try .big{margin-top:6px}}
 </style>
 <section id="book" class="screen" hidden>
@@ -1228,7 +1228,7 @@ function stageBuild(look){const c=SC.c||(SC.c=document.createElement('canvas'));
   g.fillStyle='#d9a441';g.fillRect(0,fy,W,2);
   const bulb=(x,y,r)=>{gr=g.createRadialGradient(x,y,0,x,y,r*3);gr.addColorStop(0,'rgba(255,236,190,.5)');gr.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=gr;g.fillRect(x-r*3,y-r*3,r*6,r*6);g.fillStyle='#fff3d6';g.beginPath();g.arc(x,y,r,0,7);g.fill()};
   if(dress){// the dressing-room mirror, ringed with bulbs, behind the warm-up
-    const r=Math.max(5,Math.min(9,W*.009)),d=r*2+4,sp=Math.max(46,W*.07),mx=Math.max(W*.05,d+r*3),M=SC.mirror={x:mx,y:H*.27,w:W-2*mx,h:fy-H*.27-H*.03,bulbs:[]};
+    const r=Math.max(5,Math.min(9,W*.009)),d=r*2+4,sp=Math.max(46,W*.07),mx=Math.max(W*.03,d+r+2),M=SC.mirror={x:mx,y:H*.27,w:W-2*mx,h:fy-H*.27-H*.03,bulbs:[]};
     g.fillStyle='rgba(255,236,190,.05)';g.fillRect(M.x,M.y,M.w,M.h);g.strokeStyle='#d9a441';g.lineWidth=6;g.strokeRect(M.x,M.y,M.w,M.h);
     const nS=Math.max(2,Math.round(M.h/sp));
     for(let i=0;i<nS;i++){const yy=M.y+(i+.5)*M.h/nS;M.bulbs.push([M.x-d,yy],[M.x+M.w+d,yy])}
