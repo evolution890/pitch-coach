@@ -534,6 +534,7 @@ const SONGS=[
   {n:'Ode to Joy',e:'🎉',p:[[[4,1],[4,1],[5,1],[7,1]],[[7,1],[5,1],[4,1],[2,1]],[[0,1],[0,1],[2,1],[4,1]],[[4,1.5],[2,.5],[2,2]],[[4,1],[4,1],[5,1],[7,1]],[[7,1],[5,1],[4,1],[2,1]],[[0,1],[0,1],[2,1],[4,1]],[[2,1.5],[0,.5],[0,2]]],w:['Joy-ful, joy-ful,', 'we a-dore Thee,', 'God of glo-ry,', 'Lord of love;', 'Hearts un-fold like', 'flow’rs be-fore Thee,', 'o-p’ning to the', 'sun a-bove.']}];
 const SONG_TOL={easy:50,medium:40,hard:30},BEAT=.5,SHOLD=300;
 const SG={state:'idle',song:0,ph:0,key:60,notes:[],runs:[],ri:0,lit:0,hold:0,tries:0,caught:0,playing:-1,lastProg:0,timers:[],bx:null};
+window.__song=SG; // for tests
 function songClear(){SG.timers.forEach(clearTimeout);SG.timers=[];SG.playing=-1}
 const stars3=n=>[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');
 function songBtns(on){for(const id of ['#shear','#spick','#skeyDn','#skeyUp'])if($(id))$(id).hidden=!on}
@@ -559,16 +560,27 @@ function songSpan(g,i){const k=songKey(g,i),all=g.p.flat().map(n=>n[0]+k);return
 function songShift(d){if(M.mode!=='song'||!SG.g||!['listen','sing','wait'].includes(SG.state))return;const id=songId(SG.g,SG.song),was=keyAdj(id);if(keySet(id,was+d)===was)return;
   SG.key=songKey(SG.g,SG.song);phraseStart()}
 function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return songPick();SG.song=i;SG.g=L[i];SG.ph=0;SG.caught=0;SG.key=songKey(SG.g,i);phraseStart()}
-function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.lyr=lyrLayout(SG.g.w&&SG.g.w[SG.ph],SG.notes.length);cv.dataset.words=SG.lyr.map(u=>u.t+(u.z>u.a?'*'+(u.z-u.a+1):'')).join('|');SG.runs=[];
-  SG.notes.forEach((n,j)=>{const r=SG.runs[SG.runs.length-1];if(r&&r.m===n.m)r.to=j;else SG.runs.push({m:n.m,from:j,to:j})});SG.tries=0;songListen()}
-function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;say('Listen…','');let t=350;
+function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.lyr=lyrLayout(SG.g.w&&SG.g.w[SG.ph],SG.notes.length);cv.dataset.words=SG.lyr.map(u=>u.t+(u.z>u.a?'*'+(u.z-u.a+1):'')).join('|');
+  // One target per note. A note repeating the one before (rep) needs a fresh start: a little gap, a dip in loudness (a new syllable), or a long hold.
+  SG.runs=SG.notes.map((n,j)=>({m:n.m,from:j,to:j,rep:j>0&&SG.notes[j-1].m===n.m}));SG.tries=0;songListen()}
+function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;songArm();say('Listen…','');let t=350;
   const snd=SG.g.id?piano:tone;
   SG.notes.forEach((n,j)=>{SG.timers.push(setTimeout(()=>{SG.playing=j;snd(n.m,n.b*BEAT*.92)},t));t+=n.b*BEAT*1000});
   SG.timers.push(setTimeout(()=>{if(M.mode!=='song')return;SG.playing=-1;SG.state='sing';SG.lastProg=performance.now();say('Your turn!','Sing it back')},t+350))}
+// Re-singing the same pitch: wait for a new start before counting. SG.on = she's sounded a new start; SG.vpk/SG.vmin follow her loudness since the last catch.
+const SREP={gap:80,dip:.5,rise:1.6,long:900};
+function songArm(){SG.on=false;SG.vpk=lvl;SG.vmin=null;SG.cont=0;SG.off=0}
+function songOnset(inTol,dt){if(SG.on)return;
+  if(!inTol){SG.off+=dt;if(SG.off>=SREP.gap)SG.on=true;return}SG.off=0;
+  SG.cont+=dt;if(SG.cont>=SREP.long){SG.on=true;return}
+  if(SG.vmin==null){SG.vpk=Math.max(SG.vpk,lvl);if(lvl<SG.vpk*SREP.dip)SG.vmin=lvl}
+  else{SG.vmin=Math.min(SG.vmin,lvl);if(lvl>SG.vmin*SREP.rise)SG.on=true}}
 function songTick(now,dt){
   if(SG.state!=='sing')return;const run=SG.runs[SG.ri],tol=SONG_TOL[store.get('diff','easy')];
-  if(cur!=null){const e=(cur-run.m)*100;if(Math.abs(e)<=tol){SG.hold+=dt;$('#sub').textContent='♪'}else $('#sub').textContent=e<0?'▲':'▼'}
-  if(SG.hold>=SHOLD){SG.lit=run.to+1;SG.ri++;SG.hold=0;SG.lastProg=now;burst(10,false,noteX(run.from),null);
+  const e=cur==null?null:(cur-run.m)*100,inTol=e!=null&&Math.abs(e)<=tol;
+  if(run.rep)songOnset(inTol,dt);
+  if(e!=null){if(inTol){if(!run.rep||SG.on)SG.hold+=dt;$('#sub').textContent='♪'}else $('#sub').textContent=e<0?'▲':'▼'}
+  if(SG.hold>=SHOLD){SG.lit=run.to+1;SG.ri++;SG.hold=0;SG.lastProg=now;songArm();burst(10,false,noteX(run.from),null);
     if(SG.ri>=SG.runs.length){SG.state='win';SG.caught++;chime();burst(36);say(['Yes!','Perfect echo!','Super!','You did it!'][SG.ph%4],'');SG.timers.push(setTimeout(phraseNext,1500))}
     return}
   if(now-SG.lastProg>7000){SG.tries++;SG.state='wait';
