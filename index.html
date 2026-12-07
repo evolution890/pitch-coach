@@ -466,7 +466,7 @@ let WC=null;
 let WCR=null;
 function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(x.includes('class="rc"'))WCR=WC;if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
-function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card')return winCard(...(WCR||WC));if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
+function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='pagain')pracStart();else if(w==='sing')singBack();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
 $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
@@ -479,7 +479,7 @@ function notesOpen(){const S=SHOW;if(!S||take||RP.on)return;stageStop();au.pause
   $('#winSt').innerHTML='';$('#winH').textContent='🫧 My notes';$('#winP').hidden=false;$('#winP').textContent='Gold notes were super steady!'+(sh?' Let’s make one even better!':' Every note was lovely!');
   $('.winbox').classList.remove('card');$('.winbox').classList.add('wide');
   $('#winX').innerHTML=`<div class="bubs">${L.map(({n,i})=>{const c=cl(n),d=n.t1-n.t0,w=Math.min(110,56+Math.max(0,d-.3)/.5*12),y=Math.max(-10,Math.min(10,(mk-n.k)*2));
-    return`<button class="bub ${c}${pk&&pk.i===i?' pick':''}" data-w="nb${i}" style="min-width:${w}px;transform:translateY(${-y}px)" aria-label="Hear this note">${c==='gold'?'⭐':c==='wob'?'〰️':c==='up'?'⬆':c==='dn'?'⬇':'🎵'}</button>`}).join('')}</div>`;
+    return`<button class="bub ${c}${pk&&pk.i===i?' pick':''}" data-w="nb${i}" style="min-width:${w}px;top:${-y}px" aria-label="Hear this note">${c==='gold'?'⭐':c==='wob'?'〰️':c==='up'?'⬆':c==='dn'?'⬇':'🎵'}</button>`}).join('')}</div>`;
   $('#winRow').innerHTML=(pk?'<button class="big b-sun" data-w="prac">🎯 Practise it!</button>':'')+'<button class="big b-white" data-w="card">Back</button><button class="big b-white" data-w="home">Home</button>';$('#win').hidden=false}
 // plays one bubble: her own voice for that note (the piano if the take has no audio)
 async function notesPlay(i){const S=SHOW;if(!S)return;const r=S.r,an=analyze(r),n=an.notes[i];if(!n)return;stageStop();au.pause();
@@ -643,9 +643,9 @@ function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen()
 // ---------- 🎯 Practise it! ----------
 // A short drill on the one note practicePick chose: hear it (her own good version if she has one, else the piano), think it (quiet),
 // sing it, three times; then the few notes around it. Nothing can be failed: every try ends with praise, and finishing earns 1 star.
-const PR={step:'idle',state:'idle',k:60,nb:[],model:null,why:'low',tries:0,hits:0,lit:[false,false,false],pi:0,plit:[],ptries:0,hint:null,t0:0,hold:0,off:0,timers:[],src:null,playing:-1};window.__prac=PR;window.__mute=()=>muteUntil;
+const PR={run:0,step:'idle',state:'idle',k:60,nb:[],model:null,why:'low',tries:0,hits:0,lit:[false,false,false],pi:0,plit:[],ptries:0,hint:null,t0:0,hold:0,off:0,timers:[],src:null,playing:-1};window.__prac=PR;window.__mute=()=>muteUntil;
 const pAt=(ms,f)=>PR.timers.push(setTimeout(()=>{if(M.mode==='prac')f()},ms));
-function pracClear(){PR.timers.forEach(clearTimeout);PR.timers=[];if(PR.src){try{PR.src.stop()}catch(e){}PR.src=null}PR.playing=-1}
+function pracClear(){PR.run++;PR.timers.forEach(clearTimeout);PR.timers=[];if(PR.src){try{PR.src.stop()}catch(e){}PR.src=null}PR.playing=-1}
 function pracStop(){pracClear();PR.step=PR.state='idle';muteUntil=performance.now()}
 function singBack(){M.mode='sing';$('#stage').classList.remove('night');$('#title').textContent='Sing Along';$('#ctl').innerHTML=CTL.sing;S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');
   $('#rec').onclick=()=>take?stopTake():startTake();$('#shelfB').onclick=()=>{if(!take)shelfOpen()}}
@@ -655,9 +655,9 @@ function pracStart(){const S=SHOW;if(!S||take)return;const pk=practicePick(S.r);
 function pracQuit(){pracStop();singBack();if(WCR)winCard(...WCR)}
 function pracSkip(){if(M.mode!=='prac'||PR.state==='done')return;pracClear();if(PR.step==='note'&&PR.nb.length>=2)pracPattern();else pracDone()}
 // plays her own good version of this note (or the piano) and then goes on to "think it"
-async function pracHear(){PR.state='hear';PR.hint=null;say('Listen…','');const S=SHOW,m=PR.model,d=m?Math.min(1.5,m.t1-m.t0):1.4;muteUntil=Math.max(muteUntil,performance.now()+(d+.4)*1000);
-  let ok=false;if(m){const buf=await takeBuffer(S);if(M.mode!=='prac'||PR.state!=='hear')return;if(buf)try{const c=ac();await c.resume();const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(0,m.t0,d);PR.src=src;ok=true}catch(e){}}
-  if(!ok)tone(PR.k,d);pAt(d*1000+300,pracThink)}
+async function pracHear(){const run=PR.run,live=()=>run===PR.run&&M.mode==='prac';PR.state='hear';PR.hint=null;say('Listen…','');const S=SHOW,m=PR.model,d=m?Math.min(1.5,m.t1-m.t0):1.4;muteUntil=Math.max(muteUntil,performance.now()+(d+.4)*1000);
+  let ok=false;if(m){const buf=await takeBuffer(S);if(!live())return;if(buf)try{const c=ac();await c.resume();if(!live())return;const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(0,m.t0,d);PR.src=src;ok=true}catch(e){}}
+  if(!live())return;if(!ok)tone(PR.k,d);pAt(d*1000+300,pracThink)}
 function pracThink(){PR.state='think';say('🦉 Hear it in your head…','');pAt(1500,pracSing)}
 function pracSing(){PR.state='sing';PR.t0=performance.now();PR.hold=0;PR.off=0;PR.hint=null;PR.pi=0;say('Your turn!',PR.step==='note'?'Sing the note':'Sing the notes')}
 function pracTick(now,dt){if(PR.state!=='sing')return;const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',tg=pat?PR.nb[PR.pi]:PR.k;

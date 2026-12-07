@@ -99,8 +99,21 @@ async def main():
         h=await pg.evaluate("JSON.parse(localStorage.getItem('pc.hist')||'[]')[0]");print('hist',h)
         if not h or h['a']!='Practise it' or '2 of 3' not in h['r']:bad.append(f'hist {h}')
         await pg.screenshot(path=f'{OUT}/prac_done.png')
+        # review fix 1: done card -> My notes -> Back -> Again must land in Sing Along, not a half-drill
+        await pg.click('#winRow [data-w=notes]');await pg.wait_for_timeout(400);await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300)
+        await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(300)
+        back=await pg.evaluate("({rec:!!document.querySelector('#rec')&&document.querySelector('#rec').offsetParent!==null,quit:!!document.querySelector('#pquit'),title:document.querySelector('#title').textContent})")
+        print('back to Sing Along',back)
+        if not back['rec'] or back['quit'] or back['title']!='Sing Along':bad.append(f'stuck in drill mode after My notes > Back > Again {back}')
+        # review fix 2: Next pressed while the first "hear it" is still waiting for her audio must not start a second sequence
+        await feed(pg,{'low':[2,3,11]});await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(300)
+        await run(pg,"()=>{pracClear();pracStart();pracSkip();return 1}");await pg.wait_for_timeout(1900)
+        stale=await pg.evaluate("({state:window.__prac.state,step:window.__prac.step})");print('after Next during decode',stale)
+        if stale['step']!='pat' or stale['state']!='hear':bad.append(f'stale hear-it restarted a sequence {stale}')
+        await pg.click('#pquit');await pg.wait_for_timeout(400);await feed(pg,{'low':[2,3,11]});await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(300)
         # again, then leave in the middle of a try (RF5)
-        await pg.click('#winRow [data-w=pagain]')
+        await pg.evaluate("window.__prac.state")
+        await run(pg,"()=>{pracStart();return 1}")
         for i in range(60):
             if (await pg.evaluate("window.__prac.state"))=='sing':break
             await pg.wait_for_timeout(300)
@@ -110,6 +123,11 @@ async def main():
         if not await pg.is_visible('#win .rc') or stopped['s']!='idle' or not stopped['m'] or not stopped['rec']:bad.append(f'quit {stopped}')
         await feed(pg,{})
         if await pg.locator('.rc-try [data-w=prac]').count():bad.append('Practise it! offered for an all-steady take (RF1)')
+        await pg.click('#winRow [data-w=notes]');await pg.wait_for_timeout(400)
+        cl=await pg.evaluate("[...document.querySelectorAll('#winX .bub')].map(b=>b.className)");print('steady take bubbles',set(cl))
+        if not cl or any('gold' not in c.split() for c in cl):bad.append(f'all-steady take is not all gold {set(cl)}')
+        if 'Every note was lovely' not in await pg.inner_text('#win'):bad.append('steady take header')
+        await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300)
         await pg.click('[data-w=again]');await pg.wait_for_timeout(200)
         # D. the grown-ups' report names the practice note, and history has the drill
         await feed(pg,{'low':[2,3,11]})
