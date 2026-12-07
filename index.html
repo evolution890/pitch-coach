@@ -11,14 +11,14 @@
 <link rel="icon" href="icon.png">
 <title>Piper's Pitch Coach</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Limelight&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful for an 8-year-old — pictures over words; grown-up detail kept behind a door
    IDEA: a little bird (and a rocket) that fly up and down with her voice across a sky of notes
    PICTURE: full-screen sky stage, character + glowing star target, confetti on success
    COLOUR and TYPE: cherry red, sky blue, sunny yellow; Fredoka for everything she reads
    LAYOUT: home of 3 big picture cards → one activity at a time → grown-ups room */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15121c);--ink:light-dark(#1d1a2f,#f4f1fb);--soft:light-dark(#6b6780,#a9a4bd);--line:light-dark(#ece9f2,#2a2636);--lane:light-dark(#f7f5fb,#1d1926);--card:light-dark(#ffffff,#26212f);--red:#e8364f;--sky:#3fa9e6;--sun:#ffc93c;--ok:light-dark(#2f6fed,#6f9bff);--near:light-dark(#e08a00,#f5a524);--off:light-dark(#d92b45,#ff6b81)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15121c);--ink:light-dark(#1d1a2f,#f4f1fb);--soft:light-dark(#6b6780,#a9a4bd);--line:light-dark(#ece9f2,#2a2636);--lane:light-dark(#f7f5fb,#1d1926);--card:light-dark(#ffffff,#26212f);--red:#e8364f;--sky:#3fa9e6;--sun:#ffc93c;--ok:light-dark(#2f6fed,#6f9bff);--near:light-dark(#e08a00,#f5a524);--off:light-dark(#d92b45,#ff6b81);--velvet:#8e1328;--velvet2:#a3172f;--deep:#2a0812;--deep2:#14040a;--gold:#d9a441;--glow:#ffd77a;--cream:#fbeedd;--rose:#e8a99a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 body{-webkit-user-select:none;user-select:none}
@@ -33,71 +33,70 @@ button:active{transform:scale(.96)}
 
 <!-- ================= HOME ================= -->
 <style>
-#home{min-height:100svh;background:var(--red);color:#fff;display:flex;flex-direction:column}
-.hello{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.hello h1{font-size:clamp(34px,6vw,58px)}
-.hello p{margin:6px 0 0;font:500 clamp(20px,3vw,26px) Fredoka,sans-serif}
-.starpill{background:#fff;color:#1d1a2f;border-radius:999px;padding:8px 20px;font:700 clamp(22px,3vw,30px) Fredoka,sans-serif;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
-.starpill svg{width:1.1em;height:1.1em}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.5vw,28px);margin:clamp(20px,4vw,40px) 0;flex:1}
-.card{border:0;border-radius:32px;min-height:clamp(170px,30vh,330px);flex-direction:column;justify-content:flex-end;padding:20px;color:#1d1a2f;box-shadow:0 10px 0 rgba(0,0,0,.18);position:relative;overflow:hidden;text-align:center}
-.card:active{transform:translateY(6px);box-shadow:0 4px 0 rgba(0,0,0,.18)}
-.card svg{position:absolute;inset:0 0 70px 0;width:100%;height:calc(100% - 70px)}
-.card .lbl{position:relative;display:flex;flex-direction:column}
-.card b{font:700 clamp(24px,3.4vw,34px)/1.05 Fredoka,sans-serif}
-.card .lbl span{font:500 16px Nunito,sans-serif;opacity:.8}
-.badge{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;font:700 16px Fredoka,sans-serif;padding:6px 14px;border-radius:999px;animation:bob 1.4s ease-in-out infinite;z-index:1}
+#home{min-height:100svh;background:radial-gradient(ellipse at 50% 28%,#4a1020 0%,var(--deep) 45%,var(--deep2) 100%);color:var(--cream);display:flex;flex-direction:column;position:relative;overflow:hidden}
+#home.pad{padding-top:max(58px,calc(env(safe-area-inset-top) + 46px));padding-left:max(104px,env(safe-area-inset-left));padding-right:max(104px,env(safe-area-inset-right))}
+.valance{position:absolute;left:0;right:0;top:0;height:46px;z-index:2;pointer-events:none}
+.curtain{position:absolute;top:0;height:100%;width:92px;z-index:1;pointer-events:none}
+.curtain.l{left:0}.curtain.r{right:0;transform:scaleX(-1)}
+.hello{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px}
+.hello .tops{display:contents}
+.marq{position:relative;grid-column:2;justify-self:center;font:400 clamp(26px,4.4vw,44px)/1 Limelight,Georgia,serif;letter-spacing:.08em;color:var(--glow);text-shadow:0 0 14px rgba(255,200,90,.55);white-space:nowrap;
+ padding:16px 34px 14px;border-radius:14px;background:linear-gradient(#3b0d18,#250710);border:3px solid var(--gold);box-shadow:0 0 30px rgba(255,196,90,.25)}
+.marq::before{content:'';position:absolute;inset:-9px;border-radius:20px;pointer-events:none;
+ background:radial-gradient(circle,#fff3c4 0 3.4px,transparent 4px) 0 0/22px 22px;-webkit-mask:linear-gradient(#000 0 0) top/100% 9px no-repeat,linear-gradient(#000 0 0) bottom/100% 9px no-repeat,linear-gradient(#000 0 0) left/9px 100% no-repeat,linear-gradient(#000 0 0) right/9px 100% no-repeat;
+ mask:linear-gradient(#000 0 0) top/100% 9px no-repeat,linear-gradient(#000 0 0) bottom/100% 9px no-repeat,linear-gradient(#000 0 0) left/9px 100% no-repeat,linear-gradient(#000 0 0) right/9px 100% no-repeat;filter:drop-shadow(0 0 3px #ffd77a);animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.65}}
+.hello p{grid-column:1/-1;justify-self:center;margin:2px 0 0;font:500 clamp(19px,2.6vw,23px) Fredoka,sans-serif;color:#f3c9b5}
+.bookbtn,.starpill{border:2px solid var(--gold);background:rgba(30,6,12,.75);color:var(--glow);border-radius:999px;font:600 clamp(20px,2.4vw,24px) Fredoka,sans-serif;min-height:60px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bookbtn{grid-column:1;grid-row:1;justify-self:start;padding:0 20px 0 14px;position:relative;box-shadow:none}
+.starpill{grid-column:3;grid-row:1;justify-self:end;padding:0 20px}
+.bookbtn svg{width:1.4em;height:1.4em}.starpill svg{width:1.1em;height:1.1em}
+.bookbtn i{position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:var(--glow);border:3px solid var(--deep);animation:bob 1.4s ease-in-out infinite}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.2vw,22px);margin:clamp(18px,3vw,28px) 0 10px;flex:1}
+.card{border:2px solid #c8923a;border-radius:22px;min-height:clamp(170px,30vh,330px);flex-direction:column;justify-content:center;gap:6px;padding:18px 14px;color:var(--cream);position:relative;text-align:center;
+ background:#3a0f1b linear-gradient(160deg,#4b1424,#2b0911);box-shadow:inset 0 0 0 5px #2b0911,inset 0 0 0 6px rgba(217,164,65,.55),0 10px 22px rgba(0,0,0,.45)}
+.card:active{transform:translateY(4px)}
+.card svg{width:clamp(70px,9vw,96px);height:clamp(70px,9vw,96px);color:var(--acc);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--acc) 45%,transparent))}
+.card .lbl{display:flex;flex-direction:column;gap:2px}
+.card b{font:400 clamp(20px,2.4vw,27px)/1.1 Limelight,Georgia,serif;letter-spacing:.02em;white-space:nowrap;color:#fff3df}
+.card .lbl span{font:500 16px Fredoka,Nunito,sans-serif;color:var(--rose)}
+.badge{position:absolute;top:-13px;left:50%;translate:-50% 0;rotate:-3deg;background:var(--glow);color:#3b0d18;font:600 16px Fredoka,sans-serif;padding:5px 14px;border-radius:12px;box-shadow:0 3px 0 #a8761f;animation:bob 1.4s ease-in-out infinite;z-index:1;white-space:nowrap}
 @keyframes bob{50%{transform:translateY(-4px)}}
-.c1{background:#bfe6ff}.c2{background:var(--sun)}.c3{background:#d9ccff}.c4{background:#c6f1d3}.c5{background:#ffc9dc}.c6{background:#ffdcb0}
-.tops{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.bookbtn{border:0;background:#fff;color:#1d1a2f;font:700 clamp(20px,2.6vw,26px) Fredoka,sans-serif;min-height:60px;padding:0 22px 0 16px;box-shadow:0 5px 0 rgba(0,0,0,.18);position:relative}
-.bookbtn svg{width:1.5em;height:1.5em}
-.bookbtn i{position:absolute;top:-4px;right:-4px;width:22px;height:22px;border-radius:50%;background:var(--sun);border:3px solid #fff;animation:bob 1.4s ease-in-out infinite}
+.c3{--acc:#ff6f91}.c6{--acc:#ffb86b}.c1{--acc:#ffd77a}.c2{--acc:#43d3c4}.c4{--acc:#a99bff}.c5{--acc:#ff5a6e}
 @media(max-width:1000px) and (min-width:701px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:clamp(170px,21vh,280px)}}
-.gate{align-self:center;border-color:rgba(255,255,255,.6);color:#fff;font-size:15px;min-height:44px;position:relative;overflow:hidden}
-.gate i{position:absolute;inset:0;width:0;background:rgba(255,255,255,.3)}
-@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}.card{min-height:160px;justify-content:center;text-align:left;padding:20px 24px}.card svg{inset:0 0 0 auto;width:45%;height:100%}.card .lbl{max-width:55%;align-self:center;margin-right:auto}.card{align-items:flex-start}}
+@media(max-width:1000px){.hello{grid-template-columns:1fr 1fr}.marq{grid-column:1/-1;grid-row:1}.bookbtn{grid-row:3;grid-column:1}.starpill{grid-row:3;grid-column:2}.hello p{grid-row:2}}
+.gate{align-self:center;border:0;color:#c98d80;font:500 15px Fredoka,sans-serif;letter-spacing:.06em;min-height:44px;position:relative;overflow:hidden}
+.gate i{position:absolute;inset:0;width:0;background:rgba(217,164,65,.3)}
+@media(max-width:700px){#home.pad{padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}.curtain{width:20px}
+ .marq{padding:12px 20px 10px}
+ .cards{grid-template-columns:minmax(0,1fr)}.card{min-height:120px;flex-direction:row;justify-content:flex-start;gap:16px;text-align:left;padding:16px 20px}.card svg{width:64px;height:64px;flex:none}.badge{left:auto;right:14px;translate:none}}
+@media (prefers-reduced-motion:reduce){.marq::before{animation:none}}
 </style>
-<section id="home" class="screen pad"><div class="wrap" style="display:flex;flex-direction:column;flex:1;width:100%">
+<section id="home" class="screen pad">
+<svg class="valance" viewBox="0 0 1024 46" preserveAspectRatio="none" aria-hidden="true"><path fill="#8e1328" d="M0 0H1024V28q-14 18-28.4 0t-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0-28.4 0V0z"/><rect y="25" width="1024" height="4" fill="#d9a441"/></svg>
+<svg class="curtain l" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="velv" x1="0" x2="1"><stop offset="0" stop-color="#5e0c1c"/><stop offset=".25" stop-color="#a3172f"/><stop offset=".5" stop-color="#6a0d1f"/><stop offset=".75" stop-color="#b01c35"/><stop offset="1" stop-color="#4a0816"/></linearGradient></defs><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
+<svg class="curtain r" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
+<div class="wrap" style="display:flex;flex-direction:column;flex:1;width:100%;position:relative;z-index:3">
   <div class="hello">
-    <div><h1>Hi Piper!</h1><p>What do you want to sing?</p></div>
-    <div class="tops"><button class="bookbtn" id="bookBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" fill="#3fa9e6" stroke="#1d5f8a" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6v13" stroke="#1d5f8a" stroke-width="1.4"/></svg><span>Stickers</span><i id="newDot" hidden></i></button>
-    <div class="starpill" aria-label="Stars collected"><svg viewBox="0 0 24 24"><path fill="#ffc93c" stroke="#e0a100" stroke-width="1.5" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span class="starN">0</span></div></div>
+    <div class="marq">PIPER'S STAGE</div><p>What's on tonight?</p>
+    <div class="tops"><button class="bookbtn" id="bookBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 11h8M8 14h5"/></g></svg><span>Playbill</span><i id="newDot" hidden></i></button>
+    <div class="starpill" aria-label="Stars collected"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span class="starN">0</span></div></div>
   </div>
   <div class="cards">
-    <button class="card c3" data-go="rocket"><span class="badge" id="startHere">Start here!</span><svg viewBox="0 0 200 140" aria-hidden="true">
-      <g stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"><path d="M40 120h40M60 100h40M80 80h40M100 60h40"/></g>
-      <g transform="translate(150 52) rotate(20)"><path d="M0 -40 C16 -24 16 8 11 20 L-11 20 C-16 8 -16 -24 0 -40z" fill="#fff"/><circle cy="-10" r="7" fill="#3fa9e6" stroke="#1d1a2f" stroke-width="2.5"/><path d="M-11 6 L-23 24 L-11 20z M11 6 L23 24 L11 20z" fill="#e8364f"/><path d="M-7 22 Q0 46 7 22z" fill="#ffc93c"/></g>
-      <g fill="#fff"><circle cx="30" cy="30" r="3"/><circle cx="110" cy="22" r="4"/><circle cx="180" cy="110" r="3"/></g></svg>
-      <span class="lbl"><b>Voice Rocket</b><span>Copy the notes and fly up high</span></span></button>
-    <button class="card c6" data-go="warm"><svg viewBox="0 0 200 140" aria-hidden="true">
-      <g transform="translate(62 66)"><path d="M0 8V62" stroke="#2f9e57" stroke-width="5" stroke-linecap="round"/><path d="M0 44q-18-4-22-18q16 0 22 14z" fill="#2fbf71"/>
-        <g fill="#ff7aa8"><circle cx="0" cy="-16" r="12"/><circle cx="15" cy="-5" r="12"/><circle cx="10" cy="13" r="12"/><circle cx="-10" cy="13" r="12"/><circle cx="-15" cy="-5" r="12"/></g><circle r="10" fill="#ffc93c"/></g>
-      <g transform="translate(140 64)"><rect x="-13" y="0" width="26" height="62" rx="5" fill="#fff"/><path d="M0 0v-8" stroke="#1d1a2f" stroke-width="3"/><path d="M0 -40C10 -28 9 -12 0 -10C-9 -12 -10 -28 0 -40z" fill="#ff9d2e"/><path d="M0 -30C5 -23 4 -14 0 -13C-4 -14 -5 -23 0 -30z" fill="#ffe27a"/></g>
-      <g transform="translate(168 30)"><ellipse rx="13" ry="10" fill="#ffc93c"/><path d="M-4 -9v18M4 -9v18" stroke="#1d1a2f" stroke-width="3"/><ellipse cx="-3" cy="-13" rx="7" ry="5" fill="#fff" opacity=".85"/><circle cx="9" cy="-2" r="2" fill="#1d1a2f"/></g></svg>
-      <span class="lbl"><b>Warm-ups</b><span>Get your voice ready</span></span></button>
-    <button class="card c1" data-go="sing"><svg viewBox="0 0 200 140" aria-hidden="true">
-      <path d="M20 110 Q60 60 100 85 T180 50" stroke="#2f6fed" stroke-width="8" fill="none" stroke-linecap="round" opacity=".5"/>
-      <g transform="translate(150 55)"><circle r="26" fill="#ffc93c"/><ellipse cx="-6" cy="6" rx="14" ry="9" fill="#f0a800"/><circle cx="8" cy="-8" r="6" fill="#fff"/><circle cx="10" cy="-8" r="3" fill="#1d1a2f"/><path d="M22 -2 L36 3 L22 8z" fill="#ff7a1a"/></g>
-      <g fill="#1d1a2f"><circle cx="48" cy="40" r="8"/><rect x="54" y="8" width="4" height="32"/><circle cx="82" cy="28" r="7"/><rect x="87" y="2" width="4" height="26"/></g></svg>
-      <span class="lbl"><b>Sing Along</b><span>Fly the bird with your voice</span></span></button>
-    <button class="card c2" data-go="game"><svg viewBox="0 0 200 140" aria-hidden="true">
-      <rect x="10" y="58" width="180" height="26" rx="13" fill="#fff" opacity=".55"/>
-      <path transform="translate(140 70) scale(2.2)" fill="#fff" stroke="#e0a100" stroke-width="1.2" d="M0 -12l3.5 7.6 8.3.8-6.3 5.5 1.8 8.2L0 6l-7.3 4.1 1.8-8.2-6.3-5.5 8.3-.8z"/>
-      <g transform="translate(64 72)"><circle r="22" fill="#e8364f"/><circle cx="7" cy="-7" r="5" fill="#fff"/><circle cx="9" cy="-7" r="2.5" fill="#1d1a2f"/><path d="M19 -1 L31 3 L19 7z" fill="#ff7a1a"/></g></svg>
-      <span class="lbl"><b>Catch the Star</b><span>Listen, then sing it back</span></span></button>
-    <button class="card c4" data-go="song"><svg viewBox="0 0 200 140" aria-hidden="true">
-      <path d="M86 14h96a14 14 0 0 1 14 14v44a14 14 0 0 1-14 14h-58l-18 18 3-18h-23a14 14 0 0 1-14-14v-44a14 14 0 0 1 14-14z" fill="#fff" opacity=".85"/>
-      <g fill="#1d1a2f"><circle cx="104" cy="68" r="7"/><rect x="109" y="40" width="3.5" height="28"/><circle cx="134" cy="56" r="7"/><rect x="139" y="28" width="3.5" height="28"/><circle cx="164" cy="44" r="7"/><rect x="169" y="18" width="3.5" height="26"/></g>
-      <g transform="translate(46 98)"><circle r="26" fill="#ffc93c"/><ellipse cx="-6" cy="6" rx="14" ry="9" fill="#f0a800"/><circle cx="8" cy="-8" r="6" fill="#fff"/><circle cx="10" cy="-8" r="3" fill="#1d1a2f"/><path d="M22 -7 L36 -5 L22 1z" fill="#ff7a1a"/><path d="M22 2 L34 5 L22 7z" fill="#ff7a1a"/></g></svg>
-      <span class="lbl"><b>Echo Songs</b><span>Sing songs back, bit by bit</span></span></button>
-    <button class="card c5" data-go="kara"><svg viewBox="0 0 200 140" aria-hidden="true">
-      <g opacity=".75"><rect x="20" y="96" width="44" height="12" rx="6" fill="#fff"/><rect x="70" y="78" width="30" height="12" rx="6" fill="#fff"/><rect x="106" y="60" width="54" height="12" rx="6" fill="#fff"/><rect x="166" y="78" width="26" height="12" rx="6" fill="#fff"/></g>
-      <g transform="translate(70 62) rotate(-25)"><rect x="-7" y="6" width="14" height="46" rx="7" fill="#1d1a2f"/><circle r="18" fill="#e8364f"/><path d="M-12 -6h24M-14 2h28" stroke="#fff" stroke-width="2.5" opacity=".6"/></g>
-      <g fill="#1d1a2f"><circle cx="150" cy="34" r="7"/><rect x="155" y="8" width="3.5" height="26"/><circle cx="176" cy="26" r="6"/><rect x="180" y="2" width="3.5" height="24"/></g></svg>
-      <span class="lbl"><b>Karaoke</b><span>Sing the whole song</span></span></button>
+    <button class="card c3" data-go="rocket"><span class="badge" id="startHere">Start here!</span><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="14" width="24" height="38" rx="12"/><path d="M38 30h24M38 38h24" opacity=".5"/><path d="M30 40c0 14 9 22 20 22s20-8 20-22"/><path d="M50 62v18M36 84h28"/></g><path d="M80 12l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-4.8 7-.8z" fill="currentColor"/></svg>
+      <span class="lbl"><b>Audition</b><span>Find your key and range</span></span></button>
+    <button class="card c6" data-go="warm"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><rect x="22" y="20" width="56" height="46" rx="6"/><path d="M14 84h72M30 66v18M70 66v18"/></g><g fill="currentColor"><circle cx="26" cy="13" r="4"/><circle cx="38" cy="13" r="4"/><circle cx="50" cy="13" r="4"/><circle cx="62" cy="13" r="4"/><circle cx="74" cy="13" r="4"/><circle cx="15" cy="28" r="4"/><circle cx="85" cy="28" r="4"/><circle cx="15" cy="42" r="4"/><circle cx="85" cy="42" r="4"/><circle cx="15" cy="56" r="4"/><circle cx="85" cy="56" r="4"/></g><path d="M44 46c0 8 12 8 12 0M42 38h4M54 38h4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>
+      <span class="lbl"><b>Vocal Warm-up</b><span>In the dressing room</span></span></button>
+    <button class="card c1" data-go="sing"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30L8 92h66L54 30z" fill="currentColor" opacity=".18"/><g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M28 12h28l-4 20H32z"/><path d="M42 12V4M60 22l10-6M24 22l-10-6"/></g><ellipse cx="41" cy="88" rx="30" ry="5" fill="currentColor" opacity=".35"/></svg>
+      <span class="lbl"><b>Spotlight</b><span>Sing anything you like</span></span></button>
+    <button class="card c2" data-go="game"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14l9 19 21 2.5-15.5 14.5 4.5 21-19-10.5-19 10.5 4.5-21L19 35.5 40 33z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M50 30l4 9 10 1-7.5 7 2 10-8.5-5-8.5 5 2-10-7.5-7 10-1z" fill="currentColor"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M84 18v10M79 23h10M16 66v8M12 70h8"/></g></svg>
+      <span class="lbl"><b>Catch the Star</b><span>Hear a note, sing it back</span></span></button>
+    <button class="card c4" data-go="song"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M22 12h42l14 14v62H22z"/><path d="M64 12v14h14"/></g><g stroke="currentColor" stroke-width="2" opacity=".5"><path d="M30 40h40M30 48h40M30 56h40M30 64h40M30 72h40"/></g><g fill="currentColor"><ellipse cx="38" cy="64" rx="5" ry="4"/><ellipse cx="58" cy="52" rx="5" ry="4"/><path d="M42 64V40h3v24zM62 52V30h3v22z"/><path d="M42 40l23-10v5l-23 10z"/></g></svg>
+      <span class="lbl"><b>Rehearsal</b><span>Learn a song line by line</span></span></button>
+    <button class="card c5" data-go="kara"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 10h80" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M12 12c4 30 2 58 6 78h18c-6-18-10-48-6-78z" fill="currentColor"/><path d="M88 12c-4 30-2 58-6 78H64c6-18 10-48 6-78z" fill="currentColor"/><path d="M30 12q20 14 40 0" fill="currentColor" opacity=".85"/><path d="M50 46l4 8.5 9.5 1-7 6.5 2 9.5-8.5-4.8-8.5 4.8 2-9.5-7-6.5 9.5-1z" fill="currentColor" opacity=".9"/></svg>
+      <span class="lbl"><b>Showtime!</b><span>Sing the whole song</span></span></button>
   </div>
-  <button class="gate" id="gate"><i></i><span>Grown-ups: press and hold</span></button>
+  <button class="gate" id="gate"><i></i><span>Backstage · grown-ups press and hold</span></button>
 </div></section>
 
 <!-- ================= STAGE ================= -->
