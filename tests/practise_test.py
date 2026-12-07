@@ -22,7 +22,7 @@ async def run(pg,fn,arg=None):
     await pg.add_script_tag(content=f"try{{window.__r=({fn})({json.dumps(arg)})}}catch(e){{window.__r={{error:String(e)}}}}")
     return await pg.evaluate('window.__r')
 async def feed(pg,o):
-    await run(pg,"(o)=>{const P=("+MAKE+")(o);simTake(P)}",o);await pg.wait_for_timeout(3000)
+    await run(pg,"(o)=>{const P=("+MAKE+")(o);simTake(P)}",o);await pg.wait_for_timeout(3800)
 async def main():
     bad=[]
     async with async_playwright() as p:
@@ -41,7 +41,36 @@ async def main():
         if 'practise it' not in tip.lower():bad.append('tip does not name the note')
         if re.search(r'\d',await pg.inner_text('#win')):bad.append('digits on the card')
         await pg.screenshot(path=f'{OUT}/prac_card.png')
-        await pg.click('[data-w=again]');await pg.wait_for_timeout(200)
+        # B. My notes
+        await pg.click('[data-w=notes]');await pg.wait_for_timeout(500)
+        nb=await pg.evaluate("[...document.querySelectorAll('#winX .bub')].map(b=>b.className)");want=await run(pg,"()=>analyze(lastTake()).notes.filter(n=>n.t1-n.t0>=.3).length")
+        print('bubbles',len(nb),'of',want,nb[:6])
+        if len(nb)!=want or not len(nb):bad.append(f'bubble count {len(nb)} vs {want}')
+        if sum('pick' in c.split() for c in nb)!=1:bad.append('exactly one pick ring')
+        if not any('up' in c.split() for c in nb):bad.append('no aim-higher bubble')
+        if not any('gold' in c.split() for c in nb):bad.append('no gold bubble')
+        if re.search(r'\d',await pg.inner_text('#win')):bad.append('digits in My notes')
+        await pg.screenshot(path=f'{OUT}/prac_notes.png')
+        ups=pg.locator('#winX .bub.up:not(.pick)')
+        if await ups.count():
+            await ups.first.click();await pg.wait_for_timeout(300)
+            if await pg.locator('#winX .bub.pick').count()!=1:bad.append('tapping a shaky bubble moves the ring')
+        await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300)
+        if not await pg.is_visible('#win .rc'):bad.append('Back brings the card back')
+        # RF2: a saved take with no audio still opens and plays bubbles with the piano
+        r2=await run(pg,"async()=>{const r=lastTake();SHOW={r:{pts:r.pts,dur:r.dur,card:r.card},blob:null};notesOpen();await new Promise(x=>setTimeout(x,300));const b=document.querySelector('#winX .bub');b.click();await new Promise(x=>setTimeout(x,300));return document.querySelectorAll('#winX .bub').length}")
+        print('no-audio bubbles',r2)
+        if not r2 or isinstance(r2,dict):bad.append(f'no-audio take {r2}')
+        # RF4: 40 notes on a phone width still scroll and keep the buttons reachable
+        pp=await ctx.new_page();await pp.set_viewport_size({'width':390,'height':844});await pp.add_init_script(INIT);await pp.goto(URL);await pp.wait_for_timeout(300)
+        await pp.evaluate("localStorage.setItem('pc.range',JSON.stringify({lo:55,hi:74}))");await pp.click('[data-go=sing]');await pp.wait_for_timeout(600)
+        await run(pp,"(o)=>{const P=[];let t=0;for(let i=0;i<40;i++){for(let x=0;x<.4;x+=.025)P.push({t:t+x,m:x<.32?60+(i%5)*2-(i%7===3?.4:0):null});t+=.4}simTake(P)}")
+        await pp.wait_for_timeout(3000);await pp.click('#winRow [data-w=notes]');await pp.wait_for_timeout(500)
+        n40=await pp.locator('#winX .bub').count();bx=await pp.locator('#winRow [data-w=home]').bounding_box()
+        print('phone bubbles',n40,'home button',bx and round(bx['y']))
+        if n40<15 or not bx or bx['y']+bx['height']>844+2:bad.append(f'phone layout {n40} {bx}')
+        await pp.screenshot(path=f'{OUT}/prac_notes_phone.png');await pp.close()
+        await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300);await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(200)
         await feed(pg,{})
         if await pg.locator('.rc-try [data-w=prac]').count():bad.append('Practise it! offered for an all-steady take (RF1)')
         await pg.click('[data-w=again]');await pg.wait_for_timeout(200)
