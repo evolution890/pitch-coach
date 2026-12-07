@@ -199,7 +199,7 @@ button:active{transform:scale(.96)}
 audio{width:100%;margin-top:6px}
 .score{background:var(--sun);color:#1d1a2f}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-.tiles b{display:block;font:600 clamp(26px,4vw,40px)/1.05 Fredoka,sans-serif;white-space:nowrap}.tiles span{font-weight:600;font-size:14px}
+.tiles>div{min-width:0}.tiles b{display:block;font:600 clamp(24px,3.2vw,36px)/1.1 Fredoka,sans-serif;overflow-wrap:anywhere}.tiles span{display:block;font-weight:600;font-size:14px;line-height:1.3;margin-top:4px}
 .stars em{font-style:normal;opacity:.25}
 .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,48px)}
 .tips{list-style:none;padding:0;margin:0;display:grid;gap:14px}.tips li{padding-left:16px;border-left:4px solid var(--red)}.tips b{display:block}
@@ -226,7 +226,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 .wk{flex:1;border:1px solid #c9c4d6;background:#fff;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px Nunito,sans-serif;color:#8a8599;cursor:pointer;touch-action:manipulation}
 .bk{position:absolute;top:0;height:60%;background:#1d1a2f;border-radius:0 0 6px 6px;z-index:1;cursor:pointer;touch-action:manipulation}
 .wk.dn,.bk.dn{background:var(--sun)}
-@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em}.stack td:empty{display:none}}
 </style>
 <section id="grown" class="screen" hidden style="-webkit-user-select:text;user-select:text">
@@ -1064,9 +1064,11 @@ function stats(r){
   const an=analyze(r),best=Math.max(inTune,an?an.inTuneSelf:0);
   return{segs,lo,hi,inTune,lean,wob,best,stars:1+(best>=.55)+(best>=.75)}}
 function drawRes(){
-  const s=$('#roll'),w=s.clientWidth,h0=s.clientHeight;if(!w||!h0)return;const r=RES;if(!r){s.innerHTML='';return}const st=stats(r);
+  const s=$('#roll'),w=s.clientWidth;let h0=s.clientHeight;if(!w||!h0)return;const r=RES;if(!r){s.innerHTML='';return}const st=stats(r);
   let lo=(st?st.lo:60)-2,hi=(st?st.hi:67)+2;if(r.mel){lo=Math.min(lo,...r.mel.map(n=>n.m-1));hi=Math.max(hi,...r.mel.map(n=>n.m+1))}while(hi-lo<9){lo--;hi++}
-  const nL=hi-lo+1,h=h0/nL,K=w<520?42:58,x=t=>K+6+(t/r.dur)*(w-K-14),y=m=>h0-(m-lo+0.5)*h;let g='';
+  // a take that spans many notes gets a taller roll, so each row stays at least 15 px
+  const nL=hi-lo+1,mh=`max(clamp(240px,36vh,380px),${Math.min(nL*15,1100)}px)`;if(s.parentNode.style.minHeight!==mh){s.parentNode.style.minHeight=mh;h0=s.clientHeight}
+  const h=h0/nL,K=w<520?42:58,x=t=>K+6+(t/r.dur)*(w-K-14),y=m=>h0-(m-lo+0.5)*h;let g='';
   const an=analyze(r);
   for(let m=lo;m<=hi;m++){const tp=h0-(m-lo+1)*h,b=isBlack(m);if(an&&an.scale.has(pcOf(m-an.off/100)))g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--sun)" opacity=".16"/>`;if(b)g+=`<rect x="${K}" y="${tp}" width="${w-K}" height="${h}" fill="var(--line)" opacity=".55"/>`;
     g+=`<g data-m="${m}"><rect x="0" y="${tp+.5}" width="${b?K*.62:K}" height="${h-1}" rx="3" fill="${b?'var(--ink)':'var(--card)'}" stroke="var(--line)"/>`;
@@ -1077,7 +1079,8 @@ function drawRes(){
   for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
     P[cls((b.m-Math.round(b.m))*100)]+=`M${x(a.t).toFixed(1)} ${y(a.m).toFixed(1)}L${x(b.t).toFixed(1)} ${y(b.m).toFixed(1)}`}
   for(const k of ['ok','near','off'])g+=`<path d="${P[k]}" stroke="var(--${k})" stroke-width="${w<520?3:4}" stroke-linecap="round" fill="none"/>`;
-  if(an)for(const n of an.notes){if(!n.out&&!n.scoop)continue;const cx=(x(n.t0)+x(n.t1))/2,cy=y(n.m);
+  let lastSc=-99;
+  if(an)for(const n of an.notes){if(!n.out&&!n.scoop)continue;if(!n.out){if(x(n.t0)-lastSc<14)continue;lastSc=x(n.t0)}const cx=(x(n.t0)+x(n.t1))/2,cy=y(n.m);
     g+=n.out?`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${Math.max(10,(x(n.t1)-x(n.t0))/2+6).toFixed(1)}" ry="${Math.max(10,h*.7).toFixed(1)}" fill="none" stroke="var(--red)" stroke-width="2.5"><title>${nm(Math.round(n.m))}: not in her key</title></ellipse>`:`<text x="${x(n.t0).toFixed(1)}" y="${(cy+h*.9+10).toFixed(1)}" text-anchor="middle" font-size="13" fill="var(--soft)">↗<title>scooped up</title></text>`}
   g+=`<line id="ph" x1="${K}" x2="${K}" y1="0" y2="${h0}" stroke="var(--red)" stroke-width="2" opacity="0"/>`;s.innerHTML=g}
 new ResizeObserver(drawRes).observe($('#roll'));
