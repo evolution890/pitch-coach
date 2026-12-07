@@ -172,7 +172,24 @@ async def sfx(b):
     else:check('sfx_toggle',False,'no #sfxOn')
     await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx}
+WATCH="""(()=>{window.__cl=[];const w=document.querySelector('#win');new MutationObserver(()=>{if(!w.classList.contains('closed'))return;const t0=performance.now();
+  (function f(){const c=w.querySelector('.curtain.l'),r=c.getBoundingClientRect(),W=w.getBoundingClientRect();window.__cl.push(r.left-W.left);if(performance.now()-t0<900)requestAnimationFrame(f)})()}).observe(w,{attributes:true,attributeFilter:['class']})})()"""
+async def review(b):
+    pg=await open_page(b,1024,768);await pg.evaluate(WATCH)
+    await sing_card(pg);await pg.wait_for_timeout(1200)
+    cl=await pg.evaluate("window.__cl");check('fix_curtain_slides',len(cl)>3 and min(cl)<-40 and abs(cl[-1])<2,[round(x) for x in cl[:4]]+['…',round(cl[-1]) if cl else None])
+    px=await pg.evaluate("""(async()=>{document.querySelector('#win .winbox').style.visibility='hidden';await new Promise(r=>requestAnimationFrame(r));const w=document.querySelector('#win').getBoundingClientRect();return [w.left+w.width/2-30,w.top+w.height/2]})()""")
+    shot=await pg.screenshot(clip={'x':px[0]-1,'y':px[1]-1,'width':2,'height':2})
+    from PIL import Image;from io import BytesIO
+    c=Image.open(BytesIO(shot)).convert('RGB').getpixel((1,1));check('fix_curtain_no_gap',c[0]>90 and c[0]>2*c[1],c);await pg.evaluate("document.querySelector('#win .winbox').style.visibility=''")
+    st=parse(await pg.evaluate("getComputedStyle(document.querySelector('#winSt')).color"))
+    check('fix_star_contrast',ratio(st,parse('rgb(251,238,221)'))>=3,st)
+    await pg.click('#rec');await pg.wait_for_timeout(150)
+    r=await pg.evaluate("[window.__cc.closed,window.__mute()<=performance.now()+50]")
+    check('fix_leave_by_ctl',r==[False,True],r)
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
