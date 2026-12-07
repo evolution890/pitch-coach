@@ -75,7 +75,7 @@ async def main():
         await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300)
         stars0=int(await pg.evaluate("document.querySelector('.starN').textContent"))
         await pg.add_script_tag(content="""window.__saw={up:false,say:[]};setInterval(()=>{if(window.__drv===false)return;const P=window.__prac;if(!P||P.state!=='sing'){window.__voice=null;return}
-          if(P.hint==='up')window.__saw.up=true;const t=document.querySelector('#msg').textContent;if(!window.__saw.say.includes(t))window.__saw.say.push(t);
+          if(P.hint==='up')window.__saw.up=true;if(P.step==='pat'&&P.bx!=null){window.__saw.bxs=window.__saw.bxs||{};window.__saw.bxs[P.pi]=[P.bx,P.tx]}const t=document.querySelector('#msg').textContent;if(!window.__saw.say.includes(t))window.__saw.say.push(t);
           window.__voice={m:P.step==='note'?P.k+(P.tries===0?-.8:0):P.nb[Math.min(P.pi,P.nb.length-1)]}},30)""")
         await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(600)
         if await pg.is_visible('#win'):bad.append('drill kept the card open')
@@ -91,6 +91,14 @@ async def main():
         if st['hits']!=2 or st['lit']!=[False,True,True]:bad.append(f'hits {st}')
         if not all(st['plit']) or len(st['plit'])!=st['nb']:bad.append(f'pattern {st}')
         if not saw['up']:bad.append('no higher hint on the low try')
+        bxs=saw.get('bxs') or {}
+        print('pattern bird x by note',bxs)
+        if len(bxs)<2:bad.append(f'pattern bird x not seen {bxs}')
+        else:
+            ks=sorted(bxs,key=int);xs=[bxs[k][0] for k in ks];ts=[bxs[k][1] for k in ks]
+            # the bird travels along the notes left to right, and sits on the note she is singing (not stuck at one x)
+            if not all(b>a+20 for a,b in zip(xs,xs[1:])):bad.append(f'bird does not move horizontally {xs}')
+            if any(abs(b-t)>40 for b,t in zip(xs,ts)):bad.append(f'bird not at its note {xs} {ts}')
         if any(re.search(r'\d',t) for t in saw['say']):bad.append(f'digits in drill messages {saw["say"]}')
         card=await pg.inner_text('#win');print('done card',card.replace('\n',' | '))
         if re.search(r'\d',card):bad.append('digits on the done card')

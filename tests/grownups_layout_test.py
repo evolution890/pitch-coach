@@ -11,6 +11,9 @@ H=[{'d':'12/7','a':'Practise it','r':'A4 (a little low): 2 of 3 hits, notes 3 of
 CHECK="""()=>{const bad=[];document.querySelectorAll('.wrap.two').forEach(w=>{const cols=[...w.children].map(c=>c.getBoundingClientRect());
   [...w.children].forEach((c,i)=>{const cr=cols[i];c.querySelectorAll('*').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;
     if(r.right>cr.right+1&&getComputedStyle(e).position!=='absolute')bad.push((c.querySelector('h2')||{}).textContent+': '+e.tagName+' sticks out '+Math.round(r.right-cr.right)+'px')})})});return bad.slice(0,6)}"""
+# Progress and Settings used to sit only ~40px apart, so the table's text looked like it touched Settings: keep a clear gutter between them
+GAP="""()=>{const w=document.querySelector('.prog').closest('.wrap.two'),[a,b]=[...w.children].map(c=>c.getBoundingClientRect());if(b.top>=a.bottom-1)return null;
+  const t=document.querySelector('.prog').getBoundingClientRect();return Math.round(b.left-t.right)}"""
 async def main():
     bad=[]
     async with async_playwright() as p:
@@ -23,6 +26,8 @@ async def main():
             await pg.mouse.move(bb['x']+20,bb['y']+10);await pg.mouse.down();await pg.wait_for_timeout(1700);await pg.mouse.up();await pg.wait_for_timeout(500)
             r=await pg.evaluate(CHECK);print(vw,vh,r)
             if r:bad.append(f'{vw}x{vh}: {r}')
+            gap=await pg.evaluate(GAP);print('  gap between Progress and Settings',gap)
+            if gap is not None and gap<64:bad.append(f'{vw}x{vh}: Progress/Settings gutter only {gap}px')
             await pg.screenshot(path=f'{OUT}/grown_layout_{vw}.png',full_page=True);await pg.close()
         await b.close()
     print('FAIL' if bad else 'PASS',bad)

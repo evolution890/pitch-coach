@@ -209,6 +209,7 @@ audio{width:100%;margin-top:6px}
 .tiles>div{min-width:0}.tiles b{display:block;font:600 clamp(24px,3.2vw,36px)/1.1 Fredoka,sans-serif;overflow-wrap:anywhere}.tiles span{display:block;font-weight:600;font-size:14px;line-height:1.3;margin-top:4px}
 .stars em{font-style:normal;opacity:.25}
 .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,48px)}
+.two.wideL{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(56px,7vw,96px)}
 .tips{list-style:none;padding:0;margin:0;display:grid;gap:14px}.tips li{padding-left:16px;border-left:4px solid var(--red)}.tips b{display:block}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--soft)}
 td.n,th.n{text-align:right;white-space:nowrap}
@@ -236,7 +237,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 .wk{flex:1;border:1px solid #c9c4d6;background:#fff;border-radius:0 0 8px 8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px Nunito,sans-serif;color:#8a8599;cursor:pointer;touch-action:manipulation}
 .bk{position:absolute;top:0;height:60%;background:#1d1a2f;border-radius:0 0 6px 6px;z-index:1;cursor:pointer;touch-action:manipulation}
 .wk.dn,.bk.dn{background:var(--sun)}
-@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.two,.two.wideL{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em}.stack td:empty{display:none}}
 </style>
 <section id="grown" class="screen" hidden style="-webkit-user-select:text;user-select:text">
@@ -264,7 +265,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
       <div class="row2"><button id="copy">Copy report for Claude</button><label class="btnl">Analyze a recording<input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac"></label></div>
       <p class="note">Paste the report into your chat with Claude for a lesson plan.</p></div>
   </div></section>
-  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap two">
+  <section class="band" style="border-top:1px solid var(--line)"><div class="wrap two wideL">
     <div><h2 class="t">Progress</h2>
       <table class="prog"><thead><tr><th>Date</th><th>Activity</th><th class="n">Result</th><th>Range</th></tr></thead><tbody id="hist"></tbody></table>
       <p class="note">Saved on this device only. Audio never leaves the device.</p></div>
@@ -665,7 +666,7 @@ function pracTick(now,dt){if(PR.state!=='sing')return;const tol=SONG_TOL[store.g
   if(cur!=null){const e=fold(cur-tg)*100;
     if(Math.abs(e)<=tol){PR.hold+=dt;PR.off=0;PR.hint=null;if(!pat)say('Hold it…','Keep going!')}
     else{PR.hold=0;PR.off+=dt;if(PR.off>=300){PR.hint=e<0?'up':'down';if(!pat)say(e<0?'⬆ A little higher':'⬇ A little lower','')}}}
-  if(pat){if(PR.hold>=SHOLD){PR.plit[PR.pi]=true;PR.pi++;PR.hold=0;burst(14,false,W*(.25+.5*PR.pi/PR.nb.length),H*.4);if(PR.pi>=PR.nb.length)return pracPatEnd()}
+  if(pat){if(PR.hold>=SHOLD){PR.plit[PR.pi]=true;PR.pi++;PR.hold=0;burst(14,false,W*(.25+.5*(PR.pi-1)/Math.max(1,PR.nb.length-1)),H*.4);if(PR.pi>=PR.nb.length)return pracPatEnd()}
     if(now-PR.t0>(PR.nb.length*2+2)*1000)pracPatEnd();return}
   if(PR.hold>=1000){PR.hits++;PR.lit[PR.tries]=true;PR.state='rest';burst(30);chime();say('Lovely!','⭐');pAt(1300,pracTryEnd);return}
   if(now-PR.t0>4000){PR.state='rest';say('Good try!','');pAt(1300,pracTryEnd)}}
@@ -679,7 +680,9 @@ function pracPatEnd(){PR.ptries++;const all=PR.plit.length&&PR.plit.every(Boolea
 function pracDone(){pracClear();PR.state='done';PR.step='done';const why={low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly',hunt:'landed off'}[PR.why],pl=PR.plit.filter(Boolean).length;
   addStars(1);logHist({a:'Practise it',r:`${nm(PR.k)} (${why}): ${PR.hits} of 3 hits${PR.ptries?`, notes ${pl} of ${PR.nb.length}`:''}`});burst(50);
   winCard(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Again','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 Sing more','b-sky'],['home','Home','b-white']])}
-function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),bx=birdX(),tg=pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k,
+function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),patX=i=>W*(.25+.5*i/Math.max(1,PR.nb.length-1)),tg=pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k,
+    // in the pattern step the bird flies along the bubbles, left to right, to the one she is singing; with one note it stays put
+    tx=pat?patX(Math.min(PR.pi,PR.nb.length-1)):birdX(),bx=(PR.bx==null||!pat||PR.bx===undefined)?tx:PR.bx+(tx-PR.bx)*Math.min(1,(now-(PR.bt||now))/160),
     // she may sing the note an octave (or more) away, which counts: the bird is drawn on the octave nearest the target so it always meets her voice
     fy=m=>y(tg+fold(m-tg));
   g.font='600 13px Nunito,sans-serif';g.textAlign='left';
@@ -690,11 +693,12 @@ function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=
     const sx=W*.84,sr=br*1.5*(PR.state==='hear'?1+Math.sin(now/90)*.1:1);starPath(g,sx,ty,sr);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();
     const f=Math.min(1,PR.hold/1000);if(f>0){g.lineWidth=8;g.lineCap='round';g.strokeStyle='#2fbf71';g.beginPath();g.arc(sx,ty,sr*1.35,-Math.PI/2,-Math.PI/2+f*Math.PI*2);g.stroke()}
     if(PR.hint&&PR.state==='sing'){g.fillStyle='rgba(240,138,36,.9)';g.font=`700 ${Math.round(br*1.6)}px Fredoka,Nunito,sans-serif`;g.textAlign='center';g.fillText(PR.hint==='up'?'⬆':'⬇',sx-sr*2.6,ty+br*.55);g.textAlign='left'}}
-  else PR.nb.forEach((m,i)=>{const x=W*(.25+.5*i/Math.max(1,PR.nb.length-1)*(PR.nb.length>1?1:0)),yy=y(m),r=br*1.1*(PR.playing===i?1.3:1);
+  else PR.nb.forEach((m,i)=>{const x=patX(i),yy=y(m),r=br*1.1*(PR.playing===i?1.3:1);
     if(PR.plit[i]){starPath(g,x,yy,r*1.3);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
     g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=PR.playing===i?'#ffc93c':'#fff';g.fill();g.lineWidth=4;g.strokeStyle=PR.state==='sing'&&PR.pi===i?'#e0a100':'rgba(29,26,47,.2)';g.stroke()});
-  g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
-  for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;const xa=bx-(now-a.t)/5000*bx*.92,xb=bx-(now-b.t)/5000*bx*.92;if(xb<0)continue;
+  PR.bx=bx;PR.bt=now;PR.tx=tx;
+  const tail=pat?W*.2:bx;g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
+  for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;const xa=bx-(now-a.t)/5000*tail*.92,xb=bx-(now-b.t)/5000*tail*.92;if(xb<0)continue;
     const e=Math.abs(fold(b.m-tg)*100);g.strokeStyle=e<=tol?C.ok:e<=tol+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,fy(a.m));g.lineTo(xb,fy(b.m));g.stroke()}
   g.globalAlpha=1;const m=cur;if(m!=null)lastY=Math.max(br,Math.min(H-br,fy(m)));else if(lastY==null)lastY=H*.55;
   PR.by=lastY;PR.ty=y(tg);PR.pps=usable/span;PR.cur=cur; // for tests
