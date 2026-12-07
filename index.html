@@ -968,8 +968,8 @@ function drawKara(g,now,light){
   const kn=KB.state==='play'?N.find(n=>st>=n.t0&&st<n.t1):null,kon=!!kn&&cur!=null&&Math.abs(karaErr(cur,kn.m))<=tol;
   for(const n of N){const xa=x(n.t0),xb=x(n.t1)-3;if(xb<-20||xa>W+20)continue;const yy=y(n.m),on=st>=n.t0&&st<n.t1;
     g.beginPath();g.roundRect?g.roundRect(xa,yy-bh/2,Math.max(6,xb-xa),bh,bh/2):g.rect(xa,yy-bh/2,Math.max(6,xb-xa),bh);
-    g.fillStyle=n.hit?'#ffc93c':on&&kon?'#8fe3b4':on?'#fff':light?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)';g.fill();
-    g.lineWidth=on?4:2;g.strokeStyle=n.hit?'#e0a100':on?'#e8364f':light?'rgba(29,26,47,.2)':'rgba(255,255,255,.3)';g.stroke();
+    g.fillStyle=n.hit?'#ffc93c':on&&kon?'#8fe3b4':on?'#fbeedd':light?'rgba(255,255,255,.85)':'rgba(251,238,221,.6)';g.fill();
+    g.lineWidth=on?4:2;g.strokeStyle=n.hit?'#e0a100':on?'#d9a441':light?'rgba(29,26,47,.2)':'rgba(255,255,255,.3)';g.stroke();
     if(n.hit){starPath(g,xa+Math.min(bh*.7,(xb-xa)/2),yy,bh*.45);g.fillStyle='#fff';g.fill()}}
   // her voice trail
   g.lineWidth=Math.max(5,bh*.3);g.lineCap='round';
@@ -1172,13 +1172,18 @@ function burst(n,atStar,x0,y0){const x=x0??(atStar?W*.84:birdX()),y=y0??lastY??H
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*6;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,c:['#e8364f','#ffc93c','#3fa9e6','#8b5cf6','#2fbf71'][i%5],r:3+Math.random()*4})}}
 function starPath(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath()}
 // "You're on it": a soft green halo behind the bird while she is within the note's tolerance, so the cue is to stay put.
-function glow(g,x,y,r,now){const R=r*(1.9+Math.sin(now/180)*.12),gr=g.createRadialGradient(x,y,r*.6,x,y,R);gr.addColorStop(0,'rgba(47,191,113,.75)');gr.addColorStop(1,'rgba(47,191,113,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+function glow(g,x,y,r,now){const R=r*(2.1+Math.sin(now/180)*.12),gr=g.createRadialGradient(x,y,r*.6,x,y,R);gr.addColorStop(0,'rgba(47,191,113,.9)');gr.addColorStop(1,'rgba(47,191,113,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
 function bird(g,x,y,r,tilt,alpha,wing){g.save();g.globalAlpha=alpha;g.translate(x,y);g.rotate(tilt);
   g.fillStyle='#ffc93c';g.beginPath();g.arc(0,0,r,0,7);g.fill();
   g.fillStyle='#f0a800';g.beginPath();g.ellipse(-r*.25,r*.2+wing*r*.25,r*.55,r*.35,-.3,0,7);g.fill();
   g.fillStyle='#fff';g.beginPath();g.arc(r*.32,-r*.3,r*.28,0,7);g.fill();
   g.fillStyle='#1d1a2f';g.beginPath();g.arc(r*.4,-r*.3,r*.14,0,7);g.fill();
-  g.fillStyle='#ff7a1a';g.beginPath();g.moveTo(r*.85,-r*.1);g.lineTo(r*1.45,r*.08);g.lineTo(r*.85,r*.28);g.fill();g.restore()}
+  g.fillStyle='#ff7a1a';g.beginPath();g.moveTo(r*.85,-r*.1);g.lineTo(r*1.45,r*.08);g.lineTo(r*.85,r*.28);g.fill();
+  // top hat and bow tie: she's the star of the show
+  g.fillStyle='#1a1014';g.beginPath();g.ellipse(0,-r*.86,r*.62,r*.13,0,0,7);g.fill();g.fillRect(-r*.36,-r*1.62,r*.72,r*.78);
+  g.fillStyle='#e8364f';g.fillRect(-r*.36,-r*1.04,r*.72,r*.15);
+  g.beginPath();g.moveTo(r*.2,r*.98);g.lineTo(r*-.12,r*.8);g.lineTo(r*-.12,r*1.16);g.closePath();g.moveTo(r*.2,r*.98);g.lineTo(r*.52,r*.8);g.lineTo(r*.52,r*1.16);g.closePath();g.fill();
+  g.beginPath();g.arc(r*.2,r*.98,r*.08,0,7);g.fill();g.restore()}
 function rocket(g,x,y,r,alpha,flame){g.save();g.globalAlpha=alpha;g.translate(x,y);g.rotate(Math.PI/2*.9);const s=r/22;g.scale(s,s);
   g.fillStyle='#ffc93c';g.beginPath();g.moveTo(-8,22);g.quadraticCurveTo(0,22+18*flame,8,22);g.fill();
   g.fillStyle='#fff';g.beginPath();g.moveTo(0,-40);g.bezierCurveTo(16,-24,16,8,11,22);g.lineTo(-11,22);g.bezierCurveTo(-16,8,-16,-24,0,-40);g.fill();
@@ -1233,13 +1238,13 @@ function drawSky(now){
   const bx=birdX();
   const onT=sT??(tgt!=null&&(M.mode==='game'?G.state:R.state)==='sing'?tgt:null),onTol=M.mode==='song'?SONG_TOL[store.get('diff','easy')]:M.mode==='game'?DIFF[store.get('diff','easy')].tol:60,
     on=onT!=null&&cur!=null&&Math.abs(cur-onT)*100<=onTol;
-  if(sn){const tol=SONG_TOL[store.get('diff','easy')],nr=Math.max(14,br*.75);SC.notes=SG.notes.map((n,j)=>[noteX(j),nr*1.35]);
+  if(sn){const tol=SONG_TOL[store.get('diff','easy')],nr=Math.max(14,br*.75);SC.notes=SG.notes.map((n,j)=>[noteX(j),nr*1.35,y(n.m)]);
     if(sT!=null){const ty=y(sT),bh=Math.max(br*1.4,y(sT-tol/100)-y(sT+tol/100));g.fillStyle=on?'rgba(47,191,113,.4)':'rgba(255,201,60,.3)';g.fillRect(0,ty-bh/2,W,bh)}
     g.lineWidth=3;g.setLineDash([2,10]);g.strokeStyle=light?'rgba(29,26,47,.25)':'rgba(255,255,255,.3)';g.beginPath();SG.notes.forEach((n,j)=>g.lineTo(noteX(j),y(n.m)));g.stroke();g.setLineDash([]);
     SG.notes.forEach((n,j)=>{const x=noteX(j),yy=y(n.m),run=SG.runs[SG.ri],isCur=SG.state==='sing'&&run&&j>=run.from&&j<=run.to;
       if(j<SG.lit){starPath(g,x,yy,nr*1.35);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
       const play=SG.playing===j,r=nr*(play?1.35:isCur?1+Math.sin(now/200)*.08:1);
-      g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=play?'#ffc93c':'#fff';g.fill();g.lineWidth=4;g.strokeStyle=isCur?'#e0a100':light?'rgba(29,26,47,.18)':'rgba(255,255,255,.35)';g.stroke();
+      g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=play?'#ffc93c':'#fbeedd';g.fill();g.lineWidth=4;g.strokeStyle=isCur?'#d9a441':light?'rgba(29,26,47,.18)':'rgba(255,255,255,.35)';g.stroke();
       if(isCur&&j===run.from&&SG.hold>0){g.lineWidth=6;g.lineCap='round';g.strokeStyle='#2fbf71';g.beginPath();g.arc(x,yy,r+7,-Math.PI/2,-Math.PI/2+Math.min(1,SG.hold/SHOLD)*Math.PI*2);g.stroke()}});
     drawLyrics(g,SG.notes.map(n=>y(n.m)+nr*1.4),light)}
   if(tgt!=null&&(M.mode==='game'?G.state:R.state)!=='idle'&&!(M.mode==='rocket'&&R.state==='done')){

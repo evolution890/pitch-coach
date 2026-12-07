@@ -218,7 +218,10 @@ async def stage(b):
         pg=await open_page(b,w,h);await pg.click('[data-go=song]');await pg.wait_for_timeout(500);await pg.click('[data-w=song0]');await pg.wait_for_timeout(2500)
         S=await pg.evaluate("window.__scene||{}");W=await pg.evaluate("document.querySelector('#cv').clientWidth")
         ns=S.get('notes') or []
-        check(f'stage_notes_clear_{w}',len(ns)>0 and all(x-r>S['cw'] and x+r<W-S['cw'] for x,r in ns),[S.get('cw'),ns[:2],ns[-1:]])
+        check(f'stage_notes_clear_{w}',len(ns)>0 and all(x-r>S['cw'] and x+r<W-S['cw'] for x,r,*_ in ns),[S.get('cw'),ns[:2],ns[-1:]])
+        if ns and len(ns[-1])>2:
+            cs=[await px(pg,n[0],n[2]) for n in ns];check(f'bubble_cream_{w}',any(c[0]>235 and 190<c[2]<240 and c[0]-c[2]>=12 for c in cs),cs[:4])
+        else:check(f'bubble_cream_{w}',False,'no y')
         check(f'stage_labels_clear_{w}',S.get('lab',0)>=S.get('cw',99),S.get('lab'))
         await pg.close()
     pg=await open_page(b,1024,768);await pg.click('[data-go=kara]');await pg.wait_for_timeout(500);await pg.click('[data-w=kara0]');await pg.wait_for_timeout(2500)
@@ -226,7 +229,22 @@ async def stage(b):
     check('stage_kara_spot',S.get('spot') is not None and abs(S['spot']-W*.28)<2,[S.get('spot'),W*.28])
     await pg.screenshot(path=f'{OUT}/stage_kara.png');await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage}
+async def bird2(b):
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+    await pg.evaluate("window.__v={f:293.66,g:.3}");await pg.wait_for_timeout(900)
+    B=await pg.evaluate("window.__bird");h=await px(pg,B['x'],B['y']-B['r']*1.3)
+    check('bird_top_hat',max(h)<60,[h,B])
+    B=await pg.evaluate("window.__bird");r=B['r']
+    ts=[await px(pg,B['x']+r*dx,B['y']+r*dy) for dx in (-.05,.2,.45) for dy in (.9,1.0,1.1)]
+    check('bird_bow_tie',sum(1 for t in ts if t[0]>150 and t[1]<80)>=3,ts)
+    await pg.close()
+    pg=await open_page(b,1024,768)
+    cs=await pg.evaluate("(()=>{const sp=document.createElement('span');document.querySelector('#stage').appendChild(sp);const o={};for(const k of ['ok','near','off']){sp.style.color=`var(--${k})`;o[k]=getComputedStyle(sp).color}sp.remove();return o})()")
+    rs={k:round(ratio(parse(v),[61,13,26]),1) for k,v in cs.items()}
+    check('trail_contrast',all(r>=4.5 for r in rs.values()) and len(set(cs.values()))==3,[cs,rs])
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
