@@ -196,6 +196,10 @@ button:active{transform:scale(.96)}
 @keyframes spotOn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#stkPop .burst{animation:none}#win.spot::after{animation:none}}
 #grown h2.t,#grown .top h2{font-family:Limelight,Georgia,serif;font-weight:400;letter-spacing:.03em}
+
+/* the report card fits a landscape iPad without scrolling: wider, good rows side by side, tighter spacing */
+@media (orientation:landscape) and (min-width:900px){.winbox.card{max-width:min(94vw,880px)}.winbox.card .rc{display:grid;grid-template-columns:1fr 1fr}.winbox.card .rc .rc-try{grid-column:1/-1}.winbox.card .rc>div:only-child{grid-column:1/-1}}
+@media (orientation:landscape) and (max-height:820px){.winbox.card{padding:16px 24px}.winbox.card .st{font-size:50px}.winbox.card h2{margin:4px 0 2px}.winbox.card .rc{margin:8px 0 12px;gap:8px}.winbox.card .rc>div{padding:6px 16px}.winbox.card .rc .e{font-size:34px}.winbox.card .rc-try .big{margin-top:6px}}
 </style>
 <section id="book" class="screen" hidden>
   <div class="bar">
@@ -514,7 +518,7 @@ function notesOpen(){const S=SHOW;if(!S||take||RP.on)return;stageStop();au.pause
   $('.winbox').classList.remove('card');$('.winbox').classList.add('wide');
   $('#winX').innerHTML=`<div class="bubs">${L.map(({n,i})=>{const c=cl(n),d=n.t1-n.t0,w=Math.min(110,56+Math.max(0,d-.3)/.5*12),y=Math.max(-10,Math.min(10,(mk-n.k)*2));
     return`<button class="bub ${c}${pk&&pk.i===i?' pick':''}" data-w="nb${i}" style="min-width:${w}px;top:${-y}px" aria-label="Hear this note">${c==='gold'?'⭐':c==='wob'?'〰️':c==='up'?'⬆':c==='dn'?'⬇':'🎵'}</button>`}).join('')}</div>`;
-  $('#winRow').innerHTML=(pk?'<button class="big b-sun" data-w="prac">🎯 Practise it!</button>':'')+'<button class="big b-white" data-w="card">Back</button><button class="big b-white" data-w="home">Home</button>';$('#win').hidden=false}
+  $('#winRow').innerHTML=(pk?'<button class="big b-sun" data-w="prac">🎯 Practise it!</button>':'')+'<button class="big b-white" data-w="card">Back</button><button class="big b-white" data-w="home">Take a bow</button>';$('#win').hidden=false}
 // plays one bubble: her own voice for that note (the piano if the take has no audio)
 async function notesPlay(i){const S=SHOW;if(!S)return;const r=S.r,an=analyze(r),n=an.notes[i];if(!n)return;stageStop();au.pause();
   const d=n.t1-n.t0;muteUntil=Math.max(muteUntil,performance.now()+(d+.5)*1000);
@@ -675,7 +679,7 @@ function drawReplay(g,now,light){const r=RP.r,t=RP.clock?Math.max(0,RP.clock()):
   // each steady note turns into a gold star as the bird finishes it
   for(const s of RP.items){if(s.t>t)continue;const sx=x(s.t),sy=y(s.m);if(sx<-40)continue;if(!s.pop){s.pop=true;burst(12,false,sx,sy)}
     const k=Math.min(1,(t-s.t)/.3);starPath(g,sx,sy,br*.6*(.4+.6*k));g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke()}
-  const m=pitchAt(P,t);if(m!=null)lastY=Math.max(br,Math.min(H-br,y(m)));else if(lastY==null)lastY=H*.55;
+  const m=pitchAt(P,t);if(m!=null)lastY=Math.max(br*1.7,Math.min(H-br,y(m)));else if(lastY==null)lastY=H*.55;
   window.__bird={m,on:false,t:null,x:bx,y:lastY,r:br};bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
 // 🎙️ My recordings: her saved takes as picture tiles, newest first
 async function shelfOpen(){stageReset();if(take||RP.on)return;stageStop();au.pause();SHELF=await tkAll();if(take||RP.on)return;
@@ -683,7 +687,7 @@ async function shelfOpen(){stageReset();if(take||RP.on)return;stageStop();au.pau
   $('#winP').textContent=SHELF.length?'Tap one to watch it again!':'Nothing here yet. Sing a song and it shows up here!';
   const back=M.mode==='kara'?['ksongs','Songs']:['close','Back'];
   $('#winRow').innerHTML=(SHELF.length?`<div class="songs">${SHELF.map(t=>`<button class="big b-white songb" data-w="tk${t.id}"><span class="e">${esc(t.e)}</span><span>${esc(t.name)}</span><small>${stars3(t.stars)}</small><span class="when">${esc(whenWord(t.id))}</span></button>`).join('')}</div>`:'')+
-    `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Home</button>`;$('#win').hidden=false}
+    `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Take a bow</button>`;$('#win').hidden=false}
 function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
   winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
@@ -746,7 +750,7 @@ function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=
   const tail=pat?W*.2:bx;g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
   for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;const xa=bx-(now-a.t)/5000*tail*.92,xb=bx-(now-b.t)/5000*tail*.92;if(xb<0)continue;
     const e=Math.abs(fold(b.m-tg)*100);g.strokeStyle=e<=tol?C.ok:e<=tol+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,fy(a.m));g.lineTo(xb,fy(b.m));g.stroke()}
-  g.globalAlpha=1;const m=cur;if(m!=null)lastY=Math.max(br,Math.min(H-br,fy(m)));else if(lastY==null)lastY=H*.55;
+  g.globalAlpha=1;const m=cur;if(m!=null)lastY=Math.max(br*1.7,Math.min(H-br,fy(m)));else if(lastY==null)lastY=H*.55;
   PR.by=lastY;PR.ty=y(tg);PR.pps=usable/span;PR.cur=cur; // for tests
   window.__bird={m,on:false,t:tg,x:bx,y:lastY,r:br};bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
 
@@ -1249,7 +1253,7 @@ function drawSky(now){
   if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='prac'){drawPrac(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
-    if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;window.__bird={m:cur,on:K.on,t:K.now,x:K.nx,y:lastY,r:br};if(K.on)glow(g,K.nx,lastY,br,now);bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
+    if(K){if(cur!=null)lastY=Math.max(br*1.7,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;window.__bird={m:cur,on:K.on,t:K.now,x:K.nx,y:lastY,r:br};if(K.on)glow(g,K.nx,lastY,br,now);bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
     for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     g.globalAlpha=1;return}
   const sn=M.mode==='song'&&SG.notes.length?SG.notes.map(n=>n.m):null,sT=M.mode==='song'&&SG.state==='sing'&&SG.runs[SG.ri]?SG.runs[SG.ri].m:null;
@@ -1296,7 +1300,7 @@ function drawSky(now){
     g.strokeStyle=e<=tl?C.ok:e<=tl+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,y(a.m));g.lineTo(xb,y(b.m));g.stroke()}
   g.globalAlpha=1;
   const prev=hist.length>4?hist[hist.length-5].m:null;
-  if(cur!=null)lastY=Math.max(br,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(center);else lastY=Math.min(top+usable,lastY+0.6);
+  if(cur!=null)lastY=Math.max(M.mode==='rocket'?br:br*1.7,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(center);else lastY=Math.min(top+usable,lastY+0.6);
   const tilt=cur!=null&&prev!=null?Math.max(-.5,Math.min(.5,-(cur-prev)*.35)):0;
   window.__bird={m:cur,on,t:onT,x:bx,y:lastY,r:br};if(on)glow(g,bx,lastY,br,now);
   if(M.mode==='rocket')rocket(g,bx,lastY,br*1.2,cur!=null?1:.7,cur!=null?1+Math.sin(now/40)*.3:.3);

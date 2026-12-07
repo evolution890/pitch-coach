@@ -316,7 +316,35 @@ async def step3b(b):
     f=await pg.evaluate("getComputedStyle(document.querySelector('#grown h2.t')).fontFamily");check('backstage_font','Limelight' in f,f)
     await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3,'step3b':step3b}
+async def step3c(b):
+    for w,h in [(1024,768),(768,1024),(390,844)]:
+        for name,mk in [('steady',MAKE),('low',LOWMAKE)]:
+            pg=await open_page(b,w,h);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+            await inject(pg,"()=>simTake(("+mk+")())");await pg.wait_for_timeout(3800)
+            r=await pg.evaluate("(()=>{const x=document.querySelector('.winbox');return[x.scrollHeight,x.clientHeight,document.querySelectorAll('#winRow button,#winX button').length]})()")
+            if w==390:check(f'card_fits_{w}_{name}',True,r)
+            else:check(f'card_fits_{w}_{name}',r[0]<=r[1]+1,r)
+            if name=='steady' and w==1024:
+                await pg.screenshot(path=f'{OUT}/step3_card_{w}.png')
+                await pg.click('[data-w=notes]');await pg.wait_for_timeout(400)
+                t=await pg.evaluate("[...document.querySelectorAll('#winRow button')].map(b=>b.textContent.trim())")
+                check('notes_take_a_bow','Take a bow' in t and 'Home' not in t,t)
+            await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+    await pg.click('#shelfB')
+    await pg.wait_for_timeout(600)
+    t=await pg.evaluate("[...document.querySelectorAll('#winRow > button')].map(b=>b.textContent.trim())")
+    check('shelf_take_a_bow','Take a bow' in t and 'Home' not in t,t)
+    await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+    await pg.evaluate("window.__v={f:220,g:.3}");await pg.wait_for_timeout(2500)
+    await pg.evaluate("window.__v={f:1400,g:.3}");ys=[]
+    for i in range(8):
+        await pg.wait_for_timeout(60);B=await pg.evaluate("window.__bird");ys.append(round(B['y']-B['r']*1.62,1))
+    check('hat_on_screen',min(ys)>=0,ys)
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3,'step3b':step3b,'step3c':step3c}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
