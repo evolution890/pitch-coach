@@ -14,7 +14,7 @@ Justin works with the superpowers skills. This is how they fit this project. Whe
 - **Verification:** `python3 tests/run_all.py` (every suite, 4 at a time, about 4 minutes) must pass before saying work is done or opening a PR. While fixing, re-run only the failing suite, e.g. `python3 tests/run_all.py songs`. Headless Chromium can't reproduce iOS Safari audio, so never say a mic, audio or timing change works on the iPad; say what Justin should check on it.
 - **Code review:** besides correctness, the reviewer checks the design rules on every kid screen: no digits, cents or charts, big buttons, encouraging words, and nothing copyrighted in the public repo.
 - **Finishing a branch:** always push and open a PR to `main` (option 2 of finishing-a-development-branch), filling in `.github/pull_request_template.md`. Never merge locally and never push to `main`: a push to `main` is the live site. Ask Justin before merging any PR.
-- **Docs:** in the same PR, update this file (Screens, Testing) and the roadmap in `docs/PROJECT_BRIEF.md` when a feature ships.
+- **Docs:** in the same PR, update this file (Screens, Testing) and the roadmap in `docs/PROJECT_BRIEF.md` when a feature ships. Justin also keeps a readable project guide, "Piper's Pitch Coach: project guide and roadmap" (a Claude Doc: https://claude.ai/artifact/RDCAgEpMxZ4Be2bdqLNH1H). When a feature merges or priorities change, update it too where the Claude Docs tools are available (Features today, How it's built, roadmap status, open checks); otherwise tell Justin it needs updating.
 
 ## How it's built
 - It's a single file, `index.html`, with inline CSS and JS and no build step. Pushing to `main` deploys it through GitHub Pages in about a minute.
