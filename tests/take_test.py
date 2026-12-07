@@ -15,10 +15,11 @@ navigator.mediaDevices.getUserMedia=async()=>{const c=new AC(),o=c.createOscilla
 """
 # builds a take: pts every 25 ms like Sing Along records
 MAKE="""(o)=>{const mel=[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]],P=[];let t=0,seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-.5};
-  const total=mel.reduce((a,[_,b])=>a+b,0)*.5;let i=0;
+  const total=mel.reduce((a,[_,b])=>a+b,0)*.5;let i=0,s2=11;const sg=()=>{s2=(s2*16807)%2147483647;return s2/2147483647<.5?-1:1};
   for(const[off,b]of mel){const d=b*.5,mid=62+off+((o.wrong||[]).includes(i)?(o.wrongBy||1):0);
+    const po=o.pitchy&&((i%(o.every||3)===0)===!!o.invert)?sg()*o.pitchy*(.7+.3*(sg()+1)/2):0;
     for(let x=0;x<d;x+=.025){const tt=t+x;let m=null;
-      if(x<d-.08){const c=(o.flat||0)+(o.sink||0)*tt/total;m=mid+c/100+rnd()*.06;
+      if(x<d-.08){const c=(o.flat||0)+(o.sink||0)*tt/total+po+(o.hunt&&i%2===0&&x<.15?45:0);m=mid+c/100+rnd()*.06;
         if(o.scoop&&x<.2)m-=1.2*(1-x/.2)}
       P.push({t:tt,m})}t+=d;i++}
   return P}"""
@@ -27,7 +28,10 @@ async def run(pg,fn,arg=None):
     await pg.add_script_tag(content=f"window.__r=({fn})({json.dumps(arg)})")
     return await pg.evaluate('window.__r')
 CASES=[
- ('in tune',{},dict(drift=(-15,15),out=0,scoops=0,stars=3,good='🎯',tip='🚀')),
+ ('in tune',{},dict(drift=(-15,15),out=0,scoops=0,stars=3,good='🎯',tip='🚀',lvl='steady')),
+ ('pitchy',{'pitchy':38},dict(drift=(-40,40),out=0,nogood='🎯',tip='🏹',lvl='pitchy')),
+ ('a little pitchy',{'pitchy':38,'every':5,'invert':1},dict(drift=(-25,25),out=0,tip='🏹',lvl='a little pitchy')),
+ ('lands off then slides',{'hunt':True},dict(drift=(-15,15),out=0,nogood='🎯',tip='🦉',lvl='pitchy')),
  ('20 cents flat',{'flat':-20},dict(drift=(-15,15),off=(-28,-12),out=0,scoops=0,stars=3,good='🏠',tip='🚀')),
  ('sinking 80 cents',{'sink':-80},dict(drift=(-100,-55),out=0,stars=3,tip='🎈')),
  ('two wrong notes',{'wrong':[2,11],'wrongBy':1},dict(drift=(-15,15),out=2,tip='👂')),
@@ -41,8 +45,8 @@ async def main():
             pg=await b.new_page(viewport={'width':vw,'height':vh});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.add_init_script(INIT);await pg.goto(URL);await pg.wait_for_timeout(400)
             await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
-            for name,o,want in (CASES if tag=='ipad' else CASES[3:4]):
-                res=await run(pg,"""(o)=>{const P=("""+MAKE+""")(o);const r=simTake(P),a=analyze(r),c=r.card;return{key:a.name,off:a.off,drift:a.drift,self:a.inTuneSelf,piano:stats(r).inTune,out:a.outs.length,scoops:a.scoops,notes:a.notes.length,wob:a.wob,stars:c.stars,good:c.good.map(g=>g[0]),tip:c.tip[0]}}""",o)
+            for name,o,want in (CASES if tag=='ipad' else CASES[1:2]+CASES[6:7]):
+                res=await run(pg,"""(o)=>{const P=("""+MAKE+""")(o);const r=simTake(P),a=analyze(r),c=r.card;return{key:a.name,off:a.off,drift:a.drift,self:a.inTuneSelf,piano:stats(r).inTune,out:a.outs.length,scoops:a.scoops,notes:a.notes.length,wob:a.wob,stars:c.stars,good:c.good.map(g=>g[0]),tip:c.tip[0],lvl:a.pitch.lvl,shaky:a.pitch.shaky,pn:a.pitch.n,hunts:a.pitch.hunts,spread:a.pitch.spread}}""",o)
                 await pg.wait_for_timeout(2900)  # sticker pop-up may come first
                 card=await pg.inner_text('#win');vis=await pg.is_visible('#win .rc')
                 if res is None:print(errs);break
@@ -57,6 +61,8 @@ async def main():
                 if 'stars' in want and res['stars']!=want['stars']:f.append('stars')
                 if 'good' in want and want['good'] not in res['good']:f.append('good')
                 if res['tip']!=want['tip']:f.append('tip')
+                if 'lvl' in want and res['lvl']!=want['lvl']:f.append('pitch level')
+                if 'nogood' in want and want['nogood'] in res['good']:f.append('praised pitchy notes')
                 if not vis or res['tip'] not in card or 'Try this next' not in card.replace('TRY THIS NEXT','Try this next') or 'Hear me' not in card:f.append('card shown')
                 if re.search(r'\d',card):f.append('numbers on card')
                 if f:bad.append(f'{tag} {name}: {f}')
@@ -85,9 +91,9 @@ async def main():
                 await pg.click('#rec')
                 await run(pg,"()=>{window.__sing={t0:performance.now()+300,home:62,off:-20,mel:[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[7,1],[7,1],[5,1],[5,1],[4,1],[4,1],[2,2],[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]].slice(0,14)}}")
                 await pg.wait_for_timeout(8000);await pg.click('#rec');await pg.evaluate('window.__sing=null');await pg.wait_for_timeout(3000)
-                live=await run(pg,"(()=>{const r=lastTake(),a=analyze(r);return{key:a.name,off:a.off,drift:a.drift,self:a.inTuneSelf,scoops:a.scoops,notes:a.notes.length,out:a.outs.length,tip:r.card.tip[0],good:r.card.good.map(g=>g[0])}})")
+                live=await run(pg,"(()=>{const r=lastTake(),a=analyze(r);return{lvl:a.pitch.lvl,spread:a.pitch.spread,shaky:a.pitch.shaky,key:a.name,off:a.off,drift:a.drift,self:a.inTuneSelf,scoops:a.scoops,notes:a.notes.length,out:a.outs.length,tip:r.card.tip[0],good:r.card.good.map(g=>g[0])}})")
                 print('live mic',live)
-                if live['key']!='D major' or not -30<=live['off']<=-10 or live['scoops'] or live['out']:bad.append('live mic')
+                if live['key']!='D major' or live['lvl']!='steady' or not -30<=live['off']<=-10 or live['scoops'] or live['out']:bad.append('live mic')
                 await pg.screenshot(path='/tmp/shots/take_live.png')
             if errs:bad.append(f'{tag} page errors {errs}')
             await pg.close()

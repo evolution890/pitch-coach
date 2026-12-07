@@ -13,7 +13,7 @@ navigator.mediaDevices.getUserMedia=async()=>{const c=new AC();const o=c.createO
  setInterval(()=>{const K=window.__kara;if(!K){g.gain.value=0;return}const st=(performance.now()-K.t0)/1000;
   if(window.__stopAt!=null&&st>window.__stopAt){g.gain.value=0;return}
   const n=K.notes.find(n=>st>=n.t0+.08&&st<n.t1-.04);
-  if(n){const f=440*2**((n.m+(window.__off||0)/100-69)/12);o.frequency.value=f;o2.frequency.value=2*f;g.gain.value=.25}else g.gain.value=0},20);
+  if(n){const f=440*2**((n.m+((window.__off||0)+(window.__pn?window.__pn[K.notes.indexOf(n)%window.__pn.length]:0))/100-69)/12);o.frequency.value=f;o2.frequency.value=2*f;g.gain.value=.25}else g.gain.value=0},20);
  return dst.stream};})();
 """
 async def finish(pg,limit=120):
@@ -44,7 +44,7 @@ async def main():
         await pg.wait_for_timeout(3200);await pg.screenshot(path=f'{OUT}/kar_card.png')
         h=await pg.text_content('#winH');card=await pg.text_content('#winX');print('cuckoo:',h,'|',card)
         if h!='Superstar!':bad.append('cuckoo not 3 stars')
-        if not card or '🎯' not in card or 'Try this next' not in card:bad.append('card good items')
+        if not card or '🎯' not in card or 'landed right in the middle' not in card or 'Try this next' not in card:bad.append('card good items')
         if any(ch.isdigit() for ch in card):bad.append('numbers on kid card')
         best=await pg.evaluate("JSON.parse(localStorage.getItem('pc.kara')||'{}')");print('best',best)
         if best.get('0')!=3:bad.append('best not saved')
@@ -66,6 +66,15 @@ async def main():
         if not await finish(pg,150):bad.append('twinkle never finished')
         await pg.wait_for_timeout(3200);h=await pg.text_content('#winH');card=await pg.text_content('#winX');print('stopped halfway:',h,'|',card)
         if 'end' not in card:bad.append('keep-going tip')
+        # 3b) Cuckoo, pitchy: most notes settle 30-40 cents off the middle, at random. The tip should catch it
+        await pg.click('[data-w=ksongs]');await pg.wait_for_timeout(400)
+        await pg.evaluate('window.__off=0;window.__stopAt=null;window.__pn=[0,38,-34,40,-36,32,-40]');await pg.click('[data-w=kara0]')
+        if not await finish(pg):bad.append('pitchy cuckoo never finished')
+        await pg.wait_for_timeout(3200);card=await pg.text_content('#winX');print('pitchy:',card)
+        ks=await pg.evaluate("(()=>{const s=document.createElement('script');s.textContent='window.__ks=lastTake().ks.pitch';document.body.appendChild(s);return window.__ks})()");print('pitch',ks)
+        if ks['lvl']!='pitchy' or 'middle of each note' not in card or 'landed right in the middle' in card:bad.append('pitchy karaoke')
+        await pg.screenshot(path=f'{OUT}/kar_card_pitchy.png')
+        await pg.evaluate('window.__pn=null')
         # 4) Stop button ends early and still scores
         await pg.click('[data-w=ksongs]');await pg.wait_for_timeout(400)
         await pg.evaluate('window.__off=0;window.__stopAt=null');await pg.click('[data-w=kara5]');await pg.wait_for_timeout(3300+9000)
@@ -73,7 +82,7 @@ async def main():
         if not await finish(pg,10):bad.append('stop did not score')
         await pg.wait_for_timeout(3200)
         hist=await pg.evaluate("JSON.parse(localStorage.getItem('pc.hist'))");print('history',[x['r'] for x in hist[:4]])
-        if len([x for x in hist if x['a']=='Karaoke'])!=4 or 'stopped early' not in hist[0]['r']:bad.append('history')
+        if len([x for x in hist if x['a']=='Karaoke'])!=5 or 'stopped early' not in hist[0]['r']:bad.append('history')
         # grown-ups' room shows the karaoke take with the tune behind it
         await pg.click('[data-w=home]');await pg.wait_for_timeout(300)
         await pg.dispatch_event('#gate','pointerdown');await pg.wait_for_timeout(1700)

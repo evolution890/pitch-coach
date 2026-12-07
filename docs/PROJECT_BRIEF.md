@@ -97,6 +97,7 @@ These are ideas, not commitments. Justin decides priorities.
 - [ ] **Have Piper retry Catch the Star** to confirm she no longer feels she must sing higher. This is the last open check on the iOS fix.
 - [ ] Test the song-key finder (Voice Rocket step 1) with Piper on the iPad.
 - [ ] Try Warm-ups with Piper: does the candle flame react to her "sss", does the detector follow her motorboat lips or should she hum, and are the slides comfortable?
+- [ ] Check the new pitchiness measure on real takes (Dec 2026): Justin thinks she's pitchy. After a few Sing Along and Karaoke takes, see whether the grown-ups' room says Steady, A little pitchy or Pitchy, and whether the orange-dashed notes match what he hears. Thresholds (25¢ off centre per note; 15%/35% of notes or a 14¢/22¢ spread) may need tuning.
 - [ ] Watch a real session: what she ignores, where she gets stuck, what she replays. Adjust from that.
 
 ### Next: make practice a habit
