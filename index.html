@@ -212,6 +212,7 @@ audio{width:100%;margin-top:6px}
 .tips{list-style:none;padding:0;margin:0;display:grid;gap:14px}.tips li{padding-left:16px;border-left:4px solid var(--red)}.tips b{display:block}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--soft)}
 td.n,th.n{text-align:right;white-space:nowrap}
+.prog td.n,.prog th.n{text-align:left;white-space:normal;overflow-wrap:anywhere}.prog td:first-child,.prog th:first-child,.prog td:last-child,.prog th:last-child{white-space:nowrap}
 .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
 #grown button{font:600 16px Nunito,sans-serif;min-height:44px;border-width:2px}
 .seg{display:inline-flex;border:2px solid currentColor;border-radius:999px;overflow:hidden}.seg button{border:0!important;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -265,7 +266,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
   </div></section>
   <section class="band" style="border-top:1px solid var(--line)"><div class="wrap two">
     <div><h2 class="t">Progress</h2>
-      <table><thead><tr><th>Date</th><th>Activity</th><th class="n">Result</th><th>Range</th></tr></thead><tbody id="hist"></tbody></table>
+      <table class="prog"><thead><tr><th>Date</th><th>Activity</th><th class="n">Result</th><th>Range</th></tr></thead><tbody id="hist"></tbody></table>
       <p class="note">Saved on this device only. Audio never leaves the device.</p></div>
     <div><h2 class="t">Settings</h2>
       <p style="margin:0 0 8px;font-weight:600">Catch the Star difficulty</p>
@@ -678,7 +679,9 @@ function pracPatEnd(){PR.ptries++;const all=PR.plit.length&&PR.plit.every(Boolea
 function pracDone(){pracClear();PR.state='done';PR.step='done';const why={low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly',hunt:'landed off'}[PR.why],pl=PR.plit.filter(Boolean).length;
   addStars(1);logHist({a:'Practise it',r:`${nm(PR.k)} (${why}): ${PR.hits} of 3 hits${PR.ptries?`, notes ${pl} of ${PR.nb.length}`:''}`});burst(50);
   winCard(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Again','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 Sing more','b-sky'],['home','Home','b-white']])}
-function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),bx=birdX();
+function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),bx=birdX(),tg=pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k,
+    // she may sing the note an octave (or more) away, which counts: the bird is drawn on the octave nearest the target so it always meets her voice
+    fy=m=>y(tg+fold(m-tg));
   g.font='600 13px Nunito,sans-serif';g.textAlign='left';
   for(let m=Math.ceil(bot);m<=bot+span;m++){const yy=y(m);g.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.1)';g.lineWidth=isBlack(m)?1:2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke();if(!isBlack(m)){g.fillStyle=light?'rgba(29,26,47,.35)':'rgba(255,255,255,.4)';g.fillText(nm(m),10,yy-4)}}
   // three stars for the three tries
@@ -692,8 +695,9 @@ function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=
     g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=PR.playing===i?'#ffc93c':'#fff';g.fill();g.lineWidth=4;g.strokeStyle=PR.state==='sing'&&PR.pi===i?'#e0a100':'rgba(29,26,47,.2)';g.stroke()});
   g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
   for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;const xa=bx-(now-a.t)/5000*bx*.92,xb=bx-(now-b.t)/5000*bx*.92;if(xb<0)continue;
-    const e=Math.abs(fold(b.m-(pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k))*100);g.strokeStyle=e<=tol?C.ok:e<=tol+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,y(a.m));g.lineTo(xb,y(b.m));g.stroke()}
-  g.globalAlpha=1;const m=cur;if(m!=null){const ty=pat?null:y(PR.k);lastY=Math.max(br,Math.min(H-br,y(m)))}else if(lastY==null)lastY=H*.55;
+    const e=Math.abs(fold(b.m-tg)*100);g.strokeStyle=e<=tol?C.ok:e<=tol+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,fy(a.m));g.lineTo(xb,fy(b.m));g.stroke()}
+  g.globalAlpha=1;const m=cur;if(m!=null)lastY=Math.max(br,Math.min(H-br,fy(m)));else if(lastY==null)lastY=H*.55;
+  PR.by=lastY;PR.ty=y(tg);PR.pps=usable/span;PR.cur=cur; // for tests
   bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
 
 // ---------- Catch the Star ----------
