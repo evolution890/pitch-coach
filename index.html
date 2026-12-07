@@ -454,19 +454,20 @@ function loop(){
   const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
   if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
   cur=ema;hist.push({t:now,m:cur});while(hist.length&&now-hist[0].t>6000)hist.shift();
-  if(RP.on)watchTick();else if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='warm')warmTick(now,dt);else if(M.mode==='tuner')tunerTick();
+  if(RP.on)watchTick();else if(M.mode==='sing')singTick(now,dt);else if(M.mode==='game')gameTick(now,dt);else if(M.mode==='rocket')rocketTick(now,dt);else if(M.mode==='song')songTick(now,dt);else if(M.mode==='kara')karaTick(now,dt);else if(M.mode==='warm')warmTick(now,dt);else if(M.mode==='prac')pracTick(now,dt);else if(M.mode==='tuner')tunerTick();
   drawSky(now);raf=requestAnimationFrame(loop)}
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
-function goHome(){watchStop();stageStop();if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
+function goHome(){watchStop();stageStop();if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='prac')pracStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
   M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
 let WC=null;
-function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
+let WCR=null;
+function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(x.includes('class="rc"'))WCR=WC;if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false}
-function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card')return winCard(...WC);if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
-  if(w==='home')goHome();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
+function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card')return winCard(...(WCR||WC));if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
+  if(w==='home')goHome();else if(w==='pagain')pracStart();else if(w==='sing')singBack();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
 $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
 // 🫧 My notes: her Sing Along take as bubbles in time order. Gold = steady, wiggly = wobbly, arrows = aim a little higher/lower
@@ -488,7 +489,6 @@ async function notesPlay(i){const S=SHOW;if(!S)return;const r=S.r,an=analyze(r),
   let ok=false;const buf=await takeBuffer(S);
   if(buf)try{const c=ac();await c.resume();const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(0,Math.max(0,n.t0),d+.1);ok=true}catch(e){}
   if(!ok)piano(Math.round(n.m),Math.min(1.2,d+.3))}
-function pracStart(){}
 
 const CTL={
   sing:`<button class="big b-red" id="rec" aria-pressed="false"><span class="dot"></span><span>Record me</span></button><button class="big b-white" id="shelfB">🎙️ My recordings</button>`,
@@ -496,6 +496,7 @@ const CTL={
   song:`<button class="round keyb" id="skeyDn" aria-label="Lower"><svg viewBox="0 0 24 24"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="big b-sun" id="shear">Hear it again</button><button class="big b-white" id="spick">Songs</button><button class="round keyb" id="skeyUp" aria-label="Higher"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`,
   kara:`<button class="big b-red" id="kstop" hidden><span class="dot" style="border-radius:4px"></span><span>Stop</span></button><button class="big b-white" id="kpick" hidden>Songs</button>`,
   warm:`<button class="big b-white" id="wnext" hidden>Next ➜</button>`,
+  prac:`<button class="big b-white" id="pnext">Next ➜</button><button class="big b-white" id="pquit">✕</button>`,
   rocket:`<button class="big b-sky" id="rgo">Start</button><button class="big b-sun" id="rdone" hidden>I’m done!</button><button class="big b-white" id="rhear" hidden>Hear it again</button><button class="big b-white" id="rcant" hidden>Too hard!</button>`};
 async function go(mode){
   M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent={sing:'Sing Along',game:'Catch the Star',rocket:'Voice Rocket',song:'Echo Songs',kara:'Karaoke',warm:'Warm-ups'}[mode];
@@ -638,6 +639,62 @@ async function shelfOpen(){if(take||RP.on)return;stageStop();au.pause();SHELF=aw
 function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
   winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Home','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
+
+// ---------- 🎯 Practise it! ----------
+// A short drill on the one note practicePick chose: hear it (her own good version if she has one, else the piano), think it (quiet),
+// sing it, three times; then the few notes around it. Nothing can be failed: every try ends with praise, and finishing earns 1 star.
+const PR={step:'idle',state:'idle',k:60,nb:[],model:null,why:'low',tries:0,hits:0,lit:[false,false,false],pi:0,plit:[],ptries:0,hint:null,t0:0,hold:0,off:0,timers:[],src:null,playing:-1};window.__prac=PR;window.__mute=()=>muteUntil;
+const pAt=(ms,f)=>PR.timers.push(setTimeout(()=>{if(M.mode==='prac')f()},ms));
+function pracClear(){PR.timers.forEach(clearTimeout);PR.timers=[];if(PR.src){try{PR.src.stop()}catch(e){}PR.src=null}PR.playing=-1}
+function pracStop(){pracClear();PR.step=PR.state='idle';muteUntil=performance.now()}
+function singBack(){M.mode='sing';$('#stage').classList.remove('night');$('#title').textContent='Sing Along';$('#ctl').innerHTML=CTL.sing;S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');
+  $('#rec').onclick=()=>take?stopTake():startTake();$('#shelfB').onclick=()=>{if(!take)shelfOpen()}}
+function pracStart(){const S=SHOW;if(!S||take)return;const pk=practicePick(S.r);if(!pk)return;stageStop();au.pause();watchStop();pracClear();$('#win').hidden=true;
+  M.mode='prac';$('#title').textContent='Practise it!';$('#ctl').innerHTML=CTL.prac;$('#pnext').onclick=pracSkip;$('#pquit').onclick=pracQuit;
+  Object.assign(PR,{step:'note',state:'idle',k:pk.k,nb:pk.nb,model:pk.model,why:pk.why,tries:0,hits:0,lit:[false,false,false],ptries:0,plit:[],hint:null,hold:0,off:0});lastY=null;fx.length=0;pracHear()}
+function pracQuit(){pracStop();singBack();if(WCR)winCard(...WCR)}
+function pracSkip(){if(M.mode!=='prac'||PR.state==='done')return;pracClear();if(PR.step==='note'&&PR.nb.length>=2)pracPattern();else pracDone()}
+// plays her own good version of this note (or the piano) and then goes on to "think it"
+async function pracHear(){PR.state='hear';PR.hint=null;say('Listen…','');const S=SHOW,m=PR.model,d=m?Math.min(1.5,m.t1-m.t0):1.4;muteUntil=Math.max(muteUntil,performance.now()+(d+.4)*1000);
+  let ok=false;if(m){const buf=await takeBuffer(S);if(M.mode!=='prac'||PR.state!=='hear')return;if(buf)try{const c=ac();await c.resume();const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(0,m.t0,d);PR.src=src;ok=true}catch(e){}}
+  if(!ok)tone(PR.k,d);pAt(d*1000+300,pracThink)}
+function pracThink(){PR.state='think';say('🦉 Hear it in your head…','');pAt(1500,pracSing)}
+function pracSing(){PR.state='sing';PR.t0=performance.now();PR.hold=0;PR.off=0;PR.hint=null;PR.pi=0;say('Your turn!',PR.step==='note'?'Sing the note':'Sing the notes')}
+function pracTick(now,dt){if(PR.state!=='sing')return;const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',tg=pat?PR.nb[PR.pi]:PR.k;
+  if(cur!=null){const e=fold(cur-tg)*100;
+    if(Math.abs(e)<=tol){PR.hold+=dt;PR.off=0;PR.hint=null;if(!pat)say('Hold it…','Keep going!')}
+    else{PR.hold=0;PR.off+=dt;if(PR.off>=300){PR.hint=e<0?'up':'down';if(!pat)say(e<0?'⬆ A little higher':'⬇ A little lower','')}}}
+  if(pat){if(PR.hold>=SHOLD){PR.plit[PR.pi]=true;PR.pi++;PR.hold=0;burst(14,false,W*(.25+.5*PR.pi/PR.nb.length),H*.4);if(PR.pi>=PR.nb.length)return pracPatEnd()}
+    if(now-PR.t0>(PR.nb.length*2+2)*1000)pracPatEnd();return}
+  if(PR.hold>=1000){PR.hits++;PR.lit[PR.tries]=true;PR.state='rest';burst(30);chime();say('Lovely!','⭐');pAt(1300,pracTryEnd);return}
+  if(now-PR.t0>4000){PR.state='rest';say('Good try!','');pAt(1300,pracTryEnd)}}
+function pracTryEnd(){PR.tries++;if(PR.tries<3)pracHear();else if(PR.nb.length>=2)pracPattern();else pracDone()}
+// step 2: the notes around it, played on the piano at their in-tune pitches; she sings them back in order
+function pracPattern(){pracClear();PR.step='pat';PR.hint=null;PR.pi=0;PR.plit=PR.nb.map(()=>false);pracPatRound()}
+function pracPatRound(){PR.state='hear';PR.pi=0;PR.plit=PR.nb.map(()=>false);say('Listen to the notes…','');muteUntil=Math.max(muteUntil,performance.now()+(PR.nb.length*.7+.6)*1000);
+  PR.nb.forEach((m,i)=>pAt(i*700,()=>{PR.playing=i;piano(m,.6)}));pAt(PR.nb.length*700+200,()=>{PR.playing=-1;PR.state='think';say('🦉 Hear it in your head…','');pAt(1000,pracSing)})}
+function pracPatEnd(){PR.ptries++;const all=PR.plit.length&&PR.plit.every(Boolean);PR.state='rest';say(all?'Lovely!':'Good try!',all?'⭐':'');if(all){burst(40);chime()}
+  pAt(1300,()=>{if(all||PR.ptries>=2)pracDone();else pracPatRound()})}
+function pracDone(){pracClear();PR.state='done';PR.step='done';const why={low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly',hunt:'landed off'}[PR.why],pl=PR.plit.filter(Boolean).length;
+  addStars(1);logHist({a:'Practise it',r:`${nm(PR.k)} (${why}): ${PR.hits} of 3 hits${PR.ptries?`, notes ${pl} of ${PR.nb.length}`:''}`});burst(50);
+  winCard(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Again','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 Sing more','b-sky'],['home','Home','b-white']])}
+function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),bx=birdX();
+  g.font='600 13px Nunito,sans-serif';g.textAlign='left';
+  for(let m=Math.ceil(bot);m<=bot+span;m++){const yy=y(m);g.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.1)';g.lineWidth=isBlack(m)?1:2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke();if(!isBlack(m)){g.fillStyle=light?'rgba(29,26,47,.35)':'rgba(255,255,255,.4)';g.fillText(nm(m),10,yy-4)}}
+  // three stars for the three tries
+  for(let i=0;i<3;i++){starPath(g,W/2+(i-1)*br*2.4,H*.93,br*.8);g.fillStyle=PR.lit[i]?'#ffc93c':light?'rgba(255,255,255,.7)':'rgba(255,255,255,.2)';g.fill();g.lineWidth=3;g.strokeStyle=PR.lit[i]?'#e0a100':'rgba(29,26,47,.2)';g.stroke()}
+  if(!pat){const ty=y(PR.k),bh=Math.max(br*1.6,y(PR.k-tol/100)-y(PR.k+tol/100));g.fillStyle='rgba(255,201,60,.38)';g.fillRect(0,ty-bh/2,W,bh);
+    const sx=W*.84,sr=br*1.5*(PR.state==='hear'?1+Math.sin(now/90)*.1:1);starPath(g,sx,ty,sr);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();
+    const f=Math.min(1,PR.hold/1000);if(f>0){g.lineWidth=8;g.lineCap='round';g.strokeStyle='#2fbf71';g.beginPath();g.arc(sx,ty,sr*1.35,-Math.PI/2,-Math.PI/2+f*Math.PI*2);g.stroke()}
+    if(PR.hint&&PR.state==='sing'){g.fillStyle='rgba(240,138,36,.9)';g.font=`700 ${Math.round(br*1.6)}px Fredoka,Nunito,sans-serif`;g.textAlign='center';g.fillText(PR.hint==='up'?'⬆':'⬇',sx-sr*2.6,ty+br*.55);g.textAlign='left'}}
+  else PR.nb.forEach((m,i)=>{const x=W*(.25+.5*i/Math.max(1,PR.nb.length-1)*(PR.nb.length>1?1:0)),yy=y(m),r=br*1.1*(PR.playing===i?1.3:1);
+    if(PR.plit[i]){starPath(g,x,yy,r*1.3);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
+    g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=PR.playing===i?'#ffc93c':'#fff';g.fill();g.lineWidth=4;g.strokeStyle=PR.state==='sing'&&PR.pi===i?'#e0a100':'rgba(29,26,47,.2)';g.stroke()});
+  g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
+  for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;const xa=bx-(now-a.t)/5000*bx*.92,xb=bx-(now-b.t)/5000*bx*.92;if(xb<0)continue;
+    const e=Math.abs(fold(b.m-(pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k))*100);g.strokeStyle=e<=tol?C.ok:e<=tol+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,y(a.m));g.lineTo(xb,y(b.m));g.stroke()}
+  g.globalAlpha=1;const m=cur;if(m!=null){const ty=pat?null:y(PR.k);lastY=Math.max(br,Math.min(H-br,y(m)))}else if(lastY==null)lastY=H*.55;
+  bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
 
 // ---------- Catch the Star ----------
 const G={state:'idle',target:64,hold:0,caught:0,lv:0,t0:0,timer:0};
@@ -1090,6 +1147,7 @@ function drawSky(now){
   g.fillStyle=bgr;g.fillRect(0,0,W,H);
   if(RP.on){drawReplay(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}
+  if(M.mode==='prac'){drawPrac(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
     if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
     for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}

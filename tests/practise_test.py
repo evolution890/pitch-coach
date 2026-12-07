@@ -70,7 +70,44 @@ async def main():
         print('phone bubbles',n40,'home button',bx and round(bx['y']))
         if n40<15 or not bx or bx['y']+bx['height']>844+2:bad.append(f'phone layout {n40} {bx}')
         await pp.screenshot(path=f'{OUT}/prac_notes_phone.png');await pp.close()
-        await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300);await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(200)
+        # C. the drill, sung through the simulated mic: try 1 is 80 cents low (no hit, hint says up), tries 2 and 3 are right on,
+        # then the pattern is sung back in order
+        await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(300)
+        stars0=int(await pg.evaluate("document.querySelector('.starN').textContent"))
+        await pg.add_script_tag(content="""window.__saw={up:false,say:[]};setInterval(()=>{const P=window.__prac;if(!P||P.state!=='sing'){window.__voice=null;return}
+          if(P.hint==='up')window.__saw.up=true;const t=document.querySelector('#msg').textContent;if(!window.__saw.say.includes(t))window.__saw.say.push(t);
+          window.__voice={m:P.step==='note'?P.k+(P.tries===0?-.8:0):P.nb[Math.min(P.pi,P.nb.length-1)]}},30)""")
+        await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(600)
+        if await pg.is_visible('#win'):bad.append('drill kept the card open')
+        if not await pg.is_visible('#pquit'):bad.append('drill controls')
+        await pg.wait_for_timeout(4000);await pg.screenshot(path=f'{OUT}/prac_drill.png')
+        done=False
+        for i in range(120):
+            if await pg.is_visible('#win') and 'stronger' in (await pg.inner_text('#winH')) or await pg.is_visible('#win') and 'practice' in (await pg.inner_text('#winH')).lower():done=True;break
+            await pg.wait_for_timeout(500)
+        st=await pg.evaluate("({hits:window.__prac.hits,lit:window.__prac.lit,plit:window.__prac.plit,nb:window.__prac.nb.length,ptries:window.__prac.ptries,step:window.__prac.step})")
+        saw=await pg.evaluate("window.__saw");print('drill',done,st,saw)
+        if not done:bad.append('drill never finished')
+        if st['hits']!=2 or st['lit']!=[False,True,True]:bad.append(f'hits {st}')
+        if not all(st['plit']) or len(st['plit'])!=st['nb']:bad.append(f'pattern {st}')
+        if not saw['up']:bad.append('no higher hint on the low try')
+        if any(re.search(r'\d',t) for t in saw['say']):bad.append(f'digits in drill messages {saw["say"]}')
+        card=await pg.inner_text('#win');print('done card',card.replace('\n',' | '))
+        if re.search(r'\d',card):bad.append('digits on the done card')
+        stars1=int(await pg.evaluate("document.querySelector('.starN').textContent"))
+        if stars1-stars0!=1:bad.append(f'stars {stars0}->{stars1}')
+        h=await pg.evaluate("JSON.parse(localStorage.getItem('pc.hist')||'[]')[0]");print('hist',h)
+        if not h or h['a']!='Practise it' or '2 of 3' not in h['r']:bad.append(f'hist {h}')
+        await pg.screenshot(path=f'{OUT}/prac_done.png')
+        # again, then leave in the middle of a try (RF5)
+        await pg.click('#winRow [data-w=pagain]')
+        for i in range(60):
+            if (await pg.evaluate("window.__prac.state"))=='sing':break
+            await pg.wait_for_timeout(300)
+        await pg.click('#pquit');await pg.wait_for_timeout(600)
+        stopped=await run(pg,"()=>({s:window.__prac.state,m:window.__mute()<=performance.now()+50,rec:!!document.querySelector('#rec')})")
+        print('after quit',stopped)
+        if not await pg.is_visible('#win .rc') or stopped['s']!='idle' or not stopped['m'] or not stopped['rec']:bad.append(f'quit {stopped}')
         await feed(pg,{})
         if await pg.locator('.rc-try [data-w=prac]').count():bad.append('Practise it! offered for an all-steady take (RF1)')
         await pg.click('[data-w=again]');await pg.wait_for_timeout(200)
