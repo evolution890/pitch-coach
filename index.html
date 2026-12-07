@@ -183,6 +183,23 @@ button:active{transform:scale(.96)}
 #stkPop>div{background:#fff;color:#1d1a2f;border-radius:32px;padding:20px 36px;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.2);animation:pop .6s ease}
 #stkPop .stk{font-size:110px}#stkPop b{display:block;font:700 34px Fredoka,sans-serif;margin-top:6px}
 @media(max-width:700px){#book .page{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* step 3: playbill page, sticker pop-up, bubbles, On stage spotlight flash */
+#book .page{background:#fbeedd;border-top:14px solid var(--velvet)}
+#stkPop>div{position:relative;background:#fbeedd;color:#3b0d18;border:3px solid var(--gold);box-shadow:0 0 0 7px rgba(217,164,65,.25),0 14px 30px rgba(0,0,0,.5)}
+#stkPop b{font:400 32px Limelight,Georgia,serif;color:#3b0d18}
+#stkPop .burst{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,215,122,.55) 0 10deg,rgba(255,215,122,0) 10deg 24deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.bub{border-color:#d9a441}
+#win.spot::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 60% 70% at 50% 0%,rgba(255,236,190,.38),rgba(255,236,190,0) 70%);animation:spotOn .5s ease-out}
+@keyframes spotOn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#stkPop .burst{animation:none}#win.spot::after{animation:none}}
+#grown h2.t,#grown .top h2{font-family:Limelight,Georgia,serif;font-weight:400;letter-spacing:.03em}
+
+/* the report card fits a landscape iPad without scrolling: wider, good rows side by side, tighter spacing */
+@media (orientation:landscape) and (min-width:900px){.winbox.card{max-width:min(94vw,880px)}.winbox.card .rc{display:grid;grid-template-columns:1fr 1fr}.winbox.card .rc .rc-try{grid-column:1/-1}.winbox.card .rc>div:only-child,.winbox.card .rc-good:first-child:nth-last-child(2){grid-column:1/-1}}
+@media (orientation:landscape) and (max-height:820px){.winbox.card{padding:16px 24px}.winbox.card .st{font-size:50px}.winbox.card h2{margin:4px 0 2px}.winbox.card .rc{margin:8px 0 12px;gap:8px}.winbox.card .rc>div{padding:6px 16px}.winbox.card .rc .e{font-size:34px}.winbox.card .rc-try .big{margin-top:6px}}
 </style>
 <section id="book" class="screen" hidden>
   <div class="bar">
@@ -197,7 +214,7 @@ button:active{transform:scale(.96)}
     <button class="round" id="pNext" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </section>
-<div id="stkPop" hidden><div><div class="stk" id="stkE"></div><b>New sticker!</b></div></div>
+<div id="stkPop" hidden><div><div class="burst"></div><div class="stk" id="stkE"></div><b>New sticker!</b></div></div>
 
 <!-- ================= GROWN-UPS ================= -->
 <style>
@@ -501,7 +518,7 @@ function notesOpen(){const S=SHOW;if(!S||take||RP.on)return;stageStop();au.pause
   $('.winbox').classList.remove('card');$('.winbox').classList.add('wide');
   $('#winX').innerHTML=`<div class="bubs">${L.map(({n,i})=>{const c=cl(n),d=n.t1-n.t0,w=Math.min(110,56+Math.max(0,d-.3)/.5*12),y=Math.max(-10,Math.min(10,(mk-n.k)*2));
     return`<button class="bub ${c}${pk&&pk.i===i?' pick':''}" data-w="nb${i}" style="min-width:${w}px;top:${-y}px" aria-label="Hear this note">${c==='gold'?'⭐':c==='wob'?'〰️':c==='up'?'⬆':c==='dn'?'⬇':'🎵'}</button>`}).join('')}</div>`;
-  $('#winRow').innerHTML=(pk?'<button class="big b-sun" data-w="prac">🎯 Practise it!</button>':'')+'<button class="big b-white" data-w="card">Back</button><button class="big b-white" data-w="home">Home</button>';$('#win').hidden=false}
+  $('#winRow').innerHTML=(pk?'<button class="big b-sun" data-w="prac">🎯 Practise it!</button>':'')+'<button class="big b-white" data-w="card">Back</button><button class="big b-white" data-w="home">Take a bow</button>';$('#win').hidden=false}
 // plays one bubble: her own voice for that note (the piano if the take has no audio)
 async function notesPlay(i){const S=SHOW;if(!S)return;const r=S.r,an=analyze(r),n=an.notes[i];if(!n)return;stageStop();au.pause();
   const d=n.t1-n.t0;muteUntil=Math.max(muteUntil,performance.now()+(d+.5)*1000);
@@ -620,8 +637,8 @@ function applause(c,t0,dur,dest){if(!clapB||clapB.sampleRate!==c.sampleRate){con
     s.buffer=clapB;s.playbackRate.value=.8+Math.random()*.5;f.type='bandpass';f.frequency.value=700+Math.random()*1800;f.Q.value=1.2;
     g.gain.value=Math.min(1,u*5)*(1-u)**.7*(.3+Math.random()*.4);s.connect(f);f.connect(g);g.connect(dest);s.start(t0+u*dur)}}
 function stageStop(){clearTimeout(ST.t);if(ST.src){ST.src.onended=null;try{ST.src.stop()}catch(e){}ST.src=null}
-  if(ST.out){try{ST.out.disconnect()}catch(e){}ST.out=null}if(ST.b){ST.b.textContent='✨ On stage!';ST.b=null}if(ST.on){ST.on=false;muteUntil=performance.now()}}
-async function stageMe(b){if(ST.b){stageStop();return}au.pause();const S=SHOW;if(!S)return;ST.b=b;ST.on=true;b.textContent='…';
+  if(ST.out){try{ST.out.disconnect()}catch(e){}ST.out=null}if(ST.b){ST.b.textContent='✨ On stage!';ST.b=null}if(ST.on){ST.on=false;muteUntil=performance.now()}$('#win').classList.remove('spot')}
+async function stageMe(b){if(ST.b){stageStop();return}au.pause();const S=SHOW;if(!S)return;ST.b=b;ST.on=true;$('#win').classList.add('spot');b.textContent='…';
   const buf=await takeBuffer(S);if(ST.b!==b)return;if(!buf){stageStop();return}
   try{const c=ac();c.resume();const t0=c.currentTime+.05,src=c.createBufferSource(),out=c.createGain(),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver(),pre=c.createDelay(.2);
     src.buffer=buf;conv.buffer=hallIR(c);pre.delayTime.value=.04;dry.gain.value=.8;wet.gain.value=.55;out.gain.value=S.gain||1;
@@ -652,7 +669,7 @@ function drawReplay(g,now,light){const r=RP.r,t=RP.clock?Math.max(0,RP.clock()):
   g.fillStyle=light?'rgba(29,26,47,.12)':'rgba(255,255,255,.15)';g.fillRect(W*.1,10,W*.8,8);g.fillStyle='#ffc93c';g.fillRect(W*.1,10,W*.8*Math.max(0,Math.min(1,t/r.dur)),8);
   // Karaoke: the song's notes go by as bars, gold where she hit them
   if(r.mel){const bh=Math.max(14,Math.min(28,usable/RP.span*.8));r.mel.forEach((n,i)=>{const xa=x(n.t0),xb=x(n.t1)-3;if(xb<-20||xa>W+20)return;const hit=t>=n.t1&&r.ks&&r.ks.notes[i]&&r.ks.notes[i].hit,yy=y(n.m);
-    g.beginPath();g.roundRect?g.roundRect(xa,yy-bh/2,Math.max(6,xb-xa),bh,bh/2):g.rect(xa,yy-bh/2,Math.max(6,xb-xa),bh);g.fillStyle=hit?'#ffc93c':light?'rgba(255,255,255,.85)':'rgba(255,255,255,.55)';g.fill();
+    g.beginPath();g.roundRect?g.roundRect(xa,yy-bh/2,Math.max(6,xb-xa),bh,bh/2):g.rect(xa,yy-bh/2,Math.max(6,xb-xa),bh);g.fillStyle=hit?'#ffc93c':light?'rgba(255,255,255,.85)':'rgba(251,238,221,.6)';g.fill();
     g.lineWidth=2;g.strokeStyle=hit?'#e0a100':light?'rgba(29,26,47,.2)':'rgba(255,255,255,.3)';g.stroke()})}
   // her voice so far
   g.lineWidth=Math.max(6,br*.35);g.lineCap='round';const P=r.pts,tMin=t-bx/pps;
@@ -662,15 +679,15 @@ function drawReplay(g,now,light){const r=RP.r,t=RP.clock?Math.max(0,RP.clock()):
   // each steady note turns into a gold star as the bird finishes it
   for(const s of RP.items){if(s.t>t)continue;const sx=x(s.t),sy=y(s.m);if(sx<-40)continue;if(!s.pop){s.pop=true;burst(12,false,sx,sy)}
     const k=Math.min(1,(t-s.t)/.3);starPath(g,sx,sy,br*.6*(.4+.6*k));g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke()}
-  const m=pitchAt(P,t);if(m!=null)lastY=Math.max(br,Math.min(H-br,y(m)));else if(lastY==null)lastY=H*.55;
-  bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
+  const m=pitchAt(P,t);if(m!=null)lastY=Math.max(br*1.7,Math.min(H-br,y(m)));else if(lastY==null)lastY=H*.55;
+  window.__bird={m,on:false,t:null,x:bx,y:lastY,r:br};bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
 // 🎙️ My recordings: her saved takes as picture tiles, newest first
 async function shelfOpen(){stageReset();if(take||RP.on)return;stageStop();au.pause();SHELF=await tkAll();if(take||RP.on)return;
   $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='My recordings';$('.winbox').classList.remove('card');$('.winbox').classList.add('wide');
   $('#winP').textContent=SHELF.length?'Tap one to watch it again!':'Nothing here yet. Sing a song and it shows up here!';
   const back=M.mode==='kara'?['ksongs','Songs']:['close','Back'];
   $('#winRow').innerHTML=(SHELF.length?`<div class="songs">${SHELF.map(t=>`<button class="big b-white songb" data-w="tk${t.id}"><span class="e">${esc(t.e)}</span><span>${esc(t.name)}</span><small>${stars3(t.stars)}</small><span class="when">${esc(whenWord(t.id))}</span></button>`).join('')}</div>`:'')+
-    `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Home</button>`;$('#win').hidden=false}
+    `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Take a bow</button>`;$('#win').hidden=false}
 function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
   winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
@@ -719,7 +736,7 @@ function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=
     // she may sing the note an octave (or more) away, which counts: the bird is drawn on the octave nearest the target so it always meets her voice
     fy=m=>y(tg+fold(m-tg));
   g.font='600 13px Nunito,sans-serif';g.textAlign='left';
-  for(let m=Math.ceil(bot);m<=bot+span;m++){const yy=y(m);g.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.1)';g.lineWidth=isBlack(m)?1:2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke();if(!isBlack(m)){g.fillStyle=light?'rgba(29,26,47,.35)':'rgba(255,255,255,.4)';g.fillText(nm(m),ST.lab,yy-4)}}
+  for(let m=Math.ceil(bot);m<=bot+span;m++){const yy=y(m);g.strokeStyle=light?'rgba(255,255,255,.7)':'rgba(255,255,255,.1)';g.lineWidth=isBlack(m)?1:2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy);g.stroke();if(!isBlack(m)){g.fillStyle=light?'rgba(29,26,47,.35)':'rgba(255,255,255,.4)';g.fillText(nm(m),SC.labX=SC.lab,yy-4)}}
   // three stars for the three tries
   for(let i=0;i<3;i++){starPath(g,W/2+(i-1)*br*2.4,H*.93,br*.8);g.fillStyle=PR.lit[i]?'#ffc93c':light?'rgba(255,255,255,.7)':'rgba(255,255,255,.2)';g.fill();g.lineWidth=3;g.strokeStyle=PR.lit[i]?'#e0a100':'rgba(29,26,47,.2)';g.stroke()}
   if(!pat){const ty=y(PR.k),bh=Math.max(br*1.6,y(PR.k-tol/100)-y(PR.k+tol/100));g.fillStyle='rgba(255,201,60,.38)';g.fillRect(0,ty-bh/2,W,bh);
@@ -728,14 +745,14 @@ function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=
     if(PR.hint&&PR.state==='sing'){g.fillStyle='rgba(240,138,36,.9)';g.font=`700 ${Math.round(br*1.6)}px Fredoka,Nunito,sans-serif`;g.textAlign='center';g.fillText(PR.hint==='up'?'⬆':'⬇',sx-sr*2.6,ty+br*.55);g.textAlign='left'}}
   else PR.nb.forEach((m,i)=>{const x=patX(i),yy=y(m),r=br*1.1*(PR.playing===i?1.3:1);
     if(PR.plit[i]){starPath(g,x,yy,r*1.3);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
-    g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=PR.playing===i?'#ffc93c':'#fff';g.fill();g.lineWidth=4;g.strokeStyle=PR.state==='sing'&&PR.pi===i?'#e0a100':'rgba(29,26,47,.2)';g.stroke()});
+    g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=PR.playing===i?'#ffc93c':'#fbeedd';g.fill();g.lineWidth=4;g.strokeStyle=PR.state==='sing'&&PR.pi===i?'#d9a441':'rgba(29,26,47,.2)';g.stroke()});
   PR.bx=bx;PR.bt=now;PR.tx=tx;
   const tail=pat?W*.2:bx;g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
   for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;const xa=bx-(now-a.t)/5000*tail*.92,xb=bx-(now-b.t)/5000*tail*.92;if(xb<0)continue;
     const e=Math.abs(fold(b.m-tg)*100);g.strokeStyle=e<=tol?C.ok:e<=tol+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,fy(a.m));g.lineTo(xb,fy(b.m));g.stroke()}
-  g.globalAlpha=1;const m=cur;if(m!=null)lastY=Math.max(br,Math.min(H-br,fy(m)));else if(lastY==null)lastY=H*.55;
+  g.globalAlpha=1;const m=cur;if(m!=null)lastY=Math.max(br*1.7,Math.min(H-br,fy(m)));else if(lastY==null)lastY=H*.55;
   PR.by=lastY;PR.ty=y(tg);PR.pps=usable/span;PR.cur=cur; // for tests
-  bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
+  window.__bird={m,on:false,t:tg,x:bx,y:lastY,r:br};bird(g,bx,lastY,br,0,m!=null?1:.6,m!=null?Math.sin(now/60):0)}
 
 // ---------- Catch the Star ----------
 const G={state:'idle',target:64,hold:0,caught:0,lv:0,t0:0,timer:0};
@@ -1198,36 +1215,45 @@ function rocket(g,x,y,r,alpha,flame){g.save();g.globalAlpha=alpha;g.translate(x,
 // The stage behind the singing screens: backdrop, narrow velvet curtains, a wooden floor with footlights (pre-rendered to
 // SC.c whenever the size or the Audition/stage look changes), then a spotlight cone on the bird's column each frame.
 const SC={words:null,c:null,key:'',builds:0,cw:0,floor:0,spot:null,rocket:false,notes:null,lab:10,cone:null,pool:null};window.__scene=SC;
-function stageBuild(rocket){const c=SC.c||(SC.c=document.createElement('canvas'));c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
-  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const cw=SC.cw=Math.max(12,Math.min(40,W*.035)),fh=Math.max(18,Math.min(34,H*.05)),fy=SC.floor=H-fh;SC.lab=cw+8;
-  let gr=g.createLinearGradient(0,0,0,H);if(rocket){gr.addColorStop(0,'#1a0716');gr.addColorStop(1,'#3a0d22')}else{gr.addColorStop(0,'#3d0d1a');gr.addColorStop(1,'#14040a')}
+function stageBuild(look){const c=SC.c||(SC.c=document.createElement('canvas'));c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const rocket=look==='rocket',dress=look==='dress';SC.mirror=null;
+  const cw=SC.cw=dress?0:Math.max(12,Math.min(40,W*.035)),fh=dress?H*.12:Math.max(18,Math.min(34,H*.05)),fy=SC.floor=H-fh;SC.lab=cw+8;
+  let gr=g.createLinearGradient(0,0,0,H);if(rocket){gr.addColorStop(0,'#1a0716');gr.addColorStop(1,'#3a0d22')}else if(dress){gr.addColorStop(0,'#3a1420');gr.addColorStop(1,'#1e0a10')}else{gr.addColorStop(0,'#3d0d1a');gr.addColorStop(1,'#14040a')}
   g.fillStyle=gr;g.fillRect(0,0,W,H);
-  if(!rocket){gr=g.createRadialGradient(W/2,H*.45,0,W/2,H*.45,Math.max(W,H)*.6);gr.addColorStop(0,'rgba(140,24,48,.35)');gr.addColorStop(1,'rgba(140,24,48,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
-  // floor and footlights
+  if(dress){g.fillStyle='rgba(255,215,122,.04)';for(let x=14;x<W;x+=28)g.fillRect(x,0,10,fy)}
+  else if(!rocket){gr=g.createRadialGradient(W/2,H*.45,0,W/2,H*.45,Math.max(W,H)*.6);gr.addColorStop(0,'rgba(140,24,48,.35)');gr.addColorStop(1,'rgba(140,24,48,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+  // floor (or the dressing table) with a gold edge
   gr=g.createLinearGradient(0,fy,0,H);gr.addColorStop(0,'#6b3a1e');gr.addColorStop(1,'#3a1d0e');g.fillStyle=gr;g.fillRect(0,fy,W,fh);
-  g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1;for(let i=-8;i<=8;i++){g.beginPath();g.moveTo(W/2+i*W*.04,fy);g.lineTo(W/2+i*W*.11,H);g.stroke()}
+  if(!dress){g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1;for(let i=-8;i<=8;i++){g.beginPath();g.moveTo(W/2+i*W*.04,fy);g.lineTo(W/2+i*W*.11,H);g.stroke()}}
   g.fillStyle='#d9a441';g.fillRect(0,fy,W,2);
-  if(!rocket){const n=Math.max(5,Math.round(W/90)),ly=fy+Math.min(7,fh*.3);for(let i=0;i<n;i++){const x=(i+.5)*W/n;
+  const bulb=(x,y,r)=>{gr=g.createRadialGradient(x,y,0,x,y,r*3);gr.addColorStop(0,'rgba(255,236,190,.5)');gr.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=gr;g.fillRect(x-r*3,y-r*3,r*6,r*6);g.fillStyle='#fff3d6';g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  if(dress){// the dressing-room mirror, ringed with bulbs, behind the warm-up
+    const r=Math.max(5,Math.min(9,W*.009)),d=r*2+4,sp=Math.max(46,W*.07),mx=Math.max(W*.03,d+r+2),M=SC.mirror={x:mx,y:H*.27,w:W-2*mx,h:fy-H*.27-H*.03,bulbs:[]};
+    g.fillStyle='rgba(255,236,190,.05)';g.fillRect(M.x,M.y,M.w,M.h);g.strokeStyle='#d9a441';g.lineWidth=6;g.strokeRect(M.x,M.y,M.w,M.h);
+    const nS=Math.max(2,Math.round(M.h/sp));
+    for(let i=0;i<nS;i++){const yy=M.y+(i+.5)*M.h/nS;M.bulbs.push([M.x-d,yy],[M.x+M.w+d,yy])}
+    M.bulbs=M.bulbs.filter(([x,y])=>x>r&&x<W-r&&y>r);M.bulbs.forEach(([x,y])=>bulb(x,y,r))}
+  else if(!rocket){const n=Math.max(5,Math.round(W/90)),ly=fy+Math.min(7,fh*.3);for(let i=0;i<n;i++){const x=(i+.5)*W/n;
     gr=g.createRadialGradient(x,ly,0,x,ly,fh*.9);gr.addColorStop(0,'rgba(255,236,190,.55)');gr.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=gr;g.fillRect(x-fh,ly-fh,fh*2,fh*2);
     g.fillStyle='#fff3d6';g.beginPath();g.ellipse(x,ly,Math.min(14,W/n*.22),3,0,0,7);g.fill()}}
   // curtains, gold edge towards the stage
-  for(const side of [0,1]){g.save();if(side){g.translate(W,0);g.scale(-1,1)}
+  if(cw)for(const side of [0,1]){g.save();if(side){g.translate(W,0);g.scale(-1,1)}
     gr=g.createLinearGradient(0,0,cw,0);gr.addColorStop(0,'#5e0c1c');gr.addColorStop(.35,'#a3172f');gr.addColorStop(.7,'#6a0d1f');gr.addColorStop(1,'#b01c35');
     g.fillStyle=gr;g.fillRect(0,0,cw,fy);g.fillStyle='#d9a441';g.fillRect(cw-2,0,2,fy);g.restore()}
   const cg=cv.getContext('2d');SC.cone=cg.createLinearGradient(0,0,0,fy);SC.cone.addColorStop(0,'rgba(255,236,190,.26)');SC.cone.addColorStop(1,'rgba(255,236,190,.1)')}
-function stage(g,now,o){const rocket=!!o.rocket,key=`${W}x${H}x${dpr}${rocket?'r':'s'}`;if(SC.key!==key){stageBuild(rocket);SC.key=key;SC.builds++}
-  g.drawImage(SC.c,0,0,W,H);SC.rocket=rocket;SC.spot=o.spot??null;SC.notes=null;SC.words=null;
+function stage(g,now,o){const look=o.look||(o.rocket?'rocket':'stage'),key=`${W}x${H}x${dpr}${look}`;if(SC.key!==key){stageBuild(look);SC.key=key;SC.builds++}
+  g.drawImage(SC.c,0,0,W,H);SC.look=look;SC.rocket=look==='rocket';SC.spot=o.spot??null;SC.notes=null;SC.words=null;SC.labX=null;
   if(SC.spot!=null){const x=SC.spot,fy=SC.floor,t=Math.max(14,W*.025),b=Math.max(40,W*.08);g.fillStyle=SC.cone;g.beginPath();g.moveTo(x-t,0);g.lineTo(x+t,0);g.lineTo(x+b,fy);g.lineTo(x-b,fy);g.fill();
     g.fillStyle='rgba(255,236,190,.16)';g.beginPath();g.ellipse(x,fy,b*1.15,Math.max(5,(H-fy)*.35),0,0,7);g.fill()}}
 function drawSky(now){
   if(!W)return;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
-  if(RP.on||M.mode==='warm'||M.mode==='prac'){const bgr=g.createLinearGradient(0,0,0,H);bgr.addColorStop(0,'#3d0d1a');bgr.addColorStop(1,'#14040a');g.fillStyle=bgr;g.fillRect(0,0,W,H)}
-  else stage(g,now,{rocket:M.mode==='rocket',spot:M.mode==='rocket'?null:birdX()});
+  if(RP.on)stage(g,now,{spot:RP.r&&RP.r.mel?W*.35:W*.62});else if(M.mode==='warm')stage(g,now,{look:'dress'});
+  else if(M.mode==='prac')stage(g,now,{spot:PR.bx??birdX()});else stage(g,now,{look:M.mode==='rocket'?'rocket':'stage',spot:M.mode==='rocket'?null:birdX()});
   if(RP.on){drawReplay(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='prac'){drawPrac(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='kara'){const K=drawKara(g,now,!C.dark),br=Math.max(20,Math.min(34,W*.035));
-    if(K){if(cur!=null)lastY=Math.max(br,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;window.__bird={m:cur,on:K.on,t:K.now,x:K.nx,y:lastY,r:br};if(K.on)glow(g,K.nx,lastY,br,now);bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
+    if(K){if(cur!=null)lastY=Math.max(br*1.7,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;window.__bird={m:cur,on:K.on,t:K.now,x:K.nx,y:lastY,r:br};if(K.on)glow(g,K.nx,lastY,br,now);bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
     for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     g.globalAlpha=1;return}
   const sn=M.mode==='song'&&SG.notes.length?SG.notes.map(n=>n.m):null,sT=M.mode==='song'&&SG.state==='sing'&&SG.runs[SG.ri]?SG.runs[SG.ri].m:null;
@@ -1274,7 +1300,7 @@ function drawSky(now){
     g.strokeStyle=e<=tl?C.ok:e<=tl+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,y(a.m));g.lineTo(xb,y(b.m));g.stroke()}
   g.globalAlpha=1;
   const prev=hist.length>4?hist[hist.length-5].m:null;
-  if(cur!=null)lastY=Math.max(br,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(center);else lastY=Math.min(top+usable,lastY+0.6);
+  if(cur!=null)lastY=Math.max(M.mode==='rocket'?br:br*1.7,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(center);else lastY=Math.min(top+usable,lastY+0.6);
   const tilt=cur!=null&&prev!=null?Math.max(-.5,Math.min(.5,-(cur-prev)*.35)):0;
   window.__bird={m:cur,on,t:onT,x:bx,y:lastY,r:br};if(on)glow(g,bx,lastY,br,now);
   if(M.mode==='rocket')rocket(g,bx,lastY,br*1.2,cur!=null?1:.7,cur!=null?1+Math.sin(now/40)*.3:.3);

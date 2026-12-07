@@ -109,7 +109,8 @@ Justin found the app basic-looking (primary colours, simple shapes), and Piper l
 - [x] Step 1: home, every kid control, names, curtain call, sounds (PR 18, merged Dec 7).
 - [ ] Try step 1 with Piper on the iPad: her reaction to the new look and names, whether the sounds are pleasant and never picked up as her voice, whether the curtains feel quick enough, and whether the marquee and cards read well.
 - [x] Step 2: the stage on the singing screens (curtains, footlights, a spotlight on the bird in a top hat, words on a strip and in a surtitle panel). Try on the iPad: is the bird still smooth, and are the words easy to read?
-- [ ] Step 3: Vocal Warm-up dressing room, Practise it, Watch me, Playbill pages, Backstage.
+- [x] Step 3: Vocal Warm-up dressing room, Practise it, Watch me, Playbill pages, the sticker pop-up, Backstage, plus the leftovers (Take a bow everywhere, the report card fits a landscape iPad, the hat stays on screen).
+- [ ] Try steps 2 and 3 with Piper on the iPad: smooth bird, readable words, the dressing room, the stage still drawn after switching apps.
 
 ### Next: make practice a habit
 - **Today's practice:** one big button for a guided 10-minute routine (warm-up → Catch the Star → an Echo Song), with a streak counter. This turns separate games into a lesson. Warm-ups is built and saves `pc.warm` (last day, count) for the streak.

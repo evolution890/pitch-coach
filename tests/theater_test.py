@@ -264,7 +264,98 @@ async def words(b):
         check(f'words_surtitle_{w}',ok,[R])
         await pg.screenshot(path=f'{OUT}/words_kara_{w}.png');await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words}
+LOWMAKE="""()=>{const mel=[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]],P=[];let t=0,i=0;
+  for(const[off,b]of mel){const d=b*.5;for(let x=0;x<d;x+=.025)P.push({t:t+x,m:x<d-.08?62+off+([2,3,11].includes(i)?-.35:0):null});t+=d;i++}return P}"""
+async def step3(b):
+    pg=await open_page(b,1024,768);await pg.click('[data-go=warm]');await pg.wait_for_timeout(1200)
+    S=await pg.evaluate("window.__scene||{}")
+    check('dress_look',S.get('look')=='dress' and S.get('spot') is None and not S.get('notes') and not S.get('words'),{k:S.get(k) for k in ['look','spot','notes','words']})
+    M=S.get('mirror')
+    if M:
+        f=await px(pg,M['x']+M['w']/2,M['y']+2);bl=await px(pg,M['bulbs'][0][0],M['bulbs'][0][1])
+        check('dress_mirror',f[0]>150 and f[1]>100 and f[2]<120 and min(bl)>200,[f,bl])
+    else:check('dress_mirror',False,'no mirror')
+    n0=S.get('builds',0);await pg.wait_for_timeout(1000);check('dress_cached',await pg.evaluate("window.__scene.builds")==n0)
+    await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await inject(pg,"()=>simTake(("+LOWMAKE+")())");await pg.wait_for_timeout(3800)
+    if await pg.locator('.rc-try [data-w=prac]').count():
+        await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(900)
+        S=await pg.evaluate("window.__scene||{}");B=await pg.evaluate("window.__bird||{}")
+        check('prac_stage',S.get('look')=='stage' and S.get('spot') is not None and abs(S['spot']-B.get('x',-99))<2,[S.get('look'),S.get('spot'),B.get('x')])
+        lab=await pg.evaluate("window.__scene.labX");check("prac_labels",bool(lab) and lab>S.get("cw",99),lab)
+        await pg.click('#pquit');await pg.wait_for_timeout(400)
+    else:check('prac_stage',False,'no practise button')
+    await pg.click('[data-w=watch]');await pg.wait_for_timeout(1200)
+    S=await pg.evaluate("window.__scene||{}");B=await pg.evaluate("window.__bird||{}")
+    check('watch_stage',S.get('look')=='stage' and S.get('spot') is not None and abs(S['spot']-B.get('x',-99))<2,[S.get('look'),S.get('spot'),B.get('x')])
+    await pg.screenshot(path=f'{OUT}/step3_watch.png');await pg.close()
+
+async def step3b(b):
+    pg=await open_page(b,1024,768);await pg.click('#bookBtn');await pg.wait_for_timeout(400)
+    st=await pg.evaluate("(()=>{const p=getComputedStyle(document.querySelector('#book .page'));return[p.backgroundColor,p.borderTopColor,p.borderTopWidth]})()")
+    check('playbill_page',st[0]=='rgb(251, 238, 221)' and float(st[2][:-2])>=10,st)
+    await pg.evaluate("document.querySelector('#stkPop').hidden=false")
+    pp=await pg.evaluate("(()=>{const d=getComputedStyle(document.querySelector('#stkPop>div'));return[d.backgroundColor,d.borderTopColor,!!document.querySelector('#stkPop .burst')]})()")
+    check('sticker_pop',pp[0]=='rgb(251, 238, 221)' and pp[1]=='rgb(217, 164, 65)' and pp[2],pp)
+    await pg.screenshot(path=f'{OUT}/step3_pop.png');await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await pg.click('#rec');await pg.wait_for_timeout(300)
+    for f in [293.66,293.66,440,440,392,293.66]:
+        await pg.evaluate(f"window.__v={{f:{f},g:.3}}");await pg.wait_for_timeout(500)
+    await pg.evaluate("window.__v={f:0,g:0}");await pg.wait_for_timeout(300);await pg.click('#rec');await pg.wait_for_timeout(3500)
+    await inject(pg,"()=>{window.__wb=[];const w=document.querySelector('#win');new MutationObserver(()=>window.__wb.push(w.classList.contains('spot'))).observe(w,{attributes:true,attributeFilter:['class']})}")
+    await pg.click('[data-w=stage]');await pg.wait_for_timeout(600);on=await pg.evaluate("document.querySelector('#win').classList.contains('spot')")
+    z=await pg.evaluate("[getComputedStyle(document.querySelector('#win'),'::after').zIndex,getComputedStyle(document.querySelector('.winbox')).zIndex]")
+    check('onstage_glow_behind_card',z[0]!='auto' and int(z[0])<int(z[1]),z)
+    await pg.click('[data-w=stage]');await pg.wait_for_timeout(300);off=await pg.evaluate("document.querySelector('#win').classList.contains('spot')")
+    check('onstage_flash',on and not off,[on,off,await pg.evaluate("window.__wb")])
+    if await pg.locator('[data-w=notes]').count():await pg.click('[data-w=notes]');await pg.wait_for_timeout(400)
+    bc=await pg.evaluate("[...document.querySelectorAll('#winX .bub')].map(b=>getComputedStyle(b).borderTopColor)")
+    check('bubbles_gold_ring',len(bc)>0 and all(c in('rgb(217, 164, 65)','rgb(240, 138, 36)','rgb(224, 161, 0)') for c in bc),bc[:6])
+    await pg.close()
+    pg=await open_page(b,1024,768);await pg.evaluate("document.querySelector('#grown').hidden=false")
+    f=await pg.evaluate("getComputedStyle(document.querySelector('#grown h2.t')).fontFamily");check('backstage_font','Limelight' in f,f)
+    await pg.close()
+
+async def step3c(b):
+    for w,h in [(1024,768),(768,1024),(390,844)]:
+        for name,mk in [('steady',MAKE),('low',LOWMAKE)]:
+            pg=await open_page(b,w,h);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+            await inject(pg,"()=>simTake(("+mk+")())");await pg.wait_for_timeout(3800)
+            r=await pg.evaluate("(()=>{const x=document.querySelector('.winbox');return[x.scrollHeight,x.clientHeight,document.querySelectorAll('#winRow button,#winX button').length]})()")
+            if w==390:
+                q=await pg.evaluate("(()=>{const x=document.querySelector('.winbox');x.scrollTop=x.scrollHeight;const bs=[...document.querySelectorAll('#winRow button')],l=bs[bs.length-1].getBoundingClientRect(),X=x.getBoundingClientRect();return[l.bottom,X.bottom,l.top,X.top]})()")
+                check(f'card_fits_{w}_{name}',q[0]<=q[1]+1 and q[2]>=q[3],q)
+            else:check(f'card_fits_{w}_{name}',r[0]<=r[1]+1,r)
+            if name=='steady' and w==1024:
+                q=await pg.evaluate("(()=>{const g=document.querySelectorAll('#winX .rc-good');if(g.length<2)return null;g[1].remove();const a=g[0].getBoundingClientRect().width,t=document.querySelector('#winX .rc-try').getBoundingClientRect().width;return[a,t]})()")
+                check('card_one_good_row_full',q is not None and abs(q[0]-q[1])<2,q)
+            if name=='steady' and w==1024:
+                await pg.goto(URL);await pg.wait_for_timeout(500);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+                await inject(pg,"()=>simTake(("+mk+")())");await pg.wait_for_timeout(3800)
+                await pg.screenshot(path=f'{OUT}/step3_card_{w}.png')
+                await pg.click('[data-w=notes]');await pg.wait_for_timeout(400)
+                t=await pg.evaluate("[...document.querySelectorAll('#winRow button')].map(b=>b.textContent.trim())")
+                check('notes_take_a_bow','Take a bow' in t and 'Home' not in t,t)
+            await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+    await pg.click('#shelfB')
+    await pg.wait_for_timeout(600)
+    t=await pg.evaluate("[...document.querySelectorAll('#winRow > button')].map(b=>b.textContent.trim())")
+    check('shelf_take_a_bow','Take a bow' in t and 'Home' not in t,t)
+    await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+    await pg.evaluate("window.__v={f:220,g:.3}");await pg.wait_for_timeout(2500)
+    await pg.evaluate("window.__v={f:1400,g:.3}");ys=[]
+    hit=False
+    for i in range(8):
+        await pg.wait_for_timeout(60);B=await pg.evaluate("window.__bird");ys.append(round(B['y']-B['r']*1.62,1))
+        if B['m'] is not None and B['m']>70 and abs(B['y']-B['r']*1.7)<1:hit=True
+    check('hat_on_screen',min(ys)>=0 and hit,[ys,hit,B])
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3,'step3b':step3b,'step3c':step3c}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
