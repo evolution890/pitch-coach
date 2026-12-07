@@ -112,7 +112,7 @@ async def main():
         await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(300)
         back=await pg.evaluate("({rec:!!document.querySelector('#rec')&&document.querySelector('#rec').offsetParent!==null,quit:!!document.querySelector('#pquit'),title:document.querySelector('#title').textContent})")
         print('back to Sing Along',back)
-        if not back['rec'] or back['quit'] or back['title']!='Sing Along':bad.append(f'stuck in drill mode after My notes > Back > Again {back}')
+        if not back['rec'] or back['quit'] or back['title']!='Spotlight':bad.append(f'stuck in drill mode after My notes > Back > Again {back}')
         # review fix 2: Next pressed while the first "hear it" is still waiting for her audio must not start a second sequence
         await feed(pg,{'low':[2,3,11]});await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(300)
         await run(pg,"()=>{pracClear();pracStart();pracSkip();return 1}");await pg.wait_for_timeout(1900)

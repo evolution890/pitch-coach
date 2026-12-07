@@ -101,23 +101,25 @@ button:active{transform:scale(.96)}
 
 <!-- ================= STAGE ================= -->
 <style>
-#stage{height:100svh;display:flex;flex-direction:column;background:light-dark(#dff2ff,#0f1b2e)}
+#stage,#book,#win{color-scheme:dark;--bg:#14040a;--ink:#fbeedd;--soft:#e8a99a;--card:#3a0f1b;--line:#6a2a3a;--lane:#2a0812}
+#stage{height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#3d0d1a,var(--deep2) 70%);color:var(--ink)}
 .bar{display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
-.bar h2{flex:1;font-size:clamp(24px,4vw,34px);text-align:center}
-.round{width:60px;height:60px;padding:0;border-radius:50%;background:var(--card);border:0;box-shadow:0 4px 0 rgba(0,0,0,.15);color:var(--ink);flex:none}
+.bar h2{flex:1;font:400 clamp(24px,4vw,36px)/1.1 Limelight,Georgia,serif;letter-spacing:.04em;text-align:center;color:var(--glow);text-shadow:0 0 12px rgba(255,200,90,.45)}
+.round{width:60px;height:60px;padding:0;border-radius:50%;background:rgba(30,6,12,.85);border:2px solid var(--gold);box-shadow:none;color:var(--glow);flex:none}
 .round svg{width:30px;height:30px}
-.sky{position:relative;flex:1;margin:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-radius:28px;overflow:hidden;min-height:260px}
+.sky{position:relative;flex:1;border:2px solid rgba(217,164,65,.45);margin:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border-radius:28px;overflow:hidden;min-height:260px}
 .sky canvas{position:absolute;inset:0;width:100%;height:100%}
 .say{position:absolute;left:0;right:0;top:16px;text-align:center;pointer-events:none;padding:0 12px}
-#msg{font:700 clamp(36px,7vw,64px)/1 Fredoka,sans-serif;color:var(--ink);text-shadow:0 3px 0 var(--bg)}
+#msg{font:700 clamp(36px,7vw,64px)/1 Fredoka,sans-serif;color:var(--cream);text-shadow:0 3px 0 rgba(0,0,0,.45)}
 #stage.night #msg{color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25)}#stage.night #sub{color:rgba(255,255,255,.85)}
 #sub{font:600 clamp(18px,2.6vw,24px) Fredoka,sans-serif;color:var(--soft);margin-top:6px;min-height:1.2em}
 .pop{animation:pop .45s ease}@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 .keyb{width:64px;height:64px;align-self:center}.keyb svg{width:30px;height:30px}
 .ctl{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:14px 16px max(16px,env(safe-area-inset-bottom))}
-.big{min-height:72px;font-size:24px;padding:0 32px;border:0;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.big{min-height:72px;font-size:24px;padding:0 32px;border:0;box-shadow:0 6px 0 rgba(0,0,0,.35)}
 .big:active{box-shadow:0 2px 0 rgba(0,0,0,.2);transform:translateY(4px)}
-.b-red{background:var(--red);color:#fff}.b-sun{background:var(--sun);color:#1d1a2f}.b-sky{background:var(--sky);color:#fff}.b-white{background:var(--card);color:var(--ink)}
+.b-red,.b-sun{background:var(--glow);color:#3b0d18;box-shadow:0 6px 0 #a8761f}.b-sky,.b-white{background:rgba(30,6,12,.85);color:var(--glow);border:2px solid var(--gold)}
+.b-red .dot{background:#e8364f}
 .dot{width:20px;height:20px;border-radius:50%;background:#fff}[aria-pressed=true] .dot{border-radius:4px}
 #win{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,16,30,.55);z-index:3}
 .winbox{background:var(--card);color:var(--ink);border-radius:32px;padding:28px 32px;text-align:center;max-width:min(92vw,480px);box-shadow:0 12px 0 rgba(0,0,0,.2)}
@@ -137,8 +139,8 @@ button:active{transform:scale(.96)}
 .rc-try .big{display:block;margin-top:10px;min-height:60px;width:100%}.rc-good{background:light-dark(#e9f8ef,#1f3328)}.rc-try{background:light-dark(#fff4cc,#3a3118);border:3px solid var(--sun)}
 @media(max-height:620px){.rc .e{font-size:32px}.rc>div{padding:6px 14px}.winbox .st{font-size:48px}}
 .winbox .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:62svh;overflow-y:auto;padding:4px 4px 10px}
-.songb{flex-direction:column;gap:2px;min-height:118px;border-radius:24px;padding:10px;font-size:19px;line-height:1.1}
-.songb .e{font-size:40px;line-height:1}.songb small{font-size:18px;letter-spacing:2px;color:#f0a800}.songb small em{font-style:normal;opacity:.25}
+.songb{flex-direction:column;gap:2px;min-height:118px;border-radius:18px;padding:10px;font-size:19px;line-height:1.1;background:#3a0f1b linear-gradient(160deg,#4b1424,#2b0911);color:var(--cream);border:2px solid #c8923a;box-shadow:inset 0 0 0 4px #2b0911,inset 0 0 0 5px rgba(217,164,65,.5)}
+.songb .e{font-size:40px;line-height:1}.songb small{font-size:18px;letter-spacing:2px;color:var(--glow)}.songb small em{font-style:normal;opacity:.25}
 #winX:empty{display:none}
 .winbox .songs{flex-basis:100%}.songb .when{font:600 14px Nunito,sans-serif;opacity:.7}
 #ctl.rp>*{display:none!important}#ctl.rp>#rpStop{display:inline-flex!important}#ctl:not(.rp)>#rpStop{display:none}
@@ -159,7 +161,8 @@ button:active{transform:scale(.96)}
 
 <!-- ================= STICKER BOOK ================= -->
 <style>
-#book{min-height:100svh;display:flex;flex-direction:column;background:#ffd98a;color:#1d1a2f}
+#book{min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#3d0d1a,var(--deep2) 70%);color:var(--cream)}
+#book .page{border:3px solid var(--gold);box-shadow:0 0 0 6px rgba(217,164,65,.18),0 10px 24px rgba(0,0,0,.45)!important;color:#1d1a2f}
 #book .page{flex:1;margin:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:#fffaf0;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.12);
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(10px,2vw,22px);padding:clamp(14px,3vw,32px);min-height:320px}
 .slot{border-radius:24px;display:grid;place-items:center;min-height:90px;border:0;padding:0;background:transparent;color:inherit;font:inherit}
@@ -169,7 +172,7 @@ button:active{transform:scale(.96)}
 .stk{font-size:clamp(46px,min(9vw,11vh),100px);line-height:1;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 0 rgba(0,0,0,.15))}
 .slot.new .stk{animation:pop .6s ease}.slot.new{background:radial-gradient(circle,#fff3c4 0 55%,transparent 70%)}
 .wig{animation:wig .5s ease}@keyframes wig{25%{transform:rotate(-14deg) scale(1.15)}75%{transform:rotate(12deg) scale(1.15)}}
-.dots{display:flex;gap:10px;align-items:center}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.18)}.dots i.on{background:var(--red)}
+.dots{display:flex;gap:10px;align-items:center}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(251,238,221,.25)}.dots i.on{background:var(--glow)}
 #book .round:disabled{opacity:.35}
 #stkPop{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none}
 #stkPop>div{background:#fff;color:#1d1a2f;border-radius:32px;padding:20px 36px;text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.2);animation:pop .6s ease}
@@ -179,7 +182,7 @@ button:active{transform:scale(.96)}
 <section id="book" class="screen" hidden>
   <div class="bar">
     <button class="round" id="bBack" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <h2>My Stickers</h2>
+    <h2>My Playbill</h2>
     <div class="starpill" style="font-size:22px;padding:6px 14px;box-shadow:0 4px 0 rgba(0,0,0,.12)"><svg viewBox="0 0 24 24"><path fill="#ffc93c" stroke="#e0a100" stroke-width="1.5" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span class="starN">0</span></div>
   </div>
   <div class="page" id="stk"></div>
@@ -493,6 +496,8 @@ async function notesPlay(i){const S=SHOW;if(!S)return;const r=S.r,an=analyze(r),
   if(buf)try{const c=ac();await c.resume();const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(0,Math.max(0,n.t0),d+.1);ok=true}catch(e){}
   if(!ok)piano(Math.round(n.m),Math.min(1.2,d+.3))}
 
+// What Piper sees each game called (theater names); code, history and the grown-ups' room keep the old names.
+const NAMES={rocket:'Audition',warm:'Vocal Warm-up',sing:'Spotlight',game:'Catch the Star',song:'Rehearsal',kara:'Showtime!',prac:'Practise it'};
 const CTL={
   sing:`<button class="big b-red" id="rec" aria-pressed="false"><span class="dot"></span><span>Record me</span></button><button class="big b-white" id="shelfB">🎙️ My recordings</button>`,
   game:`<button class="big b-sun" id="hear">Hear it again</button>`,
@@ -502,7 +507,7 @@ const CTL={
   prac:`<button class="big b-white" id="pnext">Next ➜</button><button class="big b-white" id="pquit">✕</button>`,
   rocket:`<button class="big b-sky" id="rgo">Start</button><button class="big b-sun" id="rdone" hidden>I’m done!</button><button class="big b-white" id="rhear" hidden>Hear it again</button><button class="big b-white" id="rcant" hidden>Too hard!</button>`};
 async function go(mode){
-  M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent={sing:'Sing Along',game:'Catch the Star',rocket:'Voice Rocket',song:'Echo Songs',kara:'Karaoke',warm:'Warm-ups'}[mode];
+  M.mode=mode;$('#stage').classList.toggle('night',mode==='rocket');$('#title').textContent=NAMES[mode];
   $('#ctl').innerHTML=CTL[mode];clearTimeout(winT);$('#win').hidden=true;show('stage');sizeSky();
   hist.length=0;cur=ema=null;fx.length=0;lastY=null;
   say('Getting ready…');
@@ -512,7 +517,7 @@ async function go(mode){
   if(mode==='song'){songPick();$('#shear').onclick=()=>{if(SG.state==='sing'||SG.state==='listen')songListen()};$('#spick').onclick=songPick;$('#skeyDn').onclick=()=>songShift(-1);$('#skeyUp').onclick=()=>songShift(1)}
   if(mode==='warm'){$('#wnext').onclick=warmSkip;warmStart()}
   if(mode==='kara'){karaPick();$('#kstop').onclick=()=>karaFinish(true);$('#kpick').onclick=karaPick}
-  if(mode==='rocket'){R.state='idle';R.phase='idle';say('Voice Rocket','Sing a song you know. Then the rocket flies high and low!');
+  if(mode==='rocket'){R.state='idle';R.phase='idle';say(NAMES.rocket,'Sing a song you know. Then the rocket flies high and low!');
     $('#rgo').onclick=rocketStart;$('#rdone').onclick=()=>{if(R.phase==='song'&&R.state==='sing')rSongDone()};$('#rhear').onclick=()=>{if(R.phase!=='song'&&(R.state==='sing'||R.state==='listen'))rListen()};$('#rcant').onclick=()=>{if(R.phase!=='song'&&(R.state==='sing'||R.state==='listen')){clearTimeout(R.timer);rGiveUp()}}}
 }
 
@@ -650,7 +655,7 @@ const PR={run:0,step:'idle',state:'idle',k:60,nb:[],model:null,why:'low',tries:0
 const pAt=(ms,f)=>PR.timers.push(setTimeout(()=>{if(M.mode==='prac')f()},ms));
 function pracClear(){PR.run++;PR.timers.forEach(clearTimeout);PR.timers=[];if(PR.src){try{PR.src.stop()}catch(e){}PR.src=null}PR.playing=-1}
 function pracStop(){pracClear();PR.step=PR.state='idle';muteUntil=performance.now()}
-function singBack(){M.mode='sing';$('#stage').classList.remove('night');$('#title').textContent='Sing Along';$('#ctl').innerHTML=CTL.sing;S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');
+function singBack(){M.mode='sing';$('#stage').classList.remove('night');$('#title').textContent=NAMES.sing;$('#ctl').innerHTML=CTL.sing;S1.good=0;S1.run=null;say('Sing anything!','The bird flies with your voice');
   $('#rec').onclick=()=>take?stopTake():startTake();$('#shelfB').onclick=()=>{if(!take)shelfOpen()}}
 function pracStart(){const S=SHOW;if(!S||take)return;const pk=practicePick(S.r);if(!pk)return;stageStop();au.pause();watchStop();pracClear();$('#win').hidden=true;
   M.mode='prac';$('#title').textContent='Practise it!';$('#ctl').innerHTML=CTL.prac;$('#pnext').onclick=pracSkip;$('#pquit').onclick=pracQuit;
@@ -680,7 +685,7 @@ function pracPatEnd(){PR.ptries++;const all=PR.plit.length&&PR.plit.every(Boolea
   pAt(1300,()=>{if(all||PR.ptries>=2)pracDone();else pracPatRound()})}
 function pracDone(){pracClear();PR.state='done';PR.step='done';const why={low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly',hunt:'landed off'}[PR.why],pl=PR.plit.filter(Boolean).length;
   addStars(1);logHist({a:'Practise it',r:`${nm(PR.k)} (${why}): ${PR.hits} of 3 hits${PR.ptries?`, notes ${pl} of ${PR.nb.length}`:''}`});burst(50);
-  winCard(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Again','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 Sing more','b-sky'],['home','Home','b-white']])}
+  winCard(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Again','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 '+NAMES.sing,'b-sky'],['home','Home','b-white']])}
 function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),patX=i=>W*(.25+.5*i/Math.max(1,PR.nb.length-1)),tg=pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k,
     // in the pattern step the bird flies along the bubbles, left to right, to the one she is singing; with one note it stays put
     tx=pat?patX(Math.min(PR.pi,PR.nb.length-1)):birdX(),bx=(PR.bx==null||!pat||PR.bx===undefined)?tx:PR.bx+(tx-PR.bx)*Math.min(1,(now-(PR.bt||now))/160),
@@ -741,7 +746,7 @@ const stars3=n=>[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');
 function songBtns(on){for(const id of ['#shear','#spick','#skeyDn','#skeyUp'])if($(id))$(id).hidden=!on}
 const songList=()=>SONGS.concat(store.get('mysongs',[]));
 const songId=(g,i)=>g.id?'my'+g.id:i;
-function songPick(){songClear();if(store.get('mysongs',[]).length)pianoLoad();SG.state='pick';songBtns(false);SG.notes=[];say('Echo Songs','');const best=store.get('songs',{});
+function songPick(){songClear();if(store.get('mysongs',[]).length)pianoLoad();SG.state='pick';songBtns(false);SG.notes=[];say(NAMES.song,'');const best=store.get('songs',{});
   $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Pick a song!';$('#winP').textContent='';$('.winbox').classList.add('wide');
   $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="song${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div>`;$('#win').hidden=false}
 // Her song key (pc.range.home, found by singing a familiar song in Voice Rocket): play each song with its home note on hers,
@@ -845,7 +850,7 @@ function karaClear(){KB.timers.forEach(clearTimeout);KB.timers=[]}
 function karaBtns(on){if($('#kstop'))$('#kstop').hidden=!on;if($('#kpick'))$('#kpick').hidden=on}
 // The whole song as one timeline: [{m, t0, t1, ph, j}] in seconds from the first note, with a short breath between phrases.
 function karaLine(g,key){const N=[];let t=0;g.p.forEach((ph,pi)=>{ph.forEach(([o,b],j)=>{N.push({m:key+o,t0:t,t1:t+b*BEAT,ph:pi,j,ok:0,hit:false});t+=b*BEAT});t+=KGAP});return N}
-function karaPick(){karaClear();karaStopRec(true);KB.state='pick';KB.notes=[];karaBtns(false);say('Karaoke','');const best=store.get('kara',{});
+function karaPick(){karaClear();karaStopRec(true);KB.state='pick';KB.notes=[];karaBtns(false);say(NAMES.kara,'');const best=store.get('kara',{});
   if(store.get('mysongs',[]).length)pianoLoad();
   $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Pick a song!';$('#winP').textContent='Sing it all the way through';$('.winbox').classList.add('wide');
   $('#winRow').innerHTML=`<div class="songs">${songList().map((g,i)=>`<button class="big b-white songb" data-w="kara${i}"><span class="e">${esc(g.e)}</span><span>${esc(g.n)}</span><small>${stars3(best[songId(g,i)]||0)}</small></button>`).join('')}</div><button class="big b-sky" data-w="shelf">🎙️ My recordings</button>`;$('#win').hidden=false}
@@ -1024,7 +1029,7 @@ function warmDone(){warmClear();WU.state='done';WU.k=null;$('#wnext').hidden=tru
   const done=WSTEPS.filter(s=>!L.skipped.includes(s.k));
   logHist({a:'Warm-ups',r:`${L.breaths} breaths${L.blew?` (${L.blew} heard)`:''}, hum ${L.hum?'held':'tried'}${L.boat?`, motorboat ×${L.boat}`:''}${L.slides?`, slides ×${L.slides} (${L.lit}/5 stars)`:''}${L.skipped.length?', skipped '+L.skipped.join('/'):''}`,lo,hi});
   addStars(1);chime();burst(50);
-  winCard('★','Voice warmed up!','',[['songs2','Echo Songs','b-sun'],['again','Again!','b-white'],['home','Home','b-white']],
+  winCard('★','Voice warmed up!','',[['songs2',NAMES.song,'b-sun'],['again','Again!','b-white'],['home','Home','b-white']],
     `<div class="rc">${(done.length?done:[{e:'🎤',g:'Ready to sing'}]).map(s=>`<div class="rc-good"><span class="e">${s.e}</span><span>${s.g}</span></div>`).join('')}</div>`)}
 function fxDraw(g){for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=Math.max(0,p.life);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}g.globalAlpha=1}
 function flowerPic(g,x,y,r,open){g.save();g.translate(x,y);g.strokeStyle='#2f9e57';g.lineWidth=r*.22;g.lineCap='round';g.beginPath();g.moveTo(0,r*.6);g.lineTo(0,r*3.2);g.stroke();
@@ -1087,7 +1092,7 @@ function keyFit(pts,mel){const B=10,LO=36,h=new Float32Array(60*B);for(const p o
   for(let k=44;k<=80;k+=.05){let sc=0;for(let i=0;i<h.length;i++){if(!h[i])continue;const p=LO+i/B;for(const o of O){const d=p-k-o;if(d>-1.5&&d<1.5)sc+=h[i]*wt[o]*Math.exp(-d*d/s2)}}if(sc>best){best=sc;bk=k}}
   let near=0;for(const p of pts)if(O.some(o=>Math.abs(p-bk-o)<.6))near++;return{k:bk,home:Math.round(bk),fit:pts.length?near/pts.length:0}}
 function rBtns(running){$('#rgo').hidden=running;$('#rdone').hidden=!(running&&R.phase==='song');$('#rhear').hidden=!running||R.phase==='song';$('#rcant').hidden=!running||R.phase==='song'}
-function rocketStart(){clearTimeout(R.timer);R.state='pick';R.phase='pick';R.home=null;rBtns(false);$('#rgo').hidden=true;say('Voice Rocket','');
+function rocketStart(){clearTimeout(R.timer);R.state='pick';R.phase='pick';R.home=null;rBtns(false);$('#rgo').hidden=true;say(NAMES.rocket,'');
   $('#winSt').innerHTML='';$('#winX').innerHTML='';$('#winP').hidden=false;$('#winH').textContent='Sing a song you know!';$('#winP').textContent='Pick one';$('.winbox').classList.remove('wide');
   $('#winRow').innerHTML=`<div class="songs" style="grid-template-columns:repeat(2,minmax(0,1fr));width:100%">${FAM.map((f,i)=>`<button class="big b-white songb" data-w="fam${i}"><span class="e">${f.e}</span><span>${esc(f.n)}</span></button>`).join('')}</div>`;$('#win').hidden=false}
 function rSongStart(i){clearTimeout(R.timer);$('#win').hidden=true;R.fam=i;R.phase='song';R.state='sing';R.pts=[];R.heard=[];R.ok=[];R.voiced=0;R.quiet=0;R.prev=null;R.run=null;R.t0=performance.now();rBtns(true);
@@ -1119,7 +1124,7 @@ function rFinish(){clearTimeout(R.timer);R.state='done';R.phase='done';rBtns(fal
   const all=R.ok.concat(H?[H.clo,H.chi]:[]),lo=Math.min(...all),hi=Math.max(...all),keys=hi-lo+1,n=keys>=15?3:keys>=10?2:1;
   store.set('range',H?{lo,hi,home:H.m,clo:H.clo,chi:H.chi,song:H.song,fit:H.fit}:{lo,hi});
   say('Blast off!','');logHist({a:'Voice Rocket',r:`${keys} keys${H?', song key '+NN[H.m%12]:''}`,lo,hi});addStars(n);chime();burst(60);showStars();
-  winCard(n,`${keys} keys tall!`,`Your voice goes from ${nm(lo)} up to ${nm(hi)}.${H?' Now every song is in your key!':' Now Catch the Star knows your notes!'}`,[['songs2','Echo Songs','b-sun'],['star','Catch the Star','b-white'],['home','Home','b-white']])}
+  winCard(n,`${keys} keys tall!`,`Your voice goes from ${nm(lo)} up to ${nm(hi)}.${H?' Now every song is in your key!':' Now Catch the Star knows your notes!'}`,[['songs2',NAMES.song,'b-sun'],['star','Catch the Star','b-white'],['home','Home','b-white']])}
 function rocketTick(now,dt){
   if(R.state!=='sing')return;if(R.phase==='song')return rSongTick(now,dt);
   if(cur!=null){const e=(cur-R.target)*100;if(Math.abs(e)<=60){R.hold+=dt;say('Hold it…','')}else say(e<0?'A little higher':'A little lower',e<0?'▲':'▼')}
@@ -1128,8 +1133,8 @@ function rocketTick(now,dt){
 
 // ---------- the sky ----------
 const cv=$('#cv');let W=0,H=0,dpr=1;const C={};
-function colors(){const sp=document.createElement('span');document.body.appendChild(sp);for(const k of ['ok','near','off','red']){sp.style.color=`var(--${k})`;C[k]=getComputedStyle(sp).color}sp.remove();
-  C.dark=matchMedia('(prefers-color-scheme: dark)').matches}
+function colors(){const sp=document.createElement('span');$('#stage').appendChild(sp);for(const k of ['ok','near','off','red']){sp.style.color=`var(--${k})`;C[k]=getComputedStyle(sp).color}sp.remove();
+  C.dark=true} // kid screens are always the dark theater stage
 colors();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors)}catch(e){}
 function sizeSky(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
 new ResizeObserver(sizeSky).observe(cv);
@@ -1154,8 +1159,8 @@ function rocket(g,x,y,r,alpha,flame){g.save();g.globalAlpha=alpha;g.translate(x,
 function drawSky(now){
   if(!W)return;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   const bgr=g.createLinearGradient(0,0,0,H);
-  if(M.mode==='rocket'){bgr.addColorStop(0,C.dark?'#0d0b24':'#5b4fc9');bgr.addColorStop(1,C.dark?'#241a3a':'#b9a8ff')}
-  else if(C.dark){bgr.addColorStop(0,'#1a2b4a');bgr.addColorStop(1,'#241a3a')}else{bgr.addColorStop(0,'#9fd6fb');bgr.addColorStop(1,'#eaf6ff')}
+  if(M.mode==='rocket'){bgr.addColorStop(0,'#1a0716');bgr.addColorStop(1,'#3a0d22')}
+  else{bgr.addColorStop(0,'#3d0d1a');bgr.addColorStop(1,'#14040a')}
   g.fillStyle=bgr;g.fillRect(0,0,W,H);
   if(RP.on){drawReplay(g,now,!C.dark);fxDraw(g);return}
   if(M.mode==='warm'){drawWarm(g,now,!C.dark);fxDraw(g);return}

@@ -63,7 +63,41 @@ async def home(b):
         rt=ratio(parse(tc),parse(cb));check(f'home_colours_{sc}',dark and rt>=4.5,f'bg {bg} {img[:40]} contrast {rt:.1f}')
         await pg.close()
 
-GROUPS={'home':home}
+MAKE="""()=>{const mel=[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]],P=[];let t=0;
+  for(const[off,b]of mel){const d=b*.5;for(let x=0;x<d;x+=.025)P.push({t:t+x,m:x<d-.08?62+off:null});t+=d}return P}"""
+async def inject(pg,js):
+    await pg.add_script_tag(content=f"try{{window.__r=({js})()}}catch(e){{window.__r={{error:String(e)}}}}");return await pg.evaluate('window.__r')
+async def sing_card(pg):
+    await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await inject(pg,"()=>simTake(("+MAKE+")())");await pg.wait_for_timeout(3800)
+SMALL="""(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.closest('#grown')&&!b.classList.contains('gate')).map(b=>[b.id||b.dataset.w||b.dataset.go||b.textContent.trim().slice(0,14),Math.round(b.getBoundingClientRect().height)]).filter(x=>x[1]<60))()"""
+async def controls(b):
+    pg=await open_page(b,1024,768)
+    want={'rocket':'Audition','warm':'Vocal Warm-up','sing':'Spotlight','game':'Catch the Star','song':'Rehearsal','kara':'Showtime!'}
+    small=[]
+    for g,n in want.items():
+        await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click(f'[data-go={g}]');await pg.wait_for_timeout(900)
+        t=(await pg.text_content('#title')).strip();check(f'title_{g}',t==n,t)
+        if g in('song','kara'):m=(await pg.text_content('#msg')).strip();check(f'picker_{g}',m==n,m)
+        small+=await pg.evaluate(SMALL)
+    await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click('#bookBtn');await pg.wait_for_timeout(400);small+=await pg.evaluate(SMALL)
+    await pg.goto(URL);await pg.wait_for_timeout(300);await sing_card(pg);small+=await pg.evaluate(SMALL)
+    await pg.screenshot(path=f'{OUT}/sing_card.png')
+    check('button_heights',not small,small)
+    await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click('[data-go=warm]');await pg.wait_for_timeout(1500)
+    for i in range(12):
+        if await pg.is_visible('#win'):break
+        if await pg.is_visible('#wnext'):await pg.click('#wnext')
+        await pg.wait_for_timeout(700)
+    labels=await pg.evaluate("[...document.querySelectorAll('#winRow button')].map(b=>b.textContent.trim())")
+    check('buttons_renamed','Rehearsal' in labels and 'Echo Songs' not in labels,labels)
+    await pg.close()
+    pg=await open_page(b,1024,768,'light');await pg.click('[data-go=sing]');await pg.wait_for_timeout(1200)
+    box=await pg.locator('#cv').bounding_box();await pg.screenshot(path=f'{OUT}/sing_light.png',clip={'x':box['x']+box['width']*.6,'y':box['y']+box['height']*.7,'width':4,'height':4})
+    px=await pg.evaluate("(()=>{const c=document.querySelector('#cv'),g=c.getContext('2d'),d=g.getImageData(c.width*.6|0,c.height*.7|0,1,1).data;return[d[0],d[1],d[2]]})()")
+    check('no_light_canvas',lum(px)<.15,px);await pg.close()
+
+GROUPS={'home':home,'controls':controls}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
