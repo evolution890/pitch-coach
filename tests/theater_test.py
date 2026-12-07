@@ -264,7 +264,34 @@ async def words(b):
         check(f'words_surtitle_{w}',ok,[R])
         await pg.screenshot(path=f'{OUT}/words_kara_{w}.png');await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words}
+LOWMAKE="""()=>{const mel=[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[4,1],[4,1],[2,1],[2,1],[0,2]],P=[];let t=0,i=0;
+  for(const[off,b]of mel){const d=b*.5;for(let x=0;x<d;x+=.025)P.push({t:t+x,m:x<d-.08?62+off+([2,3,11].includes(i)?-.35:0):null});t+=d;i++}return P}"""
+async def step3(b):
+    pg=await open_page(b,1024,768);await pg.click('[data-go=warm]');await pg.wait_for_timeout(1200)
+    S=await pg.evaluate("window.__scene||{}")
+    check('dress_look',S.get('look')=='dress' and S.get('spot') is None and not S.get('notes') and not S.get('words'),{k:S.get(k) for k in ['look','spot','notes','words']})
+    M=S.get('mirror')
+    if M:
+        f=await px(pg,M['x']+M['w']/2,M['y']+2);bl=await px(pg,M['bulbs'][0][0],M['bulbs'][0][1])
+        check('dress_mirror',f[0]>150 and f[1]>100 and f[2]<120 and min(bl)>200,[f,bl])
+    else:check('dress_mirror',False,'no mirror')
+    n0=S.get('builds',0);await pg.wait_for_timeout(1000);check('dress_cached',await pg.evaluate("window.__scene.builds")==n0)
+    await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await inject(pg,"()=>simTake(("+LOWMAKE+")())");await pg.wait_for_timeout(3800)
+    if await pg.locator('.rc-try [data-w=prac]').count():
+        await pg.click('.rc-try [data-w=prac]');await pg.wait_for_timeout(900)
+        S=await pg.evaluate("window.__scene||{}");B=await pg.evaluate("window.__bird||{}")
+        check('prac_stage',S.get('look')=='stage' and S.get('spot') is not None and abs(S['spot']-B.get('x',-99))<2,[S.get('look'),S.get('spot'),B.get('x')])
+        lab=await pg.evaluate("window.__scene.labX");check("prac_labels",bool(lab) and lab>S.get("cw",99),lab)
+        await pg.click('#pquit');await pg.wait_for_timeout(400)
+    else:check('prac_stage',False,'no practise button')
+    await pg.click('[data-w=watch]');await pg.wait_for_timeout(1200)
+    S=await pg.evaluate("window.__scene||{}");B=await pg.evaluate("window.__bird||{}")
+    check('watch_stage',S.get('look')=='stage' and S.get('spot') is not None and abs(S['spot']-B.get('x',-99))<2,[S.get('look'),S.get('spot'),B.get('x')])
+    await pg.screenshot(path=f'{OUT}/step3_watch.png');await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words,'step3':step3}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
