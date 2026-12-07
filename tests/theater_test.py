@@ -254,13 +254,15 @@ async def words(b):
             ok=sum(a)<sum(o)
         check(f'words_strip_{w}',ok,[R,a if R else None])
         await pg.screenshot(path=f'{OUT}/words_song_{w}.png');await pg.close()
-    pg=await open_page(b,1024,768);await pg.click('[data-go=kara]');await pg.wait_for_timeout(500);await pg.click('[data-w=kara4]');await pg.wait_for_timeout(5000)
-    S=await pg.evaluate("window.__scene||{}");R=S.get('words')
-    ok=bool(R) and R['h']>0
-    if ok:
-        a=await px(pg,R['x']+6,R['y']+R['h']/2);o=await px(pg,R['x']-8,R['y']+R['h']/2);ok=sum(a)<sum(o)
-    check('words_surtitle',ok,[R])
-    await pg.screenshot(path=f'{OUT}/words_kara.png');await pg.close()
+    for w,h in [(1024,768),(390,844)]:
+        pg=await open_page(b,w,h);await pg.click('[data-go=kara]');await pg.wait_for_timeout(500);await pg.click('[data-w=kara4]');await pg.wait_for_timeout(5000)
+        S=await pg.evaluate("window.__scene||{}");R=S.get('words');W=await pg.evaluate("document.querySelector('#cv').clientWidth")
+        ok=bool(R) and R['h']>0 and 'base' in R
+        if ok:
+            a=await px(pg,W*.5,R['y']+4);o=await px(pg,W*.5,R['y']-6)
+            ok=sum(a)<sum(o) and R['y']<R['base'][0]-R['fs']*.8 and R['y']+R['h']>=R['base'][1]+R['fs']*.7*.3 and R['tw']<=R['w']-8
+        check(f'words_surtitle_{w}',ok,[R])
+        await pg.screenshot(path=f'{OUT}/words_kara_{w}.png');await pg.close()
 
 GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words}
 async def main():
