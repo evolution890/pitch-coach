@@ -420,9 +420,13 @@ function pitchNow(){an.getFloatTimeDomainData(tbuf);const {y,sr2}=down(tbuf,AC.s
   if(o<0)return null;let s=0;for(let j=0;j<W;j++)s+=y[o+j]*y[o+j];const r=Math.sqrt(s/W);
   // Gate against the room's own noise, not a fixed level: with auto-gain off, iPad mics are quiet.
   nfloor=r<nfloor?r:nfloor+(r-nfloor)*0.0005;lvl=r;peak=Math.max(peak,r);
+  // Loudness in 10 ms slices of the audio that arrived since the last frame (oldest first), so a short
+  // break between two sung syllables is seen even when the frame rate is low (Echo Songs repeated notes).
+  {const now=performance.now(),C=Math.max(16,Math.round(sr2/100)),k=Math.min(Math.floor(y.length/C),Math.ceil((segT?now-segT:20)/10)+1);segT=now;lvlSeg=[];
+   for(let c=k;c>=1;c--){let q=0;const a=y.length-c*C;for(let j=a;j<a+C;j++)q+=y[j]*y[j];lvlSeg.push(Math.sqrt(q/C))}}
   if(r<Math.max(0.0006,nfloor*2.5))return null;
   const p=yin(y,o,W,tMin,tMax,dbuf);return p>0?toMidi(sr2/p):null}
-let nfloor=0.0003,lvl=0,peak=0;
+let nfloor=0.0003,lvl=0,peak=0,lvlSeg=[],segT=0;
 
 // ---------- shared live state ----------
 const hist=[],recent=[];let cur=null,ema=null,lastT=0,center=64,lastY=null;
@@ -430,7 +434,7 @@ const M={mode:null};
 function loop(){
   if(!live)return;
   const now=performance.now(),dt=lastT?Math.min(100,now-lastT):16;lastT=now;
-  const raw=now<muteUntil?null:pitchNow();
+  if(now<muteUntil)lvlSeg=[];const raw=now<muteUntil?null:pitchNow();
   recent.push(raw);if(recent.length>5)recent.shift();
   const vs=recent.filter(v=>v!=null).sort((a,b)=>a-b),med=raw==null||vs.length<3?null:vs[vs.length>>1];
   if(med==null)ema=null;else if(ema==null||Math.abs(med-ema)>1.5)ema=med;else ema+=(med-ema)*0.35;
@@ -569,12 +573,13 @@ function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;s
   SG.timers.push(setTimeout(()=>{if(M.mode!=='song')return;SG.playing=-1;SG.state='sing';SG.lastProg=performance.now();say('Your turn!','Sing it back')},t+350))}
 // Re-singing the same pitch: wait for a new start before counting. SG.on = she's sounded a new start; SG.vpk/SG.vmin follow her loudness since the last catch.
 const SREP={gap:80,dip:.5,rise:1.6,long:900};
-function songArm(){SG.on=false;SG.vpk=lvl;SG.vmin=null;SG.cont=0;SG.off=0}
+function songArm(){SG.on=false;SG.vpk=0;SG.vmin=null;SG.cont=0;SG.off=0}
 function songOnset(inTol,dt){if(SG.on)return;
+  // A dip in loudness then a rise (a new syllable or a short breath), read from 10 ms slices (lvlSeg).
+  for(const v of lvlSeg){if(SG.vmin==null){SG.vpk=Math.max(SG.vpk,v);if(SG.vpk>0&&v<SG.vpk*SREP.dip)SG.vmin=v}
+    else{SG.vmin=Math.min(SG.vmin,v);if(v>Math.max(SG.vmin*SREP.rise,SG.vpk*SREP.dip)){SG.on=true;return}}}
   if(!inTol){SG.off+=dt;if(SG.off>=SREP.gap)SG.on=true;return}SG.off=0;
-  SG.cont+=dt;if(SG.cont>=SREP.long){SG.on=true;return}
-  if(SG.vmin==null){SG.vpk=Math.max(SG.vpk,lvl);if(lvl<SG.vpk*SREP.dip)SG.vmin=lvl}
-  else{SG.vmin=Math.min(SG.vmin,lvl);if(lvl>SG.vmin*SREP.rise)SG.on=true}}
+  SG.cont+=dt;if(SG.cont>=SREP.long)SG.on=true}
 function songTick(now,dt){
   if(SG.state!=='sing')return;const run=SG.runs[SG.ri],tol=SONG_TOL[store.get('diff','easy')];
   const e=cur==null?null:(cur-run.m)*100,inTol=e!=null&&Math.abs(e)<=tol;
