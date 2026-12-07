@@ -30,11 +30,11 @@
 
 **Files:** Modify `index.html` (the sky section near `drawSky`, `drawKara`); Test `tests/theater_test.py` (new group `stage`).
 
-**Interfaces:** Produces `const ST={c:null,key:'',builds:0,cw:0,floor:0,spot:null}; window.__stage=ST;` and `function stage(g,now,o)` with `o={spot:x|null,rocket:bool}`. `ST.floor` is the y where the floor strip starts (`H - Math.max(18,Math.min(34,H*.05))`), `ST.spot` the spotlight x drawn this frame or null.
+**Interfaces:** Produces `const ST={c:null,key:'',builds:0,cw:0,floor:0,spot:null}; window.__scene=ST;` and `function stage(g,now,o)` with `o={spot:x|null,rocket:bool}`. `ST.floor` is the y where the floor strip starts (`H - Math.max(18,Math.min(34,H*.05))`), `ST.spot` the spotlight x drawn this frame or null.
 
-- [ ] Step 1: tests in group `stage`: open Spotlight at 1024×768 and 390×844; after 600 ms check `__stage.builds>=1`, `__stage.cw` between 12 and 40; pixel at (cw/2, H/2) is velvet (r>90, r>2g); pixel at (W/2, H-4) is the floor (brown: r>g>b, r<200); with the simulated singer holding a note, pixel 3 px inside the spotlight column near the floor is brighter than the pixel the same y at `W*.3`; wait 1 s and `builds` hasn't grown; resize the viewport and `builds` grows by 1; open Audition: `__stage.spot` is null and builds grows; Rehearsal (Cuckoo): every `noteX(j)-r` > cw (via `window.__stage.notes`, the bubble x list set by drawSky); Showtime: `__stage.spot` ≈ `W*.28`.
+- [ ] Step 1: tests in group `stage`: open Spotlight at 1024×768 and 390×844; after 600 ms check `__scene.builds>=1`, `__scene.cw` between 12 and 40; pixel at (cw/2, H/2) is velvet (r>90, r>2g); pixel at (W/2, H-4) is the floor (brown: r>g>b, r<200); with the simulated singer holding a note, pixel 3 px inside the spotlight column near the floor is brighter than the pixel the same y at `W*.3`; wait 1 s and `builds` hasn't grown; resize the viewport and `builds` grows by 1; open Audition: `__scene.spot` is null and builds grows; Rehearsal (Cuckoo): every `noteX(j)-r` > cw (via `window.__scene.notes`, the bubble x list set by drawSky); Showtime: `__scene.spot` ≈ `W*.28`.
 - [ ] Step 2: run `python3 tests/theater_test.py stage`, expect FAIL (no `__stage`).
-- [ ] Step 3: implement `stage()`; drawSky and drawKara call it; note-name labels drawn at `cw+8`; `__stage.notes` set from the bubbles drawn.
+- [ ] Step 3: implement `stage()`; drawSky and drawKara call it; note-name labels drawn at `cw+8`; `__scene.notes` set from the bubbles drawn.
 - [ ] Step 4: run again, expect PASS; then `python3 tests/run_all.py songs karaoke bird activities`.
 - [ ] Step 5: commit.
 
@@ -54,9 +54,9 @@
 
 **Files:** Modify `index.html` (`drawLyrics`, `drawLine` in `drawKara`); `CLAUDE.md` (Screens: Theater look step 2, Testing); `docs/PROJECT_BRIEF.md` roadmap; Test `tests/theater_test.py` group `stage`.
 
-**Interfaces:** `__stage.words` = the rect `{x,y,w,h}` of the strip (Rehearsal) or surtitle panel (Showtime) drawn this frame.
+**Interfaces:** `__scene.words` = the rect `{x,y,w,h}` of the strip (Rehearsal) or surtitle panel (Showtime) drawn this frame.
 
-- [ ] Step 1: tests: Rehearsal with words shows `__stage.words` with h>0 under the bubbles (y > max bubble y); Showtime panel rect contains the line baseline and its pixel is darker than the backdrop next to it; `cv.dataset.words` unchanged behaviour (karaoke suite).
+- [ ] Step 1: tests: Rehearsal with words shows `__scene.words` with h>0 under the bubbles (y > max bubble y); Showtime panel rect contains the line baseline and its pixel is darker than the backdrop next to it; `cv.dataset.words` unchanged behaviour (karaoke suite).
 - [ ] Step 2: run, expect FAIL.
 - [ ] Step 3: Rehearsal: a soft translucent strip (`rgba(20,4,10,.55)`, rounded) behind the word row(s); text cream, caught gold `#ffc93c`, current white with a 3 px underline. Showtime: dark translucent rounded panel behind both lines; current line cream, sung part gold, current word white underlined, next line cream at .55. Positions unchanged.
 - [ ] Step 4: run group PASS, then the full `python3 tests/run_all.py`.
