@@ -4,6 +4,18 @@ A singing practice web app for Piper (age 8), built by her dad Justin. It's host
 
 Read `docs/PROJECT_BRIEF.md` for why the app exists, the decisions behind it and their reasons, lessons learned, and the roadmap. Keep it updated when priorities change or a roadmap item ships.
 
+## How we work (superpowers skills)
+Justin works with the superpowers skills. This is how they fit this project. Where a skill's default differs, these rules win.
+- **Size the job first.** A new feature or a change to how a screen behaves: brainstorming, then writing-plans, then subagent-driven-development (or executing-plans for a short plan), then requesting-code-review. A small fix, tweak or wording change: skip brainstorming and the plan, but still write the failing test first (test-driven-development) and verify. A bug or a failing test: systematic-debugging first.
+- **Brainstorming:** Justin is often away for hours, so ask one question at a time and give a recommendation with it. The design rules below and the principles in `docs/PROJECT_BRIEF.md` are fixed requirements of every design, not open questions.
+- **Specs and plans** go in `docs/superpowers/specs/` and `docs/superpowers/plans/`, committed on the feature branch so later threads can read them.
+- **Workspace:** every Claude thread already works in its own fresh clone on its own `claude/...` branch. Don't create git worktrees; work on that branch.
+- **Tests first:** a test here is a Playwright script with a simulated singer (see Testing). Add the check to the matching `tests/*_test.py`, or add a new `tests/<feature>_test.py` that prints `PASS` or `FAIL ...` and exits 1 on failure, and watch it fail before changing `index.html`.
+- **Verification:** `python3 tests/run_all.py` (every suite, 4 at a time, about 4 minutes) must pass before saying work is done or opening a PR. While fixing, re-run only the failing suite, e.g. `python3 tests/run_all.py songs`. Headless Chromium can't reproduce iOS Safari audio, so never say a mic, audio or timing change works on the iPad; say what Justin should check on it.
+- **Code review:** besides correctness, the reviewer checks the design rules on every kid screen: no digits, cents or charts, big buttons, encouraging words, and nothing copyrighted in the public repo.
+- **Finishing a branch:** always push and open a PR to `main` (option 2 of finishing-a-development-branch), filling in `.github/pull_request_template.md`. Never merge locally and never push to `main`: a push to `main` is the live site. Ask Justin before merging any PR.
+- **Docs:** in the same PR, update this file (Screens, Testing) and the roadmap in `docs/PROJECT_BRIEF.md` when a feature ships.
+
 ## How it's built
 - It's a single file, `index.html`, with inline CSS and JS and no build step. Pushing to `main` deploys it through GitHub Pages in about a minute.
 - `icon.png` is the Home Screen icon.
@@ -39,8 +51,9 @@ Read `docs/PROJECT_BRIEF.md` for why the app exists, the decisions behind it and
 - Next step: have Piper retry Catch the Star to check that she no longer feels she must sing higher.
 
 ## Testing
+- Run everything with `python3 tests/run_all.py` (needs `pip install playwright numpy` in a fresh container; it uses the preinstalled Chromium). Name suites to run only those: `python3 tests/run_all.py karaoke take`. A suite fails if it exits non-zero or prints a line starting with `FAIL`.
 - Run `python3 tests/activities_test.py`. Playwright overrides `getUserMedia` with a simulated singer that echoes the app's reference tone (range G♯3–D5). It sings Happy Birthday freely in D, 20 cents flat (`window.__bday`), then copies the ladder, and checks the song key (D4), the range, Echo Songs keys lined up with D, the key shown in the grown-ups' room, stars from Catch the Star, and the grown-ups gate, and writes screenshots to /tmp.
-- Run `python3 tests/tuner_test.py`. It feeds a fake mic with a 440 Hz file and expects the tuner to read `A4 ±few¢`.
+- Run `python3 tests/tuner_test.py`. It feeds a fake mic with a 440 Hz file and expects the tuner to read `A4 ±few¢` (it fails if not).
 - Run `python3 tests/songs_test.py`. A simulated singer records each phrase the app plays and sings it back. It checks a perfect Cuckoo, the sticker pop-up before the win card, the retry then "Good try!" flow when off-key, a full Twinkle sung 20 cents flat, the new-sticker dot, the book, and song keys (▼ replays the phrase a half step lower and saves `pc.keys`; the Song keys list changes and resets it).
 - Run `python3 tests/repeat_test.py`. A singer controlled by `window.__v` sings Twinkle's first phrase and checks that a long held note lights only the first of two same notes, and that a short gap, a loudness dip, or a very long hold lights the next.
 - Run `python3 tests/mysong_test.py`. It makes a 2-phrase song with the editor (including Undo), sings it in Echo Songs, then edits and deletes it. It also imports a pasted tab with lyrics mixed in, checks the Copy as text round trip, and imports a words-above-notes tab (public-domain Twinkle), then checks the auto-split words, the syllables under the chips, tap-to-slide and back, `~`, re-splitting retyped words, the mismatch warning, and the layout under the bubbles.
