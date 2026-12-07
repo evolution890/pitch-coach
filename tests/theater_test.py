@@ -134,7 +134,45 @@ async def curtain(b):
     check('take_a_bow',await pg.is_visible('#home') and not (await pg.evaluate(CC) or {'closed':1})['closed'])
     await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain}
+SFX="(window.__sfx||[]).map(e=>e.n)"
+async def wait_turn(pg,txt='Your turn!',n=40):
+    for i in range(n):
+        if (await pg.text_content('#msg'))==txt:return True
+        await pg.wait_for_timeout(250)
+    return False
+async def sfx(b):
+    pg=await open_page(b,1024,768)
+    await sing_card(pg);await pg.wait_for_timeout(900)
+    L=await pg.evaluate("window.__sfx||[]");claps=[e for e in L if e['n']=='clap'];fan=[e for e in L if e['n']=='fanfare']
+    check('sfx_curtain',len(claps)==1 and 1.5<=(claps[0]['until']-claps[0]['t'])/1000<=2.2,L)
+    check('sfx_sticker',len(fan)==1,L)
+    await pg.click('[data-w=hear]');await pg.wait_for_timeout(100)
+    m=await pg.evaluate("window.__mute()<=performance.now()+50");check('sfx_stop',m)
+    await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click('[data-go=song]');await pg.wait_for_timeout(800)
+    await pg.click('[data-w=song0]');await pg.wait_for_timeout(150)
+    early=await pg.evaluate("[(window.__sfx||[]).map(e=>e.n),window.__song.playing,window.__song.state]")
+    ok=await wait_turn(pg);n1=await pg.evaluate(SFX)
+    check('sfx_swoosh_rehearsal','swoosh' in early[0] and early[2]!='listen' and ok and n1.count('swoosh')==1,[early,n1])
+    await inject(pg,"()=>stickerPop('🎭')");await pg.wait_for_timeout(300);n2=await pg.evaluate(SFX)
+    check('sfx_not_while_singing',n2.count('fanfare')==0 and await pg.is_visible('#stkPop'),n2)
+    await pg.goto(URL);await pg.wait_for_timeout(300);await pg.click('[data-go=kara]');await pg.wait_for_timeout(800)
+    await pg.click('[data-w=kara0]');await pg.wait_for_timeout(150)
+    k=await pg.evaluate("[(window.__sfx||[]).map(e=>e.n),window.__kara&&window.__kara.t0-performance.now()]")
+    check('sfx_swoosh_showtime','swoosh' in k[0] and k[1] is not None and k[1]>3600,k)
+    await pg.goto(URL);await pg.wait_for_timeout(300)
+    await pg.evaluate("localStorage.setItem('pc.sfx','false')");await pg.goto(URL);await pg.wait_for_timeout(300)
+    await sing_card(pg);await pg.wait_for_timeout(900);n3=await pg.evaluate(SFX)
+    check('sfx_off',n3==[] and await pg.evaluate(CC+".closed"),n3)
+    await pg.goto(URL);await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('#gate').dispatchEvent(new PointerEvent('pointerdown'))");await pg.wait_for_timeout(1800)
+    t=pg.locator('#sfxOn')
+    if await t.count():
+        await t.click();a=await pg.evaluate("localStorage.getItem('pc.sfx')");await t.click();c=await pg.evaluate("localStorage.getItem('pc.sfx')")
+        check('sfx_toggle',a=='true' and c=='false',[a,c])
+    else:check('sfx_toggle',False,'no #sfxOn')
+    await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:

@@ -281,6 +281,8 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
       <div class="seg" id="diff"><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
       <p class="note">Easy: within 40 cents for 1.5 seconds. Medium: 30 cents for 2 seconds. Hard: 20 cents for 2.5 seconds.</p>
       <p class="note">Echo Songs uses the same setting, a little looser because notes are short: 50, 40 or 30 cents.</p>
+      <p style="margin:16px 0 4px;font-weight:600">Theater sounds <button id="sfxOn" aria-pressed="true" style="min-height:44px;margin-left:8px">On</button></p>
+      <p class="note" style="margin-top:0">A curtain swoosh when a song starts, a fanfare for a new sticker and applause at the curtain call. They never play while she is singing.</p>
       <p style="margin:16px 0 4px;font-weight:600">Stickers: <span id="stkTxt"></span></p>
       <p class="note" style="margin-top:0">Every 3 stars unlocks the next sticker in her book (48 in all). Reset stars also resets stickers.</p>
       <p style="margin:16px 0 4px;font-weight:600">Her range: <span id="rangeTxt"></span></p>
@@ -350,7 +352,7 @@ const unlocked=()=>Math.min(STK.length,Math.floor(stars/STK_COST));
 function showStars(){document.querySelectorAll('.starN').forEach(e=>e.textContent=stars);$('#startHere').hidden=!!store.get('range',null);$('#newDot').hidden=unlocked()<=store.get('seen',0)}
 let popT=0;
 function stickerPop(e){const P=$('#stkPop');$('#stkE').textContent=e;P.hidden=false;const b=P.firstElementChild;b.style.animation='none';void b.offsetWidth;b.style.animation='';
-  [79,84,88,91].forEach((m,i)=>setTimeout(()=>tone(m,.5,'sine',.16),300+i*90));clearTimeout(popT);popT=setTimeout(()=>P.hidden=true,2600)}
+  setTimeout(()=>sfx.fanfare(),250);clearTimeout(popT);popT=setTimeout(()=>P.hidden=true,2600)}
 function addStars(n){const before=unlocked();stars+=n;store.set('stars',stars);showStars();const after=unlocked();if(after>before)stickerPop(STK[after-1]);document.querySelectorAll('.starpill').forEach(p=>{p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop')})}
 function logHist(e){const h=store.get('hist',[]),d=new Date();h.unshift({d:`${d.getMonth()+1}/${d.getDate()}`,...e});store.set('hist',h.slice(0,80))}
 
@@ -477,13 +479,13 @@ let WC=null;
 let WCR=null;
 // Curtain call: only a game or take that has just ended closes the curtains (and claps, onCurtainCall). A card shown again
 // (My recordings, back from My notes, after Watch me or Practise it) opens them. If the sticker pop-up delays the card, pending waits for it.
-const CC={pending:false,closed:false,count:0};window.__cc=CC;let onCurtainCall=()=>{};
+const CC={pending:false,closed:false,count:0};window.__cc=CC;const onCurtainCall=()=>sfx.clap();
 function curtainsOpen(){CC.closed=false;$('#win').classList.remove('closed')}
 function curtainCall(...a){CC.pending=true;winCard(...a)}
 function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(x.includes('class="rc"'))WCR=WC;if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false;
   if(CC.pending){CC.pending=false;CC.count++;CC.closed=true;$('#win').classList.add('closed');onCurtainCall()}else curtainsOpen()}
-function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;curtainsOpen();const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
+function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;curtainsOpen();if(sfx.live.length)sfx.stop();const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='pagain')pracStart();else if(w==='sing')singBack();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
 $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
@@ -599,6 +601,18 @@ async function takeBuffer(S){if(S.buf!==undefined)return S.buf;S.buf=null;
 const ST={src:null,out:null,b:null,t:0,on:false};let hallB=null,clapB=null;
 function hallIR(c){if(hallB&&hallB.sampleRate===c.sampleRate)return hallB;const n=c.sampleRate*2.4|0;hallB=c.createBuffer(2,n,c.sampleRate);
   for(let ch=0;ch<2;ch++){const d=hallB.getChannelData(ch);for(let i=0;i<n;i++){const t=i/c.sampleRate;d[i]=(Math.random()*2-1)*Math.exp(-t*3)*(t<.015?t/.015:1)*.5}}return hallB}
+// ---------- theater sounds (synthesized, never while she sings; each mutes the pitch detector until it ends) ----------
+const sfx={live:[],log(n,len){const t=performance.now(),until=t+len*1000+300;(window.__sfx=window.__sfx||[]).push({n,t,until});muteUntil=Math.max(muteUntil,until)},
+  ok(){return store.get('sfx',true)!==false&&!sfxSinging()},
+  out(c,vol){const g=c.createGain();g.gain.value=vol;g.connect(c.destination);this.live.push(g);return g},
+  swoosh(){if(!this.ok())return false;try{const c=ac();c.resume();const t=c.currentTime,d=.7,n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(3000,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.25);g.gain.linearRampToValueAtTime(0,t+d);s.connect(f);f.connect(g);g.connect(this.out(c,.15));s.start(t);s.stop(t+d)}catch(e){}this.log('swoosh',.7);return true},
+  fanfare(){if(!this.ok())return false;try{const c=ac();c.resume();const t=c.currentTime,o=this.out(c,.2);[72,76,79,84].forEach((m,i)=>{const a=c.createOscillator(),g=c.createGain(),s=t+i*.12,l=i===3?.5:.14;a.type='triangle';a.frequency.value=440*2**((m-69)/12);
+    g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(1,s+.02);g.gain.exponentialRampToValueAtTime(.001,s+l);a.connect(g);g.connect(o);a.start(s);a.stop(s+l+.05)})}catch(e){}this.log('fanfare',.9);return true},
+  clap(){if(!this.ok())return false;try{const c=ac();c.resume();applause(c,c.currentTime,1.5,this.out(c,.5))}catch(e){}this.log('clap',1.5);return true},
+  stop(){const L=this.live;this.live=[];L.forEach(g=>{try{g.disconnect()}catch(e){}});muteUntil=performance.now()}};
+function sfxSinging(){return !!take||(M.mode==='song'&&SG.state==='sing')||(M.mode==='kara'&&KB.state==='play')||(M.mode==='game'&&G.state==='sing')||(M.mode==='prac'&&PR.state==='sing')}
 function applause(c,t0,dur,dest){if(!clapB||clapB.sampleRate!==c.sampleRate){const n=c.sampleRate*.04|0;clapB=c.createBuffer(1,n,c.sampleRate);const d=clapB.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/n*7)}
   const N=Math.round(dur*60);for(let i=0;i<N;i++){const u=Math.random(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
     s.buffer=clapB;s.playbackRate.value=.8+Math.random()*.5;f.type='bandpass';f.frequency.value=700+Math.random()*1800;f.Q.value=1.2;
@@ -776,7 +790,8 @@ function songSpan(g,i){const k=songKey(g,i),all=g.p.flat().map(n=>n[0]+k);return
 // Tapped in Echo Songs: move this song a semitone and hear the phrase again in the new key.
 function songShift(d){if(M.mode!=='song'||!SG.g||!['listen','sing','wait'].includes(SG.state))return;const id=songId(SG.g,SG.song),was=keyAdj(id);if(keySet(id,was+d)===was)return;
   SG.key=songKey(SG.g,SG.song);phraseStart()}
-function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return songPick();SG.song=i;SG.g=L[i];SG.ph=0;SG.caught=0;SG.key=songKey(SG.g,i);phraseStart()}
+function songStart(i){songClear();songBtns(true);$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return songPick();SG.song=i;SG.g=L[i];SG.ph=0;SG.caught=0;SG.key=songKey(SG.g,i);SG.notes=[];SG.state='wait';
+  if(sfx.swoosh())SG.timers.push(setTimeout(phraseStart,700));else phraseStart()}
 function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.key+o,b}));SG.lyr=lyrLayout(SG.g.w&&SG.g.w[SG.ph],SG.notes.length);cv.dataset.words=SG.lyr.map(u=>u.t+(u.z>u.a?'*'+(u.z-u.a+1):'')).join('|');
   // One target per note. A note repeating the one before (rep) needs a fresh start: a little gap, a dip in loudness (a new syllable), or a long hold.
   SG.runs=SG.notes.map((n,j)=>({m:n.m,from:j,to:j,rep:j>0&&SG.notes[j-1].m===n.m}));SG.tries=0;songListen()}
@@ -868,14 +883,14 @@ function karaPick(){karaClear();karaStopRec(true);KB.state='pick';KB.notes=[];ka
 function karaStart(i){karaClear();$('.winbox').classList.remove('wide');$('#win').hidden=true;const L=songList();if(!L[i])return karaPick();
   const g=L[i];KB.song=i;KB.g=g;KB.key=songKey(g,i);KB.notes=karaLine(g,KB.key);KB.lyr=g.p.map((ph,pi)=>lyrLayout(g.w&&g.w[pi],ph.length));
   KB.end=KB.notes[KB.notes.length-1].t1;KB.state='count';karaBtns(true);fx.length=0;
-  const snd=g.id?piano:tone,first=KB.notes[0];say('Get ready!','Here’s your first note');
+  const snd=g.id?piano:tone,first=KB.notes[0],D=sfx.swoosh()?700:0;say('Get ready!','Here’s your first note');
   // The first note is a starting pitch. Then 3, 2, 1, and the song starts at KB.t0.
-  KB.timers.push(setTimeout(()=>snd(first.m,1.1),200));
-  [['3',1500],['2',2100],['1',2700]].forEach(([n,t])=>KB.timers.push(setTimeout(()=>{if(M.mode==='kara')say(n,'')},t)));
-  KB.t0=performance.now()+3300;window.__kara={t0:KB.t0,notes:KB.notes.map(n=>({m:n.m,t0:n.t0,t1:n.t1}))};
-  KB.notes.forEach(n=>KB.timers.push(setTimeout(()=>{if(M.mode!=='kara')return;const mu=muteUntil;g.id?piano(n.m,(n.t1-n.t0)*.92,1):tone(n.m,(n.t1-n.t0)*.92,'triangle',.16);muteUntil=mu},3300+n.t0*1000)));
-  KB.timers.push(setTimeout(()=>{if(M.mode!=='kara')return;KB.state='play';say(`${g.e} ${g.n}`,'');karaRec()},3300));
-  KB.timers.push(setTimeout(()=>{if(M.mode==='kara')karaFinish(false)},3300+(KB.end+1.2)*1000))}
+  KB.timers.push(setTimeout(()=>snd(first.m,1.1),200+D));
+  [['3',1500],['2',2100],['1',2700]].forEach(([n,t])=>KB.timers.push(setTimeout(()=>{if(M.mode==='kara')say(n,'')},t+D)));
+  KB.t0=performance.now()+3300+D;window.__kara={t0:KB.t0,notes:KB.notes.map(n=>({m:n.m,t0:n.t0,t1:n.t1}))};
+  KB.notes.forEach(n=>KB.timers.push(setTimeout(()=>{if(M.mode!=='kara')return;const mu=muteUntil;g.id?piano(n.m,(n.t1-n.t0)*.92,1):tone(n.m,(n.t1-n.t0)*.92,'triangle',.16);muteUntil=mu},3300+D+n.t0*1000)));
+  KB.timers.push(setTimeout(()=>{if(M.mode!=='kara')return;KB.state='play';say(`${g.e} ${g.n}`,'');karaRec()},3300+D));
+  KB.timers.push(setTimeout(()=>{if(M.mode==='kara')karaFinish(false)},3300+D+(KB.end+1.2)*1000))}
 function karaRec(){KB.take={pts:[]};KB.chunks=[];
   try{KB.mr=new MediaRecorder(stream);KB.mr.ondataavailable=e=>{if(e.data.size)KB.chunks.push(e.data)};KB.mr.start()}catch(e){KB.mr=null}
   (function rec(){const tk=KB.take;if(!tk)return;tk.pts.push({t:(performance.now()-KB.t0)/1000,m:cur});setTimeout(rec,25)})()}
@@ -1402,6 +1417,7 @@ function renderGrown(){
   $('#stkTxt').textContent=`${unlocked()} of ${STK.length} unlocked`;
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';$('#keyTxt').textContent=keyTxt(rg);
   const d=store.get('diff','easy');document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
+  {const on=store.get('sfx',true)!==false,b=$('#sfxOn');b.textContent=on?'On':'Off';b.setAttribute('aria-pressed',on)}
   tunerOff();renderMy();renderKeys();renderTakes();drawRes()}
 // Saved takes in the grown-ups' room: Show (as Last take), Delete (tap twice), and compare two side by side
 const tkCmpSel=new Set();
@@ -1426,6 +1442,7 @@ $('#tkList').addEventListener('click',async e=>{const b=e.target.closest('button
   if(b.dataset.ts){const t=TKC.find(x=>x.id===+b.dataset.ts);if(!t)return;const r=tkTake(t),bl=tkBlob(t);if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=bl?URL.createObjectURL(bl):null;lastRes=r;renderGrown();scrollTo({top:0,behavior:'smooth'});return}
   if(b.dataset.td){const id=+b.dataset.td;if(tkArm!==id){tkArm=id;b.textContent='Tap again to delete';setTimeout(()=>{if(tkArm===id){tkArm=0;b.textContent='Delete'}},3000);return}
     tkArm=0;await tkDel(id);tkCmpSel.delete(id);renderTakes()}});
+$('#sfxOn').addEventListener('click',()=>{store.set('sfx',store.get('sfx',true)===false);renderGrown()});
 $('#diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){store.set('diff',b.dataset.d);renderGrown()}});
 $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(k)tone(+k.dataset.m)});
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
