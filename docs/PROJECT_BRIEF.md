@@ -106,9 +106,9 @@ These are ideas, not commitments. Justin decides priorities.
 
 ### Now: the theater look (Dec 2026)
 Justin found the app basic-looking (primary colours, simple shapes), and Piper loves musical theater. He chose a Classic Broadway look (red velvet, gold, marquee), light theater names (Audition, Vocal Warm-up, Spotlight, Catch the Star, Rehearsal, Showtime!, Playbill, Backstage), curtain-call cards, and a few synthesized sounds, built in three steps. Spec: `docs/superpowers/specs/2026-12-07-theater-look-design.md`.
-- [x] Step 1: home, every kid control, names, curtain call, sounds (PR pending merge).
+- [x] Step 1: home, every kid control, names, curtain call, sounds (PR 18, merged Dec 7).
 - [ ] Try step 1 with Piper on the iPad: her reaction to the new look and names, whether the sounds are pleasant and never picked up as her voice, whether the curtains feel quick enough, and whether the marquee and cards read well.
-- [ ] Step 2: the stage on the singing screens (curtains, footlights, a spotlight on the bird in a top hat, words as surtitles).
+- [x] Step 2: the stage on the singing screens (curtains, footlights, a spotlight on the bird in a top hat, words on a strip and in a surtitle panel). Try on the iPad: is the bird still smooth, and are the words easy to read?
 - [ ] Step 3: Vocal Warm-up dressing room, Practise it, Watch me, Playbill pages, Backstage.
 
 ### Next: make practice a habit

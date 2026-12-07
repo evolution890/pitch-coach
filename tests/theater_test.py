@@ -244,7 +244,25 @@ async def bird2(b):
     check('trail_contrast',all(r>=4.5 for r in rs.values()) and len(set(cs.values()))==3,[cs,rs])
     await pg.close()
 
-GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2}
+async def words(b):
+    for w,h in [(1024,768),(390,844)]:
+        pg=await open_page(b,w,h);await pg.click('[data-go=song]');await pg.wait_for_timeout(500);await pg.click('[data-w=song4]');await pg.wait_for_timeout(2500)
+        S=await pg.evaluate("window.__scene||{}");R=S.get('words');ns=S.get('notes') or []
+        ok=bool(R) and R['h']>0 and ns and R['y']>max(n[2] for n in ns)
+        if ok:
+            a=await px(pg,R['x']+R['w']/2,R['y']+3);o=await px(pg,R['x']+R['w']/2,R['y']-8)
+            ok=sum(a)<sum(o)
+        check(f'words_strip_{w}',ok,[R,a if R else None])
+        await pg.screenshot(path=f'{OUT}/words_song_{w}.png');await pg.close()
+    pg=await open_page(b,1024,768);await pg.click('[data-go=kara]');await pg.wait_for_timeout(500);await pg.click('[data-w=kara4]');await pg.wait_for_timeout(5000)
+    S=await pg.evaluate("window.__scene||{}");R=S.get('words')
+    ok=bool(R) and R['h']>0
+    if ok:
+        a=await px(pg,R['x']+6,R['y']+R['h']/2);o=await px(pg,R['x']-8,R['y']+R['h']/2);ok=sum(a)<sum(o)
+    check('words_surtitle',ok,[R])
+    await pg.screenshot(path=f'{OUT}/words_kara.png');await pg.close()
+
+GROUPS={'home':home,'controls':controls,'curtain':curtain,'sfx':sfx,'review':review,'stage':stage,'bird2':bird2,'words':words}
 async def main():
     want=[a for a in sys.argv[1:]] or list(GROUPS)
     async with async_playwright() as p:
