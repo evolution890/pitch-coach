@@ -104,6 +104,13 @@ These are ideas, not commitments. Justin decides priorities.
 - [ ] Try the quicker bird with Piper (Dec 2026): she kept moving her voice up and down chasing the bird in Echo Songs and Karaoke. The bird now follows in about 0.11 s instead of 0.17 s and glows green when she's on the note. Does she settle on notes more, and does the bird look too jumpy with her real voice?
 - [ ] Watch a real session: what she ignores, where she gets stuck, what she replays. Adjust from that.
 
+### Now: the theater look (Dec 2026)
+Justin found the app basic-looking (primary colours, simple shapes), and Piper loves musical theater. He chose a Classic Broadway look (red velvet, gold, marquee), light theater names (Audition, Vocal Warm-up, Spotlight, Catch the Star, Rehearsal, Showtime!, Playbill, Backstage), curtain-call cards, and a few synthesized sounds, built in three steps. Spec: `docs/superpowers/specs/2026-12-07-theater-look-design.md`.
+- [x] Step 1: home, every kid control, names, curtain call, sounds (PR pending merge).
+- [ ] Try step 1 with Piper on the iPad: her reaction to the new look and names, whether the sounds are pleasant and never picked up as her voice, whether the curtains feel quick enough, and whether the marquee and cards read well.
+- [ ] Step 2: the stage on the singing screens (curtains, footlights, a spotlight on the bird in a top hat, words as surtitles).
+- [ ] Step 3: Vocal Warm-up dressing room, Practise it, Watch me, Playbill pages, Backstage.
+
 ### Next: make practice a habit
 - **Today's practice:** one big button for a guided 10-minute routine (warm-up → Catch the Star → an Echo Song), with a streak counter. This turns separate games into a lesson. Warm-ups is built and saves `pc.warm` (last day, count) for the streak.
 - **Progress over time for grown-ups:** trend charts for % in tune, range growth and song stars by week.
