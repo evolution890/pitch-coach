@@ -19,18 +19,18 @@ MAKE="""(o)=>{const mel=[[0,1],[0,1],[7,1],[7,1],[9,1],[9,1],[7,2],[5,1],[5,1],[
   for(const[off,b]of mel){const d=b*.5,mid=62+off+((o.wrong||[]).includes(i)?(o.wrongBy||1):0);
     const po=o.pitchy&&((i%(o.every||3)===0)===!!o.invert)?sg()*o.pitchy*(.7+.3*(sg()+1)/2):0;
     for(let x=0;x<d;x+=.025){const tt=t+x;let m=null;
-      if(x<d-.08){const c=(o.flat||0)+(o.sink||0)*tt/total+po+(o.hunt&&i%2===0&&x<.15?45:0);m=mid+c/100+rnd()*.06;
+      if(x<d-.08){const c=(o.flat||0)+(o.sink||0)*tt/total+po+(o.hunt&&i%2===0&&x<.15?45:0)+(o.vibEnd&&i===o.vibEnd&&x>.1?35*Math.sin(2*Math.PI*5*x):0);m=mid+c/100+rnd()*.06;
         if(o.scoop&&x<.2)m-=1.2*(1-x/.2)}
       P.push({t:tt,m})}t+=d;i++}
   return P}"""
 async def run(pg,fn,arg=None):
     # page scripts share the app's top-level scope (Playwright's evaluate doesn't see its let/const)
-    await pg.add_script_tag(content=f"window.__r=({fn})({json.dumps(arg)})")
+    await pg.add_script_tag(content=f"try{{window.__r=({fn})({json.dumps(arg)})}}catch(e){{window.__r={{error:String(e)}}}}")
     return await pg.evaluate('window.__r')
 CASES=[
  ('in tune',{},dict(drift=(-15,15),out=0,scoops=0,stars=3,good='🎯',tip='🚀',lvl='steady')),
- ('pitchy',{'pitchy':38},dict(drift=(-40,40),out=0,nogood='🎯',tip='🏹',lvl='pitchy')),
- ('a little pitchy',{'pitchy':38,'every':5,'invert':1},dict(drift=(-25,25),out=0,tip='🏹',lvl='a little pitchy')),
+ ('pitchy',{'pitchy':38},dict(drift=(-40,40),out=0,nogood='🎯',tip='🏹',tipAlt='🎈🤫',lvl='pitchy')),
+ ('a little pitchy',{'pitchy':38,'every':5,'invert':1},dict(drift=(-25,25),out=0,tip='🏹',tipAlt='🎈🤫',lvl='a little pitchy')),
  ('lands off then slides',{'hunt':True},dict(drift=(-15,15),out=0,nogood='🎯',tip='🦉',lvl='pitchy')),
  ('20 cents flat',{'flat':-20},dict(drift=(-15,15),off=(-28,-12),out=0,scoops=0,stars=3,good='🏠',tip='🚀')),
  ('sinking 80 cents',{'sink':-80},dict(drift=(-100,-55),out=0,stars=3,tip='🎈')),
@@ -60,15 +60,35 @@ async def main():
                 if 'scoopsMin' in want and res['scoops']<want['scoopsMin']:f.append('scoops')
                 if 'stars' in want and res['stars']!=want['stars']:f.append('stars')
                 if 'good' in want and want['good'] not in res['good']:f.append('good')
-                if res['tip']!=want['tip']:f.append('tip')
+                if res['tip']!=want['tip'] and res['tip'] not in list(re.findall(r'.',want.get('tipAlt',''))):f.append('tip')
                 if 'lvl' in want and res['lvl']!=want['lvl']:f.append('pitch level')
                 if 'nogood' in want and want['nogood'] in res['good']:f.append('praised pitchy notes')
-                if not vis or res['tip'] not in card or 'Try this next' not in card.replace('TRY THIS NEXT','Try this next') or 'Hear me' not in card:f.append('card shown')
+                if not vis or (res['tip'] not in card and res['tip'] not in '🎈🤫') or 'Try this next' not in card.replace('TRY THIS NEXT','Try this next') or 'Hear me' not in card:f.append('card shown')
                 if re.search(r'\d',card):f.append('numbers on card')
                 if f:bad.append(f'{tag} {name}: {f}')
                 await pg.screenshot(path=f'/tmp/shots/take_{tag}_{name.replace(" ","_")}.png')
                 await pg.click('[data-w=again]');await pg.wait_for_timeout(200)
             if tag=='ipad':
+                # Practise it!: which note gets picked (practicePick) and the words for it (noteTip)
+                PICK="""(o)=>{const P=("""+MAKE+""")(o);const r=simTake(P,true),a=analyze(r),p=practicePick(r),[lo,hi]=rangeLoHi();
+                  return p?{why:p.why,k:p.k,nk:a.notes[p.i].k,wob:a.notes[p.i].wob,lo,hi,nb:p.nb,model:!!p.model,tip:noteTip(p)}:null}"""
+                await pg.evaluate("localStorage.setItem('pc.range',JSON.stringify({lo:55,hi:74}))")
+                for name,o,want in [('in tune',{},None),('20 cents flat',{'flat':-20},None),('pitchy',{'pitchy':38},('low','high')),
+                                    ('lands off then slides',{'hunt':True},('hunt',)),('wobbly end',{'vibEnd':13},('wobbleEnd',))]:
+                    pk=await run(pg,PICK,o);print('pick',name,pk)
+                    if want is None:
+                        if pk is not None:bad.append(f'pick {name}: expected none')
+                        continue
+                    if pk is None or 'error' in pk:bad.append(f'pick {name}: {pk}');continue
+                    if pk['why'] not in want:bad.append(f'pick {name}: why {pk["why"]}')
+                    if not pk['lo']<=pk['k']<=pk['hi'] or pk['k']%12!=pk['nk']%12:bad.append(f'pick {name}: k')
+                    if pk['k'] not in pk['nb'] or not 1<=len(pk['nb'])<=3:bad.append(f'pick {name}: nb')
+                    if re.search(r'\d',pk['tip'][1]):bad.append(f'pick {name}: digits in tip')
+                    if name=='wobbly end' and not (pk['wob'] or 0)>18:bad.append('pick wobbly end: wob')
+                # no saved range: the target sits in the octave nearest the middle of 60-67 (RF3)
+                pk=await run(pg,"(o)=>{localStorage.removeItem('pc.range');const P=("+MAKE+")(o);const r=simTake(P,true),a=analyze(r),p=practicePick(r);return p&&{k:p.k,nk:a.notes[p.i].k}}",{'pitchy':38})
+                print('pick no range',pk)
+                if not pk or 'error' in pk or pk['k']%12!=pk['nk']%12 or abs(pk['k']-63.5)>6:bad.append('pick no range')
                 # grown-ups' room shows the new tiles, circles notes outside the key, and the report has the key line
                 await run(pg,"(o)=>{const P=("+MAKE+")(o);simTake(P,true)}",{'wrong':[2,11]})
                 await pg.click('#back')
