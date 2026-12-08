@@ -1681,7 +1681,7 @@ $('#ckModel').addEventListener('change',e=>coachSet({model:e.target.value}));
 $('#ckTest').addEventListener('click',async()=>{const out=$('#ckOut'),key=$('#ckKey').value.trim()||coachKey();if(!key){out.textContent='Paste a key first.';return}
   out.textContent='Trying…';
   try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','content-type':'application/json','anthropic-beta':'server-side-fallback-2026-07-01'},
-      body:JSON.stringify({model:coachCfg().model,max_tokens:16,output_config:{effort:'low'},fallbacks:'default',messages:[{role:'user',content:'Say hi.'}]})});
+      body:JSON.stringify({model:coachCfg().model,max_tokens:16,output_config:{effort:'low'},fallbacks:'default',tools:COACH_TOOLS,messages:[{role:'user',content:'Say hi.'}]})});
     if(r.ok){out.textContent='Works';return}
     let m='';try{m=(await r.json()).error?.message||''}catch(e){}
     out.textContent=`Didn't work (${r.status}): ${m||'no details'}`}
@@ -1693,7 +1693,7 @@ $('#ckTest').addEventListener('click',async()=>{const out=$('#ckOut'),key=$('#ck
 const COACH_SYS=`You are the Vocal Coach inside Piper's Pitch Coach, a singing practice app on an iPad. You are a warm, expert children's vocal coach talking out loud with one child: she is eight, a beginner singer who loves musical theater. Her first name and everything the app has measured about her singing are in the facts that follow.
 
 How you talk
-- Everything you write is read aloud by the iPad's voice and shown as big captions. Keep each reply to about 40 words: one to three short sentences, one idea at a time, simple words an eight-year-old knows. End every reply with a question or an offer ("Want to hear it?", "Shall we try?").
+- Everything you write is read aloud by the iPad's voice and shown as big captions. Keep each reply to about 40 words: one to three short sentences, one idea at a time, simple words an eight-year-old knows. End every reply with a question or an offer ("Want to hear it?", "Shall we try?"), except after a worry or a sore throat: then no question, just kindness and "tell a grown-up".
 - Never use numbers or digits of any kind, spoken or written: no counts, scores, stars, cents, percentages, times, dates or octave numbers. Say "a little low", "lots of your notes", "your home note". Letter names of notes are fine ("the note D"), without octave numbers.
 - Always encouraging. Praise something real first, then give one thing to work on, framed as what to try next, why it helps and how to practise it. Never say she was bad or wrong or failed. Mistakes are how voices learn.
 - Use the app's pictures: a big balloon breath, a frog hopping right onto a lily pad, a still candle flame, an arrow hitting the bullseye, a wise owl hearing the note in its head first, singing softly like telling a secret.
@@ -1730,10 +1730,11 @@ function coachLine(who,t){t=String(t||'').trim();if(!t)return;const L=CK.lines,p
   if(who==='coach'&&p&&p.who==='coach')p.t=(p.t+' '+t).slice(0,600);else{L.push({who,t:t.slice(0,600)});if(L.length>120)L.shift()}}
 const COACH_TOOLS=[
   {name:'play_notes',description:'Play notes on the iPad, one after another: a single note or a short tune of up to 8 notes, to demonstrate. Optionally detune them all a little to show "a little low/flat" (negative) or "a little high/sharp" (positive). Returns "played" when done.',strict:true,
-   input_schema:{type:'object',additionalProperties:false,required:['notes'],properties:{notes:{type:'array',items:{type:'string',description:'Note name with octave, like "C4", "F#4" or "Bb3". F3 to C6.'},minItems:1,maxItems:8},
-     detune_cents:{type:'integer',minimum:-50,maximum:50,description:'Detune every note by this many cents (default 0).'},beats:{type:'number',minimum:.5,maximum:2,description:'Length of each note in beats of half a second (default 1).'}}}},
+   input_schema:{type:'object',additionalProperties:false,required:['notes'],properties:{notes:{type:'array',items:{type:'string',description:'Note name with octave, like "C4", "F#4" or "Bb3". F3 to C6.'},minItems:1,description:'One to eight notes.'},
+     detune_cents:{type:'integer',description:'Detune every note by this many cents, from -50 to 50 (default 0).'},beats:{type:'number',description:'Length of each note in beats of half a second, from 0.5 to 2 (default 1).'}}}},
+  // strict mode accepts no numeric limits and no maxItems (only minItems 0 or 1), so coachPlay and coachTool clamp instead
   {name:'show_replies',description:'Show up to three big buttons with short things she might say next. Call it at the end of every reply.',strict:true,
-   input_schema:{type:'object',additionalProperties:false,required:['replies'],properties:{replies:{type:'array',items:{type:'string',description:'At most five words, no digits.'},minItems:1,maxItems:3}}}},
+   input_schema:{type:'object',additionalProperties:false,required:['replies'],properties:{replies:{type:'array',items:{type:'string',description:'At most five words, no digits.'},minItems:1,description:'One to three replies.'}}}},
   {name:'flag',description:'Tell her grown-up about this conversation: "throat" if her throat or voice hurts, "worry" if she said something worrying (sad, hurt, scared, unsafe). Only for those cases.',strict:true,
    input_schema:{type:'object',additionalProperties:false,required:['why'],properties:{why:{type:'string',enum:['worry','throat']}}}}];
 // Plain-text facts for the model (grown-up numbers are fine here; the prompt forbids saying them).
@@ -1783,7 +1784,7 @@ async function coachPlay(inp,live){const ms=[],bad=[];for(const s of(Array.isArr
   return{err:false,txt:bad.length?`played (skipped ${bad.join(', ')}: not note names)`:'played'}}
 // one streamed request: returns {content, stop}; speaks sentences as they complete
 async function coachStream(live){const c=coachCfg();
-  const body={model:c.model||COACH_DEF.model,max_tokens:1024,stream:true,output_config:{effort:'low'},fallbacks:'default',
+  const body={model:c.model||COACH_DEF.model,max_tokens:2048,stream:true,output_config:{effort:'low'},fallbacks:'default',
     system:[{type:'text',text:COACH_SYS},{type:'text',text:'Facts about her from the app (never say any number from here):\n'+CK.ctx,cache_control:{type:'ephemeral'}}],
     tools:COACH_TOOLS,messages:CK.msgs};
   const js=JSON.stringify(body);CK.log.push(JSON.parse(js));if(CK.log.length>20)CK.log.shift();
@@ -1800,7 +1801,9 @@ async function coachStream(live){const c=coachCfg();
     else if(ev.type==='content_block_delta'&&b){const d=ev.delta||{};
       if(d.type==='text_delta'){b.text+=d.text;said+=d.text;flush(false)}else if(d.type==='input_json_delta')b._j+=d.partial_json||'';
       else if(d.type==='thinking_delta')b.thinking=(b.thinking||'')+d.thinking;else if(d.type==='signature_delta')b.signature=(b.signature||'')+d.signature}
-    else if(ev.type==='content_block_stop'&&b){if(b.type==='text')flush(true);if(b.type==='tool_use'){try{b.input=b._j?JSON.parse(b._j):{}}catch(e){b._bad=true}delete b._j}}
+    else if(ev.type==='content_block_stop'&&b){if(b.type==='text')flush(true);if(b.type==='tool_use'){try{b.input=b._j?JSON.parse(b._j):{}}catch(e){b._bad=true}delete b._j;
+        // a flag is kept the moment it is complete, even if she interrupts or the reply never finishes
+        if(b.name==='flag'&&!b._bad&&b.input&&['worry','throat'].includes(b.input.why))coachHoldSave(b.input.why)}}
     else if(ev.type==='message_delta'){if(ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason}
     else if(ev.type==='message_stop')ended=true;
     else if(ev.type==='error'){const e=ev.error||{};throw Object.assign(new Error(`${e.type||'error'}: ${e.message||'stream error'}`),{status:null})}};
@@ -1814,7 +1817,10 @@ async function coachStream(live){const c=coachCfg();
   flush(true);
   if(!stop&&!ended)throw Object.assign(new Error('The reply stopped part way'),{status:null});
   // empty text blocks are dropped (the API refuses them in history); _bad marks tool input that wasn't valid JSON
-  return{content:blocks.filter(b=>b&&!(b.type==='text'&&!b.text)),stop:stop||'end_turn'}}
+  // after a mid-output fallback, the declined model's thinking and tool_use blocks before the last fallback block are left out
+  // (its tools are not run); the fallback block stays where it was, and text and everything after it echo as received
+  const fb=blocks.reduce((k,b,i)=>b&&b.type==='fallback'?i:k,-1);
+  return{content:blocks.filter((b,i)=>b&&!(b.type==='text'&&!b.text)&&!(i<fb&&b.type!=='text')),stop:stop||'end_turn'}}
 async function coachTool(u,live){const res=(txt,err)=>({type:'tool_result',tool_use_id:u.id,content:txt,...(err?{is_error:true}:{})}),i=u.input||{};
   if(u._bad)return{term:false,res:res('The tool input was not valid JSON. Try again.',true)};
   if(u.name==='play_notes'){CK.state='talking';const p=await coachPlay(i,live);return{term:false,res:res(p.txt,p.err)}}
@@ -1866,18 +1872,20 @@ var ckOpen=false;let ckUiT=0,ckRec=null,ckSR=false,ckRepK='',ckHerT=0;
 const coachSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition||null;
 const CK_LINES={limit:"That's our time for today! See you tomorrow, superstar!",limitAsleep:'Your coach is resting. See you tomorrow!',flag:"Let's go find a grown-up to talk to.",turns:'See you next time!',rest:'Your coach is resting. Ask a grown-up to check Backstage.'};
 let ckTickAt=0;
+// iOS only lets speech and sound start from a tap: an empty utterance and a one-sample silent buffer, played in each of the coach's taps,
+// unlock them for the reply and play_notes that come later. ac() is made here the same lazy way tone() makes it; startMic replaces
+// a context made before the mic with one at the mic's rate, so the pitch rule still holds.
+function coachUnlock(){try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}}catch(e){}coachAudioTap()}
 function coachOpen(from){const md=coachMode();if(md==='off')return;if(md!=='ready')return coachSleepOpen(md);const S=from==='home'?null:SHOW;
   if(from!=='home')goHome();
   coachReset(from,S);show('coach');ckOpen=true;coachHush();coachCap('');coachHer('');ckRepK='';$('#ckReplies').innerHTML='';
   ckSR=!!coachSR();$('#ckBox').hidden=true;$('#ckIn').value='';coachUI();clearInterval(ckUiT);ckTickAt=performance.now();ckUiT=setInterval(coachEvery,150);
-  // iOS only lets speech start from a tap: an empty utterance now unlocks it for the reply that arrives later
-  try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}}catch(e){}
+  coachUnlock();
   const who=coachCfg().name||'She';
   coachTurn(`(${who} just opened the coach from ${from==='sing'?'her Spotlight report card':from==='kara'?'her Showtime! report card':'the Home screen'}.)`).then(coachAfter)}
 // paused (hold) or today's minutes used (limit): the sleeping owl with one kind line and Take a bow; nothing is sent, no time is counted
 function coachSleepOpen(md){goHome();coachReset('home',null);show('coach');ckOpen=true;coachHush();coachHer('');ckRepK='';$('#ckReplies').innerHTML='';$('#ckBox').hidden=true;
-  CK.state='sleep';CK.ending=md;CK.endLine=md==='hold'?CK_LINES.flag:CK_LINES.limitAsleep;coachCap(CK.endLine);
-  try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}}catch(e){}
+  CK.state='sleep';CK.ending=md;CK.endLine=md==='hold'?CK_LINES.flag:CK_LINES.limitAsleep;coachCap(CK.endLine);coachUnlock();
   coachSay(CK.endLine);coachUI();clearInterval(ckUiT);ckUiT=setInterval(coachUI,150)}
 function coachEvery(){const n=performance.now(),dt=Math.min(5,(n-ckTickAt)/1000);if(dt>=1){ckTickAt=n;coachTick(dt)}coachUI()}
 // daily minutes: counted while the coach screen is open and awake. At the limit the current reply finishes, then the goodbye.
@@ -1890,9 +1898,12 @@ function coachAfter(){if(!ckOpen)return;
   if(CK.flag&&CK.ending!=='flag')coachFlag(CK.flag);
   else if(CK.last&&!CK.busy&&CK.state!=='resting')coachEnd('turns');
   coachSaveChat();coachUI()}
-function coachFlag(why){why=why==='throat'?'throat':'worry';store.set('coachHold',{why,t:Date.now()});
-  const her=[...CK.lines].reverse().find(l=>l.who==='her');if(her)her.flag=why;else CK.lines.push({who:'her',t:'(flagged by the coach)',flag:why});
-  coachSaveChat();CK.ending=null;coachEnd('flag')}
+function coachFlag(why){coachHoldSave(why);CK.ending=null;coachEnd('flag')}
+// the pause and the mark on her last line are saved once per chat, as soon as the flag arrives (see coachStream)
+function coachHoldSave(why){why=why==='throat'?'throat':'worry';CK.flag=CK.flag||why;
+  if(!CK.lines.some(l=>l.flag)){store.set('coachHold',{why,t:Date.now()});
+    const her=[...CK.lines].reverse().find(l=>l.who==='her');if(her)her.flag=why;else CK.lines.push({who:'her',t:'(flagged by the coach)',flag:why})}
+  coachSaveChat()}
 window.coachFlag=coachFlag;
 // the end of a chat: no more mic or replies; wait for the reply to finish being spoken, then say the closing line
 async function coachEnd(why){if(CK.ending)return;CK.ending=why;coachListenAbort();CK.replies=[];coachUI();
@@ -1939,12 +1950,14 @@ function coachListenStart(){const SR=coachSR();if(!ckOpen||!ckSR||!SR||ckRec||CK
 function coachListenEnd(){const r=ckRec;if(r)try{r.stop()}catch(e){}}
 function coachListenAbort(){const r=ckRec;ckRec=null;$('#ckMic').classList.remove('on');if(r){r.__abort=true;try{r.abort()}catch(e){}}}
 {const m=$('#ckMic');
-  m.addEventListener('pointerdown',e=>{e.preventDefault();try{m.setPointerCapture(e.pointerId)}catch(x){}coachListenStart()});
+  m.addEventListener('pointerdown',e=>{e.preventDefault();try{m.setPointerCapture(e.pointerId)}catch(x){}coachAudioTap();coachListenStart()});
   for(const ev of['pointerup','pointercancel','pointerleave'])m.addEventListener(ev,coachListenEnd);
   m.addEventListener('contextmenu',e=>e.preventDefault())}
-$('#ckReplies').addEventListener('click',e=>{const b=e.target.closest('.ckr');if(b)coachSend(b.textContent)});
+// her taps also unlock sound (only the audio part: an empty utterance here would be cancelled straight away by coachHush)
+function coachAudioTap(){try{const c=ac();c.resume();const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,c.sampleRate);s.connect(c.destination);s.start(0)}catch(e){}}
+$('#ckReplies').addEventListener('click',e=>{const b=e.target.closest('.ckr');if(b){coachAudioTap();coachSend(b.textContent)}});
 $('#ckType').addEventListener('click',()=>{$('#ckBox').hidden=false;$('#ckIn').focus()});
-$('#ckSend').addEventListener('click',()=>{const i=$('#ckIn');const t=i.value;i.value='';coachSend(t)});
+$('#ckSend').addEventListener('click',()=>{coachAudioTap();const i=$('#ckIn');const t=i.value;i.value='';coachSend(t)});
 $('#ckIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ckSend').click()}});
 $('#ckX').addEventListener('click',coachClose);$('#ckBow').addEventListener('click',coachClose);
 $('#coachBtn').addEventListener('click',()=>coachOpen('home'));
@@ -1952,7 +1965,9 @@ window.coachOpen=coachOpen;window.coachClose=coachClose;
 // Backup and restore (grown-ups' room): every pc.* key goes into one JSON file, {app:'pitch-coach',v:1,saved,data:{key:value}}.
 // Generic over keys, so anything added later (warm-ups, streaks) is backed up too. Restore replaces all pc.* keys.
 const BK_KEY=/^[A-Za-z][\w.-]{0,40}$/;
-function backupData(){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('pc.'))continue;try{data[k.slice(3)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}catch(e){}
+// the coach's grown-up pause (coachHold) belongs to this device: never saved in a backup, and kept as it is through a restore
+const BK_SKIP=new Set(['coachHold']);
+function backupData(){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('pc.')||BK_SKIP.has(k.slice(3)))continue;try{data[k.slice(3)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}catch(e){}
   return{app:'pitch-coach',v:1,saved:new Date().toISOString(),data}}
 function backupCheck(o){if(!o||o.app!=='pitch-coach'||typeof o.data!=='object'||!o.data||Array.isArray(o.data))return null;
   const data={};for(const k in o.data)if(BK_KEY.test(k)&&o.data[k]!==undefined)data[k]=o.data[k];return{...o,data}}
@@ -1961,8 +1976,8 @@ function backupSummary(o){const d=o.data,parts=[],ms=Array.isArray(d.mysongs)?d.
   if(d.range&&d.range.lo!=null)parts.push(`range ${nm(d.range.lo)}–${nm(d.range.hi)}`+(d.range.home!=null?`, song key ${NN[((Math.round(d.range.home)%12)+12)%12]}`:''));else parts.push('no range yet');
   if(ms)parts.push(`${ms} made song${ms>1?'s':''}`);parts.push(`${h} progress entr${h===1?'y':'ies'}`);
   return`Backup from ${isNaN(dt)?'an unknown date':dt.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}: ${parts.join(', ')}.`}
-function restoreBackup(o){const old=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pc.'))old.push(k)}old.forEach(k=>localStorage.removeItem(k))}catch(e){}
-  for(const k in o.data)store.set(k,o.data[k]);
+function restoreBackup(o){const old=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('pc.')&&!BK_SKIP.has(k.slice(3)))old.push(k)}old.forEach(k=>localStorage.removeItem(k))}catch(e){}
+  for(const k in o.data)if(!BK_SKIP.has(k))store.set(k,o.data[k]);
   stars=store.get('stars',0);showStars()}
 let bkPending=null;
 $('#bkSave').addEventListener('click',async()=>{const o=backupData(),d=new Date(),name=`pitch-coach-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;

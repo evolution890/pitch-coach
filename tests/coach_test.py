@@ -3,7 +3,9 @@ Groups: setup (Backstage settings, key kept out of the backup, Home button, Test
 engine (a streamed turn with play_notes then show_replies), errors (401, 529, no network, error event, refusal),
 context-empty (coachContext on a fresh device),
 screen (the coach screen from Home, Spotlight, Showtime and the shelf), fallback (typing), interrupt (mic cuts the coach off), quit (✕ mid-reply, the partial chat saved),
-limits (daily minutes, turn cap, error line), flag (worry/throat pause, Backstage Resume), chats (transcripts, cap, report line)."""
+limits (daily minutes, turn cap, error line), flag (worry/throat pause, Backstage Resume), chats (transcripts, cap, report line),
+flag-early (a flag saved before the reply finishes: ✕, the mic, a cut stream), fallback-block (a mid-output fallback echoed correctly; tool inputs clamped),
+unlock (iOS audio unlock on the coach's taps)."""
 import os, asyncio, json, pathlib, sys, tempfile, re
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
@@ -18,6 +20,22 @@ async def newpage(b,w=1024,h=768):
     ctx=await b.new_context(viewport={'width':w,'height':h},accept_downloads=True);pg=await ctx.new_page()
     pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
     await pg.add_init_script(INIT);await pg.goto(URL);await pg.wait_for_timeout(300);return pg
+def schema_bad(tools,where):
+    """Strict tool schemas: no numeric or array-size limits (strict mode refuses them), additionalProperties:false on every object, minItems only 0/1."""
+    bad=[]
+    def walk(x,path):
+        if isinstance(x,dict):
+            for k in ('minimum','maximum','exclusiveMinimum','exclusiveMaximum','maxItems','multipleOf'):
+                if k in x:bad.append(f'{where}: {path} has {k}')
+            if x.get('type')=='object' and x.get('additionalProperties') is not False:bad.append(f'{where}: {path} object without additionalProperties:false')
+            if 'minItems' in x and x['minItems'] not in (0,1):bad.append(f'{where}: {path} minItems {x["minItems"]}')
+            for k,v in x.items():walk(v,path+'.'+k)
+        elif isinstance(x,list):
+            for i,v in enumerate(x):walk(v,f'{path}[{i}]')
+    for t in tools:
+        if t.get('strict') is not True:bad.append(f"{where}: {t.get('name')} not strict")
+        walk(t.get('input_schema'),t.get('name'))
+    return bad
 async def setup(b):
     bad=[];pg=await newpage(b)
     if await pg.is_visible('#coachBtn'):bad.append('coachBtn visible on a fresh page')
@@ -43,17 +61,31 @@ async def setup(b):
         h,body=seen[0]
         if h.get('x-api-key')!=KEY or h.get('anthropic-version')!='2023-06-01' or h.get('anthropic-dangerous-direct-browser-access')!='true' or h.get('anthropic-beta')!='server-side-fallback-2026-07-01':bad.append(f'headers {h}')
         if body.get('model')!='claude-sonnet-5-5' or body.get('max_tokens')!=16 or body.get('stream') or 'thinking' in body:bad.append(f'body {body}')
+        # the Test button checks the same tools a chat sends (strict schemas the API must accept)
+        if sorted(t.get('name') for t in body.get('tools') or [])!=['flag','play_notes','show_replies']:bad.append(f"Test request tools {[t.get('name') for t in body.get('tools') or []]}")
+        else:bad+=schema_bad(body['tools'],'Test')
     await pg.unroute('https://api.anthropic.com/**')
     await pg.route('https://api.anthropic.com/**',lambda r:r.fulfill(status=401,content_type='application/json',body='{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'))
     await pg.click('#ckTest');await pg.wait_for_timeout(400)
     out=await pg.text_content('#ckOut')
     if '401' not in out or 'key' not in out:bad.append('test 401: '+out)
     if KEY in await pg.evaluate("document.body.innerText"):bad.append('key shown on page')
-    # backup has coach, never the key
+    # backup has coach, never the key, and never this device's grown-up pause (coachHold)
+    await pg.evaluate("localStorage.setItem('pc.coachHold',JSON.stringify({why:'worry',t:1}))")
     async with pg.expect_download() as dl:await pg.click('#bkSave')
     d=await dl.value;f=os.path.join(tempfile.mkdtemp(),d.suggested_filename);await d.save_as(f);txt=open(f).read()
     if 'coach' not in json.loads(txt)['data']:bad.append('backup lacks coach')
     if KEY in txt or 'pck' in txt:bad.append('key in backup')
+    if 'coachHold' in json.loads(txt)['data']:bad.append('coachHold in backup')
+    # restoring keeps this device's hold, and never brings one back from the file
+    o=json.loads(txt);o['data']['coachHold']={'why':'throat','t':2};f2=os.path.join(tempfile.mkdtemp(),'b.json');open(f2,'w').write(json.dumps(o))
+    async def restore(path):
+        await pg.set_input_files('#bkFile',path);await pg.wait_for_timeout(200);await pg.click('#bkGo');await pg.click('#bkGo');await pg.wait_for_timeout(200)
+    await restore(f2)
+    h=await pg.evaluate("JSON.parse(localStorage.getItem('pc.coachHold')||'null')")
+    if h!={'why':'worry','t':1}:bad.append(f'restore changed the hold {h}')
+    await pg.evaluate("localStorage.removeItem('pc.coachHold')");await restore(f2)
+    if await pg.evaluate("localStorage.getItem('pc.coachHold')"):bad.append('restore brought a hold back')
     await pg.click('#gBack');await pg.wait_for_timeout(300)
     if not await pg.is_visible('#coachBtn'):bad.append('coachBtn hidden when ready')
     else:
@@ -75,7 +107,9 @@ def sse(blocks,stop='end_turn'):
     """A Messages API stream: blocks are ('text',str) or ('tool',id,name,input)."""
     ev=[('message_start',{'type':'message_start','message':{'id':'msg_1','type':'message','role':'assistant','content':[],'model':'claude-opus-5-5','stop_reason':None,'usage':{'input_tokens':5,'output_tokens':1}}}),('ping',{'type':'ping'})]
     for i,b in enumerate(blocks):
-        if b[0]=='text':
+        if b[0]=='raw':
+            ev.append(('content_block_start',{'type':'content_block_start','index':i,'content_block':b[1]}))
+        elif b[0]=='text':
             ev.append(('content_block_start',{'type':'content_block_start','index':i,'content_block':{'type':'text','text':''}}))
             t=b[1];parts=[t[j:j+7] for j in range(0,len(t),7)]
             for q in parts:ev.append(('content_block_delta',{'type':'content_block_delta','index':i,'delta':{'type':'text_delta','text':q}}))
@@ -108,18 +142,21 @@ async def engine(b):
     if seen:
         h,body=seen[0]
         if h.get('x-api-key')!=KEY or h.get('anthropic-version')!='2023-06-01' or h.get('anthropic-dangerous-direct-browser-access')!='true' or h.get('anthropic-beta')!='server-side-fallback-2026-07-01' or 'application/json' not in h.get('content-type',''):bad.append(f'headers {h}')
-        if body.get('model')!='claude-opus-5-5' or body.get('stream') is not True or body.get('max_tokens')!=1024 or 'thinking' in body:bad.append('body basics '+json.dumps({k:v for k,v in body.items() if k not in('system','messages','tools')}))
+        if body.get('model')!='claude-opus-5-5' or body.get('stream') is not True or body.get('max_tokens')!=2048 or 'thinking' in body:bad.append('body basics '+json.dumps({k:v for k,v in body.items() if k not in('system','messages','tools')}))
         if body.get('output_config')!={'effort':'low'} or body.get('fallbacks')!='default':bad.append('output_config/fallbacks')
         sy=body.get('system') or []
         if not isinstance(sy,list) or not sy:bad.append('system not blocks')
         else:
             txt=' '.join(x.get('text','') for x in sy)
             if '40 words' not in txt:bad.append('system lacks 40 words')
+            if 'except after a worry or a sore throat: then no question' not in txt:bad.append('system lacks the no-question exception for worries')
             if 'D4' not in txt or 'Piper' not in txt:bad.append('context lacks D4 home or name')
             if sy[-1].get('cache_control')!={'type':'ephemeral'}:bad.append('no cache_control on last system block')
         tn=sorted(t['name'] for t in body.get('tools',[]))
         if tn!=['flag','play_notes','show_replies']:bad.append(f'tools {tn}')
         if not all(t.get('strict') is True and t['input_schema'].get('additionalProperties') is False for t in body.get('tools',[])):bad.append('tools not strict')
+        bad+=schema_bad(body.get('tools',[]),'chat')
+        if not any(x.get('minItems')==1 for t in body.get('tools',[]) for x in t['input_schema']['properties'].values() if x.get('type')=='array'):bad.append('minItems:1 dropped')
         m0=body.get('messages',[])
         if len(m0)!=1 or m0[0]['role']!='user' or 'hi' not in json.dumps(m0[0]['content']):bad.append(f'first messages {m0}')
     if len(seen)>=2:
@@ -578,13 +615,113 @@ async def chats(b):
     elif not ln[0].startswith('Vocal Coach: 7 chats this week, 0 flagged'):bad.append(f'report counts {ln[0]}')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
     return bad
+# ---------- final review fixes ----------
+SLOW="""(()=>{const of=window.fetch;window.__slow=null;
+ // window.__slow=[head,tail]: the next API call streams head now and tail only when window.__go() runs (tail null: the stream just ends)
+ window.fetch=function(u,o){const s=window.__slow;if(!s||!String(u).includes('api.anthropic.com'))return of.apply(this,arguments);window.__slow=null;window.__slowN=(window.__slowN||0)+1;
+  const enc=new TextEncoder();const body=new ReadableStream({start(c){c.enqueue(enc.encode(s[0]));
+   window.__go=()=>{try{if(s[1])c.enqueue(enc.encode(s[1]));c.close()}catch(e){}};
+   o&&o.signal&&o.signal.addEventListener('abort',()=>{try{c.error(new DOMException('aborted','AbortError'))}catch(e){}})}});
+  return Promise.resolve(new Response(body,{status:200,headers:{'content-type':'text/event-stream'}}))}})();"""
+def split_at_stop(x):
+    k=x.index('event: message_delta');return [x[:k],x[k:]]
+async def flag_early(b):
+    """A flag is saved the moment its tool_use block is complete, even if the turn never finishes."""
+    bad=[]
+    FL=sse([('text',"I'm sorry you feel sad. Please tell a grown-up you trust."),('tool','toolu_f','flag',{'why':'worry'})],'tool_use')
+    # 1) ✕ before message_stop: she left, the hold is saved and her line marked in the saved chat
+    pg=await coachpage(b,init=INIT+SLOW)
+    await api(pg,[say_sse('Hi Piper! What shall we do?',['I feel sad today'])])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+    await pg.evaluate("s=>window.__slow=s",split_at_stop(FL))
+    await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(500)
+    if await pg.evaluate("window.__slowN")!=1:bad.append('x: slow stream not used')
+    await pg.click('#ckX');await pg.wait_for_timeout(300)
+    h=await pg.evaluate("JSON.parse(localStorage.getItem('pc.coachHold')||'null')")
+    if not h or h.get('why')!='worry':bad.append(f'x: hold {h}')
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    if not ch or not any(l['who']=='her' and l.get('flag')=='worry' and l['t']=='I feel sad today' for l in ch[0]['lines']):bad.append(f'x: line not marked {ch}')
+    if not await pg.is_visible('#coachBtn') or 'sleep' not in (await pg.get_attribute('#coachBtn','class') or ''):bad.append('x: home button not sleeping')
+    # 2) the mic pressed before message_stop: she is still there, so the chat ends with the grown-up card
+    for how in ('mic','cut'):
+        q=await coachpage(b,init=INIT+SLOW)
+        await api(q,[say_sse('Hi Piper! What shall we do?',['I feel sad today'])])
+        await q.click('#coachBtn');await q.wait_for_timeout(800)
+        await q.evaluate("s=>window.__slow=s",split_at_stop(FL) if how=='mic' else [split_at_stop(FL)[0],None])
+        await q.click('#ckReplies .ckr >> nth=0');await q.wait_for_timeout(500)
+        if how=='mic':await hold(q,'#ckMic',300)
+        else:await q.evaluate('window.__go()')  # the stream ends with no message_stop: the turn fails
+        await q.wait_for_timeout(1500)
+        h=await q.evaluate("JSON.parse(localStorage.getItem('pc.coachHold')||'null')")
+        if not h or h.get('why')!='worry':bad.append(f'{how}: hold {h}')
+        await ended(q,bad,how,FLAGLINE)
+        await q.click('#coach button:visible');await q.wait_for_timeout(300)
+        ch=await q.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+        if not ch or not any(l['who']=='her' and l.get('flag')=='worry' and l['t']=='I feel sad today' for l in ch[0]['lines']):bad.append(f'{how}: line not marked {ch}')
+        if q.errs:bad.append('errors: '+'; '.join(q.errs))
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+async def fallback_block(b):
+    """A mid-output fallback: thinking and tool_use before the last fallback block are dropped from the echoed turn (and the tool is not run)."""
+    bad=[];pg=await seeded(b);seen=[]
+    FB={'type':'fallback','from':{'model':'claude-opus-5-5'},'to':{'model':'claude-opus-4-8'}}
+    replies=[sse([('raw',{'type':'thinking','thinking':'hmm','signature':'sig1'}),('text','Great singing! '),('tool','toolu_x','play_notes',{'notes':['D4']}),
+                  ('raw',FB),('raw',{'type':'thinking','thinking':'ok','signature':'sig2'}),('text','Want to try?'),('tool','toolu_s','show_replies',{'replies':['Yes!']})],'tool_use'),
+             sse([('text','Lovely! Shall we sing?')])]
+    async def h(route):
+        seen.append(json.loads(route.request.post_data or '{}'))
+        await route.fulfill(status=200,content_type='text/event-stream',body=replies[min(len(seen),len(replies))-1])
+    await pg.route('https://api.anthropic.com/**',h)
+    await pg.evaluate("window.__played=[]")
+    await pg.evaluate("window.coachTurn('hi')")
+    if await pg.evaluate("window.__played.length"):bad.append('play_notes before the fallback was run')
+    if await pg.evaluate("window.__coach.replies")!=['Yes!']:bad.append('replies after the fallback not shown')
+    await pg.evaluate("window.coachTurn('yes')")
+    if len(seen)!=2:bad.append(f'{len(seen)} requests')
+    else:
+        a=seen[1]['messages'][1]['content'];ty=[x['type'] for x in a]
+        if ty!=['text','fallback','thinking','text','tool_use']:bad.append(f'echoed blocks {ty}')
+        elif a[1]!=FB or a[2].get('signature')!='sig2' or a[4].get('id')!='toolu_s':bad.append(f'echoed content {a}')
+        u=seen[1]['messages'][2]['content']
+        if [x.get('tool_use_id') for x in u if x.get('type')=='tool_result']!=['toolu_s']:bad.append(f'tool results {u}')
+    # strict schemas lost their limits, so the code clamps: notes to eight, detune to a quarter tone, beats to half a beat, replies to three
+    await pg.unroute('https://api.anthropic.com/**');seen.clear()
+    replies[:]=[sse([('tool','toolu_p','play_notes',{'notes':['A4']*10,'detune_cents':-300,'beats':.1})],'tool_use'),
+                sse([('tool','toolu_q','show_replies',{'replies':['One','Two','Three','Four','Five']})],'tool_use')]
+    await pg.route('https://api.anthropic.com/**',h)
+    await pg.evaluate("window.__played=[]");t0=await pg.evaluate("performance.now()")
+    await pg.evaluate("window.coachTurn('play')");dt=await pg.evaluate("performance.now()")-t0
+    pl=await pg.evaluate("window.__played")
+    if len(pl)!=8 or any(abs(f-440*2**(-.5/12))>.5 for f in pl):bad.append(f'clamped notes {pl}')
+    if dt>4000:bad.append(f'beats not clamped ({dt:.0f} ms)')
+    if await pg.evaluate("window.__coach.replies")!=['One','Two','Three']:bad.append('replies not clamped to three')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+AUDIO="""(()=>{window.__unlock=[];const P=(window.AudioContext||window.webkitAudioContext).prototype;
+ const cb=P.createBuffer;P.createBuffer=function(ch,n,sr){if(n===1)window.__unlock.push('buf');return cb.apply(this,arguments)};
+ const rs=P.resume;P.resume=function(){window.__unlock.push('resume');return rs.apply(this,arguments)}})();"""
+async def unlock(b):
+    """iOS: the coach's taps resume the audio engine and play a one-sample silent buffer, so play_notes is heard later."""
+    bad=[];pg=await coachpage(b,init=INIT+AUDIO)
+    await api(pg,[say_sse('Hi Piper! What shall we do?',['Tell me more']),say_sse('Lovely!',['Again'])])
+    for what,act in (('open',lambda:pg.click('#coachBtn')),('reply',lambda:pg.click('#ckReplies .ckr >> nth=0')),('mic',lambda:hold(pg,'#ckMic',200))):
+        await pg.evaluate("window.__unlock=[]");await act();await pg.wait_for_timeout(800)
+        u=await pg.evaluate("window.__unlock")
+        if 'buf' not in u or 'resume' not in u:bad.append(f'{what}: {u}')
+    # the sleeping owl opens from a tap too
+    await pg.click('#ckX');await pg.evaluate("localStorage.setItem('pc.coachHold',JSON.stringify({why:'worry',t:1}))");await pg.reload();await pg.wait_for_timeout(300)
+    await pg.evaluate("window.__unlock=[]");await pg.click('#coachBtn');await pg.wait_for_timeout(300)
+    u=await pg.evaluate("window.__unlock")
+    if 'buf' not in u or 'resume' not in u:bad.append(f'sleep open: {u}')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
 def _make():
     # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) straight from the source
     import ast
     for n in ast.parse((pathlib.Path(__file__).resolve().parent/'practise_test.py').read_text()).body:
         if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='MAKE':return n.value.value
 MAKE=_make()
-GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats}
+GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock}
 async def main():
     names=sys.argv[1:] or list(GROUPS);fails=0
     async with async_playwright() as p:
