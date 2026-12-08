@@ -1738,7 +1738,9 @@ async function coachTurn(text){if(CK.busy)coachStop();
     for(let loop=0;loop<5;loop++){const r=await coachStream(live);if(!live())return;
       if(r.stop==='refusal'){coachBack();CK.caption="Let's try that another way!";coachSay(CK.caption);CK.state='idle';return}
       CK.msgs.push({role:'assistant',content:r.content.length?r.content.map(b=>{const o={...b};delete o._bad;delete o._j;return o}):[{type:'text',text:'…'}]});
-      const uses=r.content.filter(b=>b.type==='tool_use');if(r.stop!=='tool_use'||!uses.length)break;
+      const uses=r.content.filter(b=>b.type==='tool_use');if(!uses.length)break;
+      // every tool_use needs a result next turn, even when the reply was cut off (max_tokens) and stopped for another reason
+      if(r.stop!=='tool_use'){CK.pend=uses.map(u=>({type:'tool_result',tool_use_id:u.id,is_error:true,content:'reply was cut off'}));break}
       const out=[];let more=false;for(const u of uses){const t=await coachTool(u,live);if(!live())return;out.push(t.res);if(!t.term)more=true}
       // terminal tools (show_replies, flag) wait for her next words; otherwise send the results and let the coach go on
       if(!more||loop===4){CK.pend=out;break}

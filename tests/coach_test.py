@@ -188,6 +188,26 @@ async def errors(b):
     await pg.evaluate("window.coachTurn('sing with me')")
     if not seen or [m['role'] for m in seen[0]['messages']]!=['user']:bad.append(f"after refusal {seen and seen[0]['messages']}")
     if await pg.evaluate("window.__coach.state")!='idle':bad.append('not idle after good turn')
+    # a reply cut off by max_tokens mid tool_use: the next turn must still answer every tool_use id
+    parts=sse([('text','Let me give you choices. '),('tool','toolu_cut','show_replies',{'replies':['Yes!','No thanks']})],'max_tokens').split('\n\n')
+    del parts[-5]  # drop the second half of the tool JSON
+    cut='\n\n'.join(parts)
+    seen2=[]
+    async def cutter(route):
+        seen2.append(json.loads(route.request.post_data));await route.fulfill(status=200,content_type='text/event-stream',body=cut if len(seen2)==1 else sse([('text','Okay, tell me more!')]))
+    await pg.unroute('https://api.anthropic.com/**');await pg.route('https://api.anthropic.com/**',cutter)
+    await pg.evaluate("window.__coach.msgs=[];window.__coach.pend=[]")
+    await pg.evaluate("window.coachTurn('give me choices')");await pg.evaluate("window.coachTurn('ok')")
+    if len(seen2)!=2:bad.append(f'cutoff: {len(seen2)} requests')
+    else:
+        ms=seen2[1]['messages']
+        for i,m in enumerate(ms):
+            ids=[x['id'] for x in m['content'] if x.get('type')=='tool_use'] if m['role']=='assistant' and isinstance(m['content'],list) else []
+            if ids:
+                got=[x for x in (ms[i+1]['content'] if i+1<len(ms) else []) if x.get('type')=='tool_result']
+                if sorted(x['tool_use_id'] for x in got)!=sorted(ids):bad.append(f'cutoff: tool_use {ids} unmatched ({got})')
+                if not all(x.get('is_error') for x in got):bad.append('cutoff: results not errors')
+    if await pg.evaluate("window.__coach.state")!='idle':bad.append('cutoff: not idle')
     if KEY in json.dumps(await pg.evaluate("localStorage.getItem('pc.coachErr')")):bad.append('key in coachErr')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
     return bad
