@@ -51,7 +51,8 @@ button:active{transform:scale(.96)}
 .bookbtn,.starpill{border:2px solid var(--gold);background:rgba(30,6,12,.75);color:var(--glow);border-radius:999px;font:600 clamp(20px,2.4vw,24px) Fredoka,sans-serif;min-height:60px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .bookbtn{grid-column:1;grid-row:1;justify-self:start;padding:0 20px 0 14px;position:relative;box-shadow:none}
 .starpill{grid-column:3;grid-row:1;justify-self:end;padding:0 20px}
-.bookbtn svg{width:1.4em;height:1.4em}.starpill svg{width:1.1em;height:1.1em}
+.bookbtn svg{width:1.4em;height:1.4em}#coachBtn .ec,#coachBtn .zz{display:none}#coachBtn.sleep .eo{display:none}#coachBtn.sleep .ec{display:inline}#coachBtn.sleep{opacity:.82}
+#coachBtn.sleep .zz{display:inline;font:700 1em Fredoka,sans-serif;color:var(--glow);animation:twinkle 1.6s ease-in-out infinite}#coachBtn .zz small{font-size:.7em;vertical-align:super}.starpill svg{width:1.1em;height:1.1em}
 .lbtns{grid-column:1;grid-row:1;justify-self:start;display:flex;gap:10px;flex-wrap:wrap}.lbtns .bookbtn{grid-column:auto;grid-row:auto}
 .bookbtn i{position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:var(--glow);border:3px solid var(--deep);animation:bob 1.4s ease-in-out infinite}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.2vw,22px);margin:clamp(18px,3vw,28px) 0 10px;flex:1}
@@ -81,7 +82,7 @@ button:active{transform:scale(.96)}
 <div class="wrap" style="display:flex;flex-direction:column;flex:1;width:100%;position:relative;z-index:3">
   <div class="hello">
     <div class="marq">PIPER'S STAGE</div><p>What's on tonight?</p>
-    <div class="tops"><div class="lbtns"><button class="bookbtn" id="bookBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 11h8M8 14h5"/></g></svg><span>Playbill</span><i id="newDot" hidden></i></button><button class="bookbtn" id="coachBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9c0-4 3-6 7-6s7 2 7 6v5c0 4-3 7-7 7s-7-3-7-7z"/><circle cx="9" cy="10" r="2"/><circle cx="15" cy="10" r="2"/><path d="M12 12.5l-1 1.8h2z"/></g></svg><span>Vocal Coach</span></button></div>
+    <div class="tops"><div class="lbtns"><button class="bookbtn" id="bookBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 11h8M8 14h5"/></g></svg><span>Playbill</span><i id="newDot" hidden></i></button><button class="bookbtn" id="coachBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9c0-4 3-6 7-6s7 2 7 6v5c0 4-3 7-7 7s-7-3-7-7z"/><g class="eo"><circle cx="9" cy="10" r="2"/><circle cx="15" cy="10" r="2"/></g><path class="ec" d="M7 10.5q2 1.6 4 0M13 10.5q2 1.6 4 0"/><path d="M12 12.5l-1 1.8h2z"/></g></svg><span>Vocal Coach</span><b class="zz" aria-hidden="true">z<small>z</small></b></button></div>
     <div class="starpill" aria-label="Stars collected"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg><span class="starN">0</span></div></div>
   </div>
   <div class="cards">
@@ -177,7 +178,8 @@ button:active{transform:scale(.96)}
 #ckOwl{width:clamp(120px,24vh,210px);height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));transform-origin:50% 90%}
 #ckOwl .beak{transform-origin:60px 66px}#ckOwl .lid{transform-origin:center;transform:scaleY(0);transition:transform .15s}
 #ckOwl.talk{animation:ckBob .9s ease-in-out infinite}#ckOwl.talk .beak{animation:ckBeak .28s ease-in-out infinite alternate}
-#ckOwl.think .lid{transform:scaleY(.55)}#ckOwl.listen{animation:ckLean 1.2s ease-in-out infinite}
+#ckOwl.think .lid{transform:scaleY(.55)}#ckOwl.sleep .lid{transform:scaleY(1)}#ckOwl.sleep{opacity:.9}.ckzz{top:2%;right:10%;letter-spacing:2px}.ckzz small{font-size:.75em}
+#ckBow{min-height:72px;font-size:26px;padding:0 40px}#ckOwl.listen{animation:ckLean 1.2s ease-in-out infinite}
 @keyframes ckBob{50%{transform:translateY(-6px) rotate(-1.5deg)}}@keyframes ckBeak{to{transform:scaleY(1.35)}}@keyframes ckLean{50%{transform:rotate(4deg) scale(1.03)}}
 .ckdots{position:absolute;top:8%;right:6%;font:700 34px Fredoka,sans-serif;color:var(--glow);letter-spacing:4px;animation:twinkle 1s ease-in-out infinite}
 #ckCap{width:min(100%,820px);min-height:2.6em;display:grid;place-items:center;text-align:center;padding:14px 24px;border-radius:20px;background:rgba(20,4,10,.82);border:2px solid var(--gold);
@@ -214,13 +216,13 @@ button:active{transform:scale(.96)}
       <rect class="lid" x="25" y="37" width="34" height="34" rx="17" fill="#8a5632"/><rect class="lid" x="61" y="37" width="34" height="34" rx="17" fill="#8a5632"/>
       <path class="beak" d="M54 64h12l-6 11z" fill="#ffb347" stroke="#a8761f" stroke-width="1.5" stroke-linejoin="round"/>
       <path d="M48 82l-10-6v12zM72 82l10-6v12z" fill="#c8102e"/><circle cx="60" cy="82" r="4" fill="#e8364f"/>
-    </svg><span class="ckdots" id="ckDots" hidden>…</span></div>
+    </svg><span class="ckdots" id="ckDots" hidden>…</span><span class="ckdots ckzz" id="ckZz" hidden>z<small>Z</small>z</span></div>
     <div id="ckCap" aria-live="polite"></div>
     <div id="ckHer"></div>
   </div>
   <div class="ckfoot">
     <div id="ckReplies"></div>
-    <div class="ckrow"><button class="big b-sun" id="ckMic"><span class="mic">🎤</span><span>Hold to talk</span></button><button class="big b-white" id="ckType" hidden>⌨️ Type</button></div>
+    <div class="ckrow"><button class="big b-sun" id="ckMic"><span class="mic">🎤</span><span>Hold to talk</span></button><button class="big b-white" id="ckType" hidden>⌨️ Type</button><button class="big b-sun" id="ckBow" hidden>Take a bow</button></div>
     <div id="ckBox" hidden><input id="ckIn" type="text" enterkeyhint="send" autocomplete="off" placeholder="Type here…" aria-label="Type to your coach"><button class="big b-sun" id="ckSend">Send</button></div>
   </div>
 </section>
@@ -303,6 +305,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 #grown button{font:600 16px Nunito,sans-serif;min-height:44px;border-width:2px}
 .seg{display:inline-flex;border:2px solid currentColor;border-radius:999px;overflow:hidden}.seg button{border:0!important;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .note{color:var(--soft);font-size:14px;margin:6px 0 0}
+.ckchat{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:6px 0;max-width:60em}.ckchat summary{cursor:pointer;font-weight:600;min-height:32px;display:list-item}
+.ckchat.flag{border:2px solid var(--near);background:rgba(255,170,60,.1)}.ckl{margin:4px 0;overflow-wrap:anywhere}.ckl.flag,q.ckflag{background:rgba(255,170,60,.3);border-radius:6px;padding:0 4px}
 label.btnl{font:600 16px Nunito,sans-serif;min-height:44px;border-radius:999px;padding:0 18px;border:2px solid currentColor;display:inline-flex;align-items:center;cursor:pointer;position:relative}
 label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
 #keyList{display:grid;gap:0;margin-top:6px}.keyrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line)}.keyrow b{flex:1;font-size:17px;min-width:9em}.keyrow .kv{min-width:11em;font-weight:600}.keyrow .out{color:var(--red)}
@@ -329,6 +333,11 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
   <div class="top band" style="padding-block:12px"><div class="wrap bar">
     <button class="round" id="gBack" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <h2 style="flex:1;font-size:28px">Grown-ups' room</h2></div></div>
+  <section class="band" id="ckHoldBox" hidden style="background:rgba(255,170,60,.16)"><div class="wrap">
+    <h2 class="t">The Vocal Coach is paused</h2>
+    <p id="ckHoldTxt" style="margin:0 0 10px;max-width:60em"></p>
+    <button id="ckResume">Resume the coach</button>
+  </div></section>
   <section class="band"><div class="wrap">
     <h2 class="t" id="resTitle">Last take</h2>
     <div class="rollcard fig"><svg id="roll" role="img" aria-label="Pitch over time on a piano roll"></svg></div>
@@ -388,6 +397,7 @@ label.btnl input{position:absolute;width:1px;height:1px;opacity:0}
     <p class="note" style="margin-top:0;max-width:60em">A chat where Piper talks with a friendly singing coach (Claude) by voice. Only typed-out words go to Anthropic; her singing audio never leaves this iPad. It needs an API key: sign in at console.anthropic.com, open API keys, and create one. Then set a monthly spend limit under Billing / Limits (for example $5) so the cost can never run away. The key stays on this device only and is not in the backup.</p>
     <div class="row2"><input id="ckKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste API key" style="min-height:44px;padding:0 14px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:16px Nunito,sans-serif;flex:1;min-width:200px"><button id="ckSave">Save key</button><button id="ckTest">Test</button></div>
     <p class="note" id="ckOut"></p>
+    <p class="note" id="ckErr" style="color:var(--off)"></p>
     <p style="margin:12px 0 4px;font-weight:600">Vocal Coach <button id="ckOn" aria-pressed="false" style="min-height:44px;margin-left:8px">Off</button></p>
     <div class="row2"><label>Her first name <input id="ckName" type="text" maxlength="30" autocomplete="off" style="min-height:44px;padding:0 14px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:16px Nunito,sans-serif;width:10em"></label>
     <label>Minutes a day <select id="ckMins" style="min-height:44px"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select></label>
@@ -1580,7 +1590,7 @@ function renderGrown(){
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';$('#keyTxt').textContent=keyTxt(rg);
   const d=store.get('diff','easy');document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
   {const on=store.get('sfx',true)!==false,b=$('#sfxOn');b.textContent=on?'On':'Off';b.setAttribute('aria-pressed',on)}
-  coachRender();tunerOff();renderMy();renderKeys();renderTakes();drawRes()}
+  coachRender();coachChats();tunerOff();renderMy();renderKeys();renderTakes();drawRes()}
 // Saved takes in the grown-ups' room: Show (as Last take), Delete (tap twice), and compare two side by side
 const tkCmpSel=new Set();
 async function renderTakes(){const L=await tkAll();TKC=L;for(const id of [...tkCmpSel])if(!L.some(t=>t.id===id))tkCmpSel.delete(id);
@@ -1614,6 +1624,7 @@ $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=sto
   if(RES&&RES.ks){const k=RES.ks,pc=v=>Math.round(v*100)+'%';txt.push(`Last take was Karaoke (${RES.kara}): ${k.hits} of ${k.N} notes hit, sang on ${pc(k.sang)} of notes, lean on the tune's notes ${leanTxt(k.lean)}, high notes ${k.hiRate==null?'–':pc(k.hiRate)}, middle ${k.midRate==null?'–':pc(k.midRate)}, low ${k.loRate==null?'–':pc(k.loRate)}, usual offset ${Math.round(k.shift)} cents, phrases ${k.phs.map(pc).join(' ')}`)}
   txt.push(`Karaoke best: ${songList().map((g,i)=>`${g.n} ${(store.get('kara',{})[songId(g,i)]||0)}/3`).join(', ')}`);
   if(TKC.length)txt.push('Saved takes: '+TKC.map(t=>`${new Date(t.id).toLocaleDateString()} ${t.kind==='kara'?'Karaoke '+t.name:'Sing Along'} ${t.stars}/3 stars ${Math.round(t.dur)}s`).join('; '));
+  txt.push(coachReportLine());
   txt.push('Recent: '+h.slice(0,10).map(r=>`${r.d} ${r.a} ${r.r}`).join('; '));
   const b=$('#copy');try{await navigator.clipboard.writeText(txt.join('\n'));b.textContent='Copied'}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy report for Claude',1800)});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
@@ -1634,8 +1645,10 @@ function coachKey(){try{return(localStorage.getItem('pck.key')||'').trim()}catch
 function coachCfg(){return{...COACH_DEF,...(store.get('coach',null)||{})}}
 function coachToday(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function coachUsed(){const u=store.get('coachDay',null);return u&&u.d===coachToday()?+u.s||0:0}
-function coachReady(){const c=coachCfg();return!!(c.on&&coachKey()&&!store.get('coachHold',null)&&coachUsed()<c.mins*60)}
-function coachRender(){const c=coachCfg(),b=$('#coachBtn');if(b)b.hidden=!coachReady();
+// off (not switched on, or no key), hold (paused after a flagged turn until a grown-up taps Resume), limit (today's minutes used), ready
+function coachMode(){const c=coachCfg();if(!c.on||!coachKey())return'off';if(store.get('coachHold',null))return'hold';return coachUsed()>=c.mins*60?'limit':'ready'}
+function coachReady(){return coachMode()==='ready'}
+function coachRender(){const c=coachCfg(),b=$('#coachBtn'),md=coachMode();if(b){b.hidden=md==='off';b.classList.toggle('sleep',md==='hold'||md==='limit')}
   const o=$('#ckOn');if(o){o.textContent=c.on?'On':'Off';o.setAttribute('aria-pressed',!!c.on)}
   const k=$('#ckKey');if(k){k.placeholder=coachKey()?'Key saved (hidden). Paste a new one to replace it':'Paste API key'}
   if($('#ckName')&&document.activeElement!==$('#ckName'))$('#ckName').value=c.name;
@@ -1643,6 +1656,23 @@ function coachRender(){const c=coachCfg(),b=$('#coachBtn');if(b)b.hidden=!coachR
 function coachSet(o){store.set('coach',{...coachCfg(),...o});coachRender()}
 $('#ckSave').addEventListener('click',()=>{const k=$('#ckKey').value.trim(),out=$('#ckOut');if(!k){out.textContent=coachKey()?'The saved key is kept. Paste a new one to replace it.':'Paste a key first.';return}
   try{localStorage.setItem('pck.key',k)}catch(e){}$('#ckKey').value='';out.textContent='Key saved on this iPad.';coachRender()});
+// Backstage: the pause box at the top (flagged line + Resume), the last API error, and the saved chats (flagged first, then newest)
+const CK_FROM={home:'Home',sing:'Spotlight card',kara:'Showtime! card'};
+const ckWhen=t=>{const d=new Date(t);return`${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`};
+const ckFlagged=c=>(c.lines||[]).some(l=>l.flag);
+function coachChats(){const box=$('#ckChats');if(!box)return;const h=store.get('coachHold',null),who=coachCfg().name||'She',all=(store.get('chats',[])||[]).filter(c=>c&&Array.isArray(c.lines));
+  const hb=$('#ckHoldBox');hb.hidden=!h;
+  if(h){const fc=all.filter(ckFlagged).sort((a,b)=>b.id-a.id)[0],fl=fc&&[...fc.lines].reverse().find(l=>l.flag);
+    $('#ckHoldTxt').innerHTML=`On ${esc(ckWhen(h.t))} the coach flagged ${h.why==='throat'?'that her throat or voice hurt':'something worrying'}${fl?`. ${esc(who)} said: <q class="ckflag">${esc(fl.t)}</q>`:''}. The coach is paused (a sleeping owl) until you tap Resume. Talk with her first; the whole chat is under Vocal Coach below.`}
+  const e=store.get('coachErr',null);$('#ckErr').textContent=e?`Last error: ${ckWhen(e.t)} (${e.status==null?'no connection':e.status}): ${e.msg}`:'';
+  const L=[...all].sort((a,b)=>(ckFlagged(b)-ckFlagged(a))||(b.id-a.id));
+  box.innerHTML=`<h3 style="margin:18px 0 6px">Conversations</h3>`+(L.length?L.map(c=>{const f=ckFlagged(c);
+    return`<details class="ckchat${f?' flag':''}"${f?' open':''}><summary>${esc(ckWhen(c.id))} · from ${esc(CK_FROM[c.from]||c.from)} · ${c.lines.length} line${c.lines.length===1?'':'s'}${f?' · <b>flagged</b>':''}</summary>`+
+      c.lines.map(l=>`<p class="ckl${l.flag?' flag':''}"><b>${l.who==='her'?esc(who):'Coach'}:</b> ${esc(l.t)}${l.flag?` <em>(flagged: ${l.flag})</em>`:''}</p>`).join('')+'</details>'}).join(''):'<p class="note">No chats yet.</p>')}
+$('#ckResume').addEventListener('click',()=>{try{localStorage.removeItem('pc.coachHold')}catch(e){}coachRender();coachChats();showStars()});
+// the Claude report line (grown-up text): chats in the last 7 days and how many were flagged
+function coachReportLine(){const wk=Date.now()-7*864e5,C=(store.get('chats',[])||[]).filter(c=>c&&c.id>=wk),h=store.get('coachHold',null);
+  return`Vocal Coach: ${C.length} chats this week, ${C.filter(ckFlagged).length} flagged${h?`; paused since ${new Date(h.t).toLocaleDateString()} (${h.why}), waiting for Resume in Backstage`:''}`}
 $('#ckOn').addEventListener('click',()=>coachSet({on:!coachCfg().on}));
 $('#ckName').addEventListener('input',e=>coachSet({name:e.target.value.trim().slice(0,30)}));
 $('#ckMins').addEventListener('change',e=>coachSet({mins:+e.target.value}));
@@ -1694,7 +1724,10 @@ The app's own words (use them the way she knows them)
 - Her home note is the note her songs feel at home on; her key is the family of notes that belong with it. Her range is from her lowest to her highest comfortable note.
 - After a take she sees a report card with up to two things that went well and one "Try this next". Went-well pictures: 🎯 notes right on; 🏠 the song stayed in its home key; 🏹 landed right in the middle of her notes; 🕯️ held notes nice and steady; 🐸 hopped right onto her notes; 🎤 brave singing. Try-this-next pictures: 👂 some notes wandered outside her key, listen then sing that part slowly; 🎈 she sank a little flat over the song, take a big balloon breath and think up high; 🤫 she climbed a little sharp, sing softer like telling a secret; 🐸 she scooped up into notes, hop right onto each note like a frog onto a lily pad; 🕯️ notes wobbled, hold each one still like a candle flame (or keep your air going to the end of the note); 🏹 pitchy, notes settled a little off their middle, aim for the middle like an arrow at a bullseye; 🦉 she landed off and then slid onto notes, hear each note in her head first, then land right on it; 🚀 try a new song. A named practice note means one held note was a little low, a little high, wobbly, or landed off then slid.`;
 const coachNoDigits=s=>String(s).replace(/\d+(?:[.,:]\d+)*/g,'').replace(/[ \t]{2,}/g,' ').replace(/ ([.,!?])/g,'$1').trim();
-const CK={msgs:[],run:0,busy:false,state:'idle',caption:'',replies:[],from:'home',S:null,ctx:'',err:'',turns:0,log:[],pend:[],flag:null,ctl:null,snap:null};window.__coach=CK;
+const CK={msgs:[],run:0,busy:false,state:'idle',caption:'',replies:[],from:'home',S:null,ctx:'',err:'',turns:0,log:[],pend:[],flag:null,ctl:null,snap:null,id:0,lines:[],said:0,ending:null,last:false,endLine:''};window.__coach=CK;
+// the transcript (pc.chats): her words as she said them, and the coach's spoken sentences, one line per reply
+function coachLine(who,t){t=String(t||'').trim();if(!t)return;const L=CK.lines,p=L[L.length-1];
+  if(who==='coach'&&p&&p.who==='coach')p.t=(p.t+' '+t).slice(0,600);else{L.push({who,t:t.slice(0,600)});if(L.length>120)L.shift()}}
 const COACH_TOOLS=[
   {name:'play_notes',description:'Play notes on the iPad, one after another: a single note or a short tune of up to 8 notes, to demonstrate. Optionally detune them all a little to show "a little low/flat" (negative) or "a little high/sharp" (positive). Returns "played" when done.',strict:true,
    input_schema:{type:'object',additionalProperties:false,required:['notes'],properties:{notes:{type:'array',items:{type:'string',description:'Note name with octave, like "C4", "F#4" or "Bb3". F3 to C6.'},minItems:1,maxItems:8},
@@ -1735,8 +1768,8 @@ async function coachContext(from,S){const L=[],c=coachCfg(),rg=store.get('range'
 function coachErr(status,msg){CK.state='resting';CK.err=String(msg||'error');store.set('coachErr',{t:Date.now(),status:status??null,msg:CK.err})}
 // put the chat back as it was before the turn that failed or was stopped, so the next request is still a valid conversation
 function coachBack(){const s=CK.snap;if(s){CK.msgs.length=s.n;CK.pend=s.pend;CK.turns=s.turns;CK.snap=null}}
-function coachStop(){CK.run++;if(CK.ctl)try{CK.ctl.abort()}catch(e){}CK.ctl=null;if(CK.busy)coachBack();CK.busy=false;if(CK.state!=='resting')CK.state='idle'}
-function coachReset(from,S){coachStop();Object.assign(CK,{msgs:[],pend:[],replies:[],caption:'',turns:0,ctx:'',err:'',flag:null,from:from||'home',S:S||null,state:'idle'})}
+function coachStop(){CK.run++;if(CK.ctl)try{CK.ctl.abort()}catch(e){}CK.ctl=null;if(CK.busy)coachBack();CK.busy=false;if(!['resting','sleep','done'].includes(CK.state))CK.state='idle'}
+function coachReset(from,S){coachStop();Object.assign(CK,{msgs:[],pend:[],replies:[],caption:'',turns:0,ctx:'',err:'',flag:null,from:from||'home',S:S||null,state:'idle',id:Date.now(),lines:[],said:0,ending:null,last:false,endLine:''})}
 const coachMidi=s=>{const x=/^\s*([A-Ga-g])\s*([#♯b♭]?)\s*(-?\d)\s*$/.exec(String(s));if(!x)return null;
   return({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[x[1].toLowerCase()]+({'#':1,'♯':1,b:-1,'♭':-1}[x[2]]||0)+(+x[3]+1)*12};
 async function coachPlay(inp,live){const ms=[],bad=[];for(const s of(Array.isArray(inp.notes)?inp.notes:[]).slice(0,8)){let m=coachMidi(s);if(m==null){bad.push(s);continue}
@@ -1760,7 +1793,7 @@ async function coachStream(live){const c=coachCfg();
   catch(e){throw Object.assign(new Error(navigator.onLine===false?'No internet connection':`Could not reach Claude (${e&&e.message||'network error'})`),{status:null})}
   if(!r.ok){let m='';try{const j=await r.json();m=j.error?`${j.error.type}: ${j.error.message}`:''}catch(e){}throw Object.assign(new Error(m||`HTTP ${r.status}`),{status:r.status})}
   const blocks=[];let stop=null,said='',ended=false;CK.caption='';
-  const emit=s=>{const t=coachNoDigits(s);if(!t)return;CK.caption=CK.caption?CK.caption+' '+t:t;CK.state='talking';coachSay(t)};
+  const emit=s=>{const t=coachNoDigits(s);if(!t)return;CK.caption=CK.caption?CK.caption+' '+t:t;CK.state='talking';coachLine('coach',t);coachSay(t)};
   const flush=all=>{let m;while((m=/^([\s\S]*?[.!?]+["'”’)]*)\s+/.exec(said))){emit(m[1]);said=said.slice(m[0].length)}if(all&&said.trim()){emit(said);said=''}};
   const on=ev=>{const i=ev.index,b=blocks[i];
     if(ev.type==='content_block_start'){const cb=ev.content_block||{};blocks[i]=cb.type==='text'?{type:'text',text:''}:cb.type==='tool_use'?{type:'tool_use',id:cb.id,name:cb.name,input:{},_j:''}:{...cb}}
@@ -1794,7 +1827,7 @@ async function coachTurn(text){if(CK.busy)coachStop();
   CK.msgs.push({role:'user',content:[...CK.pend,{type:'text',text:String(text||'').slice(0,2000)||'…'}]});CK.pend=[];CK.turns++;
   try{if(!CK.ctx){const x=await coachContext(CK.from,CK.S);if(!live())return;CK.ctx=x}
     for(let loop=0;loop<5;loop++){const r=await coachStream(live);if(!live())return;
-      if(r.stop==='refusal'){coachBack();coachHush();CK.caption="Let's try that another way!";coachSay(CK.caption);CK.state='idle';return}
+      if(r.stop==='refusal'){coachBack();coachHush();CK.caption="Let's try that another way!";coachLine('coach',CK.caption);coachSay(CK.caption);CK.state='idle';return}
       CK.msgs.push({role:'assistant',content:r.content.length?r.content.map(b=>{const o={...b};delete o._bad;delete o._j;return o}):[{type:'text',text:'…'}]});
       const uses=r.content.filter(b=>b.type==='tool_use');if(!uses.length)break;
       // every tool_use needs a result next turn, even when the reply was cut off (max_tokens) and stopped for another reason
@@ -1831,29 +1864,67 @@ function coachHush(){const n=performance.now();if(muteUntil<=SAY.until)muteUntil
 function coachQuiet(){return SAY.on||SAY.q.length?new Promise(r=>SAY.wait.push(r)):Promise.resolve()}
 var ckOpen=false;let ckUiT=0,ckRec=null,ckSR=false,ckRepK='',ckHerT=0;
 const coachSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition||null;
-function coachOpen(from){if(!coachReady())return;const S=from==='home'?null:SHOW;
+const CK_LINES={limit:"That's our time for today! See you tomorrow, superstar!",limitAsleep:'Your coach is resting. See you tomorrow!',flag:"Let's go find a grown-up to talk to.",turns:'See you next time!',rest:'Your coach is resting. Ask a grown-up to check Backstage.'};
+let ckTickAt=0;
+function coachOpen(from){const md=coachMode();if(md==='off')return;if(md!=='ready')return coachSleepOpen(md);const S=from==='home'?null:SHOW;
   if(from!=='home')goHome();
   coachReset(from,S);show('coach');ckOpen=true;coachHush();coachCap('');coachHer('');ckRepK='';$('#ckReplies').innerHTML='';
-  ckSR=!!coachSR();$('#ckBox').hidden=true;$('#ckIn').value='';coachUI();clearInterval(ckUiT);ckUiT=setInterval(coachUI,150);
+  ckSR=!!coachSR();$('#ckBox').hidden=true;$('#ckIn').value='';coachUI();clearInterval(ckUiT);ckTickAt=performance.now();ckUiT=setInterval(coachEvery,150);
   // iOS only lets speech start from a tap: an empty utterance now unlocks it for the reply that arrives later
   try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}}catch(e){}
   const who=coachCfg().name||'She';
-  coachTurn(`(${who} just opened the coach from ${from==='sing'?'her Spotlight report card':from==='kara'?'her Showtime! report card':'the Home screen'}.)`)}
+  coachTurn(`(${who} just opened the coach from ${from==='sing'?'her Spotlight report card':from==='kara'?'her Showtime! report card':'the Home screen'}.)`).then(coachAfter)}
+// paused (hold) or today's minutes used (limit): the sleeping owl with one kind line and Take a bow; nothing is sent, no time is counted
+function coachSleepOpen(md){goHome();coachReset('home',null);show('coach');ckOpen=true;coachHush();coachHer('');ckRepK='';$('#ckReplies').innerHTML='';$('#ckBox').hidden=true;
+  CK.state='sleep';CK.ending=md;CK.endLine=md==='hold'?CK_LINES.flag:CK_LINES.limitAsleep;coachCap(CK.endLine);
+  try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}}catch(e){}
+  coachSay(CK.endLine);coachUI();clearInterval(ckUiT);ckUiT=setInterval(coachUI,150)}
+function coachEvery(){const n=performance.now(),dt=Math.min(5,(n-ckTickAt)/1000);if(dt>=1){ckTickAt=n;coachTick(dt)}coachUI()}
+// daily minutes: counted while the coach screen is open and awake. At the limit the current reply finishes, then the goodbye.
+function coachTick(dt){if(!ckOpen||['sleep','done','resting'].includes(CK.state)||!(dt>0))return;
+  const d=coachToday(),u=store.get('coachDay',null),sec=(u&&u.d===d?+u.s||0:0)+dt;store.set('coachDay',{d,s:Math.round(sec*10)/10});
+  if(sec>=coachCfg().mins*60&&!CK.ending)coachEnd('limit')}
+window.coachTick=coachTick;
+// after every turn: save the chat so far; a flag pauses the coach (hold) and ends the chat; the last allowed turn ends it kindly
+function coachAfter(){if(!ckOpen)return;
+  if(CK.flag&&CK.ending!=='flag')coachFlag(CK.flag);
+  else if(CK.last&&!CK.busy&&CK.state!=='resting')coachEnd('turns');
+  coachSaveChat();coachUI()}
+function coachFlag(why){why=why==='throat'?'throat':'worry';store.set('coachHold',{why,t:Date.now()});
+  const her=[...CK.lines].reverse().find(l=>l.who==='her');if(her)her.flag=why;else CK.lines.push({who:'her',t:'(flagged by the coach)',flag:why});
+  coachSaveChat();CK.ending=null;coachEnd('flag')}
+window.coachFlag=coachFlag;
+// the end of a chat: no more mic or replies; wait for the reply to finish being spoken, then say the closing line
+async function coachEnd(why){if(CK.ending)return;CK.ending=why;coachListenAbort();CK.replies=[];coachUI();
+  while(CK.busy&&ckOpen&&CK.ending===why)await new Promise(r=>setTimeout(r,100));
+  await coachQuiet();if(!ckOpen||CK.ending!==why)return;
+  CK.replies=[];CK.endLine=CK_LINES[why];CK.state=why==='turns'?'done':'sleep';coachSay(CK.endLine);coachUI()}
+// a chat is saved (newest first, the last 30) whenever a turn ends and on any exit; a chat with no words from her is skipped
+function coachSaveChat(){const L=CK.lines;if(!CK.id||!L.some(l=>l.who==='her'||l.flag))return;
+  const c={id:CK.id,from:CK.from,lines:L.map(l=>({...l}))};
+  store.set('chats',[c,...(store.get('chats',[])||[]).filter(x=>x&&x.id!==c.id)].sort((a,b)=>b.id-a.id).slice(0,30))}
+window.coachSaveChat=coachSaveChat;
 // leaving the screen any way (✕, goHome, any show()) stops the coach: no more speech, the request is aborted
-function coachOff(){if(!ckOpen)return;ckOpen=false;clearInterval(ckUiT);coachListenAbort();coachHush();coachStop()}
+function coachOff(){if(!ckOpen)return;coachSaveChat();ckOpen=false;clearInterval(ckUiT);coachListenAbort();coachHush();coachStop()}
 function coachClose(){coachOff();goHome()}
 function coachHer(t){clearTimeout(ckHerT);const h=$('#ckHer');if(h)h.textContent=coachNoDigits(t)}
 function coachUI(){if(!ckOpen)return;const talking=SAY.on,listen=!!ckRec,think=CK.busy&&!talking&&!listen;
-  const o=$('#ckOwl');o.classList.toggle('talk',talking);o.classList.toggle('think',think);o.classList.toggle('listen',listen);$('#ckDots').hidden=!think;
-  if(CK.state==='resting'&&!talking&&!CK.busy&&$('#ckCap').textContent!=="Your coach needs a little rest. Let's sing instead!"){coachCap("Your coach needs a little rest. Let's sing instead!")}
-  $('#ckMic').hidden=!ckSR||CK.state==='resting';$('#ckType').hidden=ckSR||CK.state==='resting'||!$('#ckBox').hidden;if(CK.state==='resting')$('#ckBox').hidden=true;
-  const R=CK.busy||listen||CK.state==='resting'?[]:CK.replies,k=R.join('\n');
+  // fin: the chat is over (asleep, turn cap, or resting after an error): one kind line and a single Take a bow
+  const fin=['sleep','done','resting'].includes(CK.state)&&!talking&&!CK.busy,stop=fin||!!CK.ending||CK.last||CK.state==='resting',zz=fin&&CK.state!=='done';
+  const o=$('#ckOwl');o.classList.toggle('talk',talking);o.classList.toggle('think',think);o.classList.toggle('listen',listen);o.classList.toggle('sleep',zz);$('#ckDots').hidden=!think;$('#ckZz').hidden=!zz;
+  if(fin)coachCap(CK.state==='resting'?CK_LINES.rest:CK.endLine);
+  $('#ckMic').hidden=!ckSR||stop;$('#ckType').hidden=ckSR||stop||!$('#ckBox').hidden;if(stop)$('#ckBox').hidden=true;
+  $('#ckX').style.visibility=fin?'hidden':'';$('#ckBow').hidden=!fin;
+  const R=CK.busy||listen||stop?[]:CK.replies,k=R.join('\n');
   if(k!==ckRepK){ckRepK=k;$('#ckReplies').innerHTML=R.map(r=>`<button class="big b-white ckr">${esc(r)}</button>`).join('')}}
 // her words (spoken, tapped or typed) start a new turn; anything the coach was saying stops first
-function coachSend(t){t=String(t||'').trim();if(!t||!ckOpen)return;coachHush();coachHer(`“${t}”`);ckHerT=setTimeout(()=>coachHer(''),4000);
-  CK.replies=[];coachUI();coachTurn(t).then(coachUI)}
+// her words go into the transcript as said; on her last allowed turn a bracketed stage direction asks the coach to wrap up (never shown or saved)
+function coachSend(t){t=String(t||'').trim();if(!t||!ckOpen||CK.ending||CK.last||['sleep','done','resting'].includes(CK.state))return;coachHush();coachHer(`“${t}”`);ckHerT=setTimeout(()=>coachHer(''),4000);
+  coachLine('her',t);CK.said++;CK.last=CK.said>=coachCfg().turns;
+  const sent=CK.last?`${t} (Stage direction from the app: this is her last turn in this chat. Wrap up kindly in one short reply and say goodbye for now, with no question.)`:t;
+  CK.replies=[];coachUI();coachTurn(sent).then(coachAfter)}
 function coachFallback(){ckSR=false;coachUI();coachCap('Tap a button, or type to me!')}
-function coachListenStart(){const SR=coachSR();if(!ckOpen||!ckSR||!SR||ckRec||CK.state==='resting')return;
+function coachListenStart(){const SR=coachSR();if(!ckOpen||!ckSR||!SR||ckRec||CK.ending||CK.last||['sleep','done','resting'].includes(CK.state))return;
   coachHush();coachStop();coachCap('');
   let rec;try{rec=new SR()}catch(e){return coachFallback()}
   ckRec=rec;rec.lang='en-US';rec.interimResults=true;rec.continuous=true;rec.__txt='';rec.__fail=false;
@@ -1875,7 +1946,7 @@ $('#ckReplies').addEventListener('click',e=>{const b=e.target.closest('.ckr');if
 $('#ckType').addEventListener('click',()=>{$('#ckBox').hidden=false;$('#ckIn').focus()});
 $('#ckSend').addEventListener('click',()=>{const i=$('#ckIn');const t=i.value;i.value='';coachSend(t)});
 $('#ckIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ckSend').click()}});
-$('#ckX').addEventListener('click',coachClose);
+$('#ckX').addEventListener('click',coachClose);$('#ckBow').addEventListener('click',coachClose);
 $('#coachBtn').addEventListener('click',()=>coachOpen('home'));
 window.coachOpen=coachOpen;window.coachClose=coachClose;
 // Backup and restore (grown-ups' room): every pc.* key goes into one JSON file, {app:'pitch-coach',v:1,saved,data:{key:value}}.

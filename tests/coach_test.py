@@ -2,7 +2,8 @@
 Groups: setup (Backstage settings, key kept out of the backup, Home button, Test button),
 engine (a streamed turn with play_notes then show_replies), errors (401, 529, no network, error event, refusal),
 context-empty (coachContext on a fresh device),
-screen (the coach screen from Home, Spotlight, Showtime and the shelf), fallback (typing), interrupt (mic cuts the coach off), quit (✕ mid-reply)."""
+screen (the coach screen from Home, Spotlight, Showtime and the shelf), fallback (typing), interrupt (mic cuts the coach off), quit (✕ mid-reply, the partial chat saved),
+limits (daily minutes, turn cap, error line), flag (worry/throat pause, Backstage Resume), chats (transcripts, cap, report line)."""
 import os, asyncio, json, pathlib, sys, tempfile, re
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
@@ -63,7 +64,7 @@ async def setup(b):
     # paused or minutes used up: not ready
     for what,js in (('paused',"localStorage.setItem('pc.coachHold',JSON.stringify({why:'worry',t:Date.now()}))"),('minutes used',"localStorage.setItem('pc.coachDay',JSON.stringify({d:new Date().toLocaleDateString('en-CA'),s:600}))")):
         await pg.evaluate(js);await pg.reload();await pg.wait_for_timeout(300)
-        if await pg.is_visible('#coachBtn'):bad.append(f'coachBtn visible when {what}')
+        if not await pg.is_visible('#coachBtn') or 'sleep' not in (await pg.get_attribute('#coachBtn','class') or ''):bad.append(f'coachBtn not sleeping when {what}')
         await pg.evaluate("localStorage.removeItem('pc.coachHold');localStorage.removeItem('pc.coachDay')")
     # on but no key: hidden
     await pg.evaluate("localStorage.removeItem('pck.key')");await pg.reload();await pg.wait_for_timeout(300)
@@ -405,6 +406,8 @@ async def quit_(b):
     ck=await pg.evaluate("({state:window.__coach.state,busy:window.__coach.busy})")
     if ck!={'state':'idle','busy':False}:bad.append(f'state {ck}')
     if 'Slow reply' in ' '.join(await utts(pg)):bad.append('reply spoken after quitting')
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    if len(ch)!=1 or not any(l['who']=='her' and l['t']=='Tell me more' for l in ch[0]['lines']):bad.append(f'partial chat not saved {ch}')
     # quitting while it talks: the rest of the sentences are never spoken
     await pg.evaluate('window.__ttsMs=400');await pg.click('#coachBtn');await pg.wait_for_timeout(700)
     await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(600)
@@ -414,6 +417,165 @@ async def quit_(b):
     await pg.wait_for_timeout(2000)
     u=await utts(pg)
     if len(u)!=n or 'Five is last.' in u:bad.append(f'utterances after quitting {u[n:]}')
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    if len(ch)!=2 or ch[0]['id']<=ch[1]['id']:bad.append(f'second partial chat not saved first ({len(ch)})')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+
+# ---------- Task 4: limits, the grown-up pause, transcripts ----------
+TODAY="new Date().toLocaleDateString('en-CA')"
+async def cfgpage(b,cfg,extra=''):
+    pg=await coachpage(b)
+    await pg.evaluate("([c,e])=>{localStorage.setItem('pc.coach',JSON.stringify({on:true,name:'Piper',mins:15,turns:20,model:'claude-opus-5-5',...c}));if(e)eval(e)}",[cfg,extra])
+    await pg.reload();await pg.wait_for_timeout(300);return pg
+def norm(t):return (t or '').replace('’',"'")
+async def ended(pg,bad,where,line):
+    cap=norm(await pg.inner_text('#ckCap'))
+    if line not in cap:bad.append(f'{where}: caption {cap!r}')
+    if await pg.is_visible('#ckMic') or await pg.is_visible('#ckType'):bad.append(f'{where}: mic/Type still shown')
+    if await pg.locator('#ckReplies .ckr').count():bad.append(f'{where}: replies still shown')
+    vb=await pg.locator('#coach button:visible').all_inner_texts()
+    if len(vb)!=1 or 'Take a bow' not in vb[0]:bad.append(f'{where}: buttons {vb}')
+    await kid_checks(pg,bad,where)
+async def limits(b):
+    bad=[];os.makedirs('/tmp/coach',exist_ok=True)
+    pg=await cfgpage(b,{'mins':5},"localStorage.setItem('pc.coachDay',JSON.stringify({d:"+TODAY+",s:299}))")
+    seen=await api(pg,[say_sse('Hi Piper! What shall we do?',['Tell me more'])])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(2500)
+    await ended(pg,bad,'limit',"That's our time for today! See you tomorrow, superstar!")
+    u=await utts(pg)
+    if not u or norm(u[-1])!="That's our time for today! See you tomorrow, superstar!" or 'What shall we do?' not in u:bad.append(f'limit: utterances {u}')
+    d=await pg.evaluate("JSON.parse(localStorage.getItem('pc.coachDay'))")
+    if d['s']<300:bad.append(f'limit: seconds {d}')
+    if 'sleep' not in (await pg.get_attribute('#ckOwl','class') or ''):bad.append('limit: owl not asleep')
+    await pg.screenshot(path='/tmp/coach/coach-limit.png')
+    await pg.click('#coach button:visible');await pg.wait_for_timeout(300)
+    if not await pg.is_visible('#home'):bad.append('limit: bow did not go home')
+    if not await pg.is_visible('#coachBtn') or 'sleep' not in (await pg.get_attribute('#coachBtn','class') or ''):bad.append('limit: home button not sleeping')
+    if re.search(r'\d',await pg.inner_text('#coachBtn')):bad.append('digits on the sleeping button')
+    n=len(seen);await pg.click('#coachBtn');await pg.wait_for_timeout(600)
+    if not await pg.is_visible('#coach'):bad.append('sleeping button did not open the coach screen')
+    else:
+        await ended(pg,bad,'limit again','Your coach is resting. See you tomorrow!')
+        if len(seen)!=n:bad.append('sleeping coach sent a request')
+        s0=(await pg.evaluate("JSON.parse(localStorage.getItem('pc.coachDay'))"))['s'];await pg.wait_for_timeout(1000)
+        if (await pg.evaluate("JSON.parse(localStorage.getItem('pc.coachDay'))"))['s']!=s0:bad.append('time counted while asleep')
+        await pg.click('#coach button:visible');await pg.wait_for_timeout(300)
+    # the next day it wakes up
+    await pg.evaluate("localStorage.setItem('pc.coachDay',JSON.stringify({d:new Date(Date.now()-864e5).toLocaleDateString('en-CA'),s:999}))");await pg.reload();await pg.wait_for_timeout(300)
+    if not await pg.is_visible('#coachBtn') or 'sleep' in (await pg.get_attribute('#coachBtn','class') or ''):bad.append('next day: not ready')
+    n=len(seen);await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+    if len(seen)!=n+1 or not await pg.is_visible('#ckMic'):bad.append('next day: coach did not start')
+    await pg.click('#ckX');await pg.wait_for_timeout(300)
+    # turn cap: the last turn carries a hidden wrap-up instruction, then See you next time!
+    tp=await cfgpage(b,{'turns':2})
+    seen=await api(tp,[say_sse('Hi Piper! What shall we do?',['Tell me more']),say_sse('Sure! Want more?',['Yes please']),say_sse('What a lovely chat. Bye for now!')])
+    await tp.click('#coachBtn');await tp.wait_for_timeout(800)
+    await tp.click('#ckReplies .ckr >> nth=0');await tp.wait_for_timeout(800)
+    if not await tp.is_visible('#ckMic'):bad.append('turns: mic hidden after one send')
+    if '(' in last_text(seen[1]):bad.append('turns: wrap-up sent too early')
+    await tp.click('#ckReplies .ckr >> nth=0');await tp.wait_for_timeout(1500)
+    if len(seen)!=3:bad.append(f'turns: {len(seen)} requests')
+    else:
+        lt=last_text(seen[2])
+        if not lt.startswith('Yes please') or '(' not in lt or 'wrap' not in lt.lower():bad.append(f'turns: last text {lt!r}')
+    await ended(tp,bad,'turns','See you next time!')
+    if 'sleep' in (await tp.get_attribute('#ckOwl','class') or ''):bad.append('turns: owl asleep')
+    if 'wrap' in (await tp.inner_text('#coach')).lower():bad.append('turns: instruction shown')
+    ch=await tp.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    her=[l['t'] for l in (ch[0]['lines'] if ch else []) if l['who']=='her']
+    if her!=['Tell me more','Yes please']:bad.append(f'turns: her saved lines {her}')
+    await tp.click('#coach button:visible');await tp.wait_for_timeout(300)
+    if not await tp.is_visible('#coachBtn') or 'sleep' in (await tp.get_attribute('#coachBtn','class') or ''):bad.append('turns: a fresh chat is not ready')
+    # an API error: the resting owl with the kind line
+    ep=await coachpage(b)
+    await ep.route('https://api.anthropic.com/**',lambda r:r.fulfill(status=401,content_type='application/json',body='{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'))
+    await ep.click('#coachBtn');await ep.wait_for_timeout(800)
+    await ended(ep,bad,'error','Your coach is resting. Ask a grown-up to check Backstage.')
+    for q in (pg,tp,ep):
+        if q.errs:bad.append('errors: '+'; '.join(q.errs))
+    return bad
+FLAGLINE="Let's go find a grown-up to talk to."
+async def flag_(b):
+    bad=[];pg=await coachpage(b)
+    seen=await api(pg,[say_sse('Hi Piper! What shall we do?',['I feel sad today']),
+                       sse([('text',"I'm sorry you feel sad. Please tell a grown-up you trust."),('tool','toolu_f','flag',{'why':'worry'})],'tool_use')])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+    await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(1500)
+    await ended(pg,bad,'flag',FLAGLINE)
+    u=[norm(x) for x in await utts(pg)]
+    if "I'm sorry you feel sad." not in u or u[-1]!=FLAGLINE:bad.append(f'flag: utterances {u}')
+    h=await pg.evaluate("JSON.parse(localStorage.getItem('pc.coachHold')||'null')")
+    if not h or h.get('why')!='worry' or not h.get('t'):bad.append(f'flag: hold {h}')
+    await pg.screenshot(path='/tmp/coach/coach-flag.png')
+    await pg.click('#coach button:visible');await pg.wait_for_timeout(300)
+    if not await pg.is_visible('#coachBtn') or 'sleep' not in (await pg.get_attribute('#coachBtn','class') or ''):bad.append('flag: home button not sleeping')
+    n=len(seen);await pg.click('#coachBtn');await pg.wait_for_timeout(600)
+    await ended(pg,bad,'flag again',FLAGLINE)
+    if len(seen)!=n:bad.append('flag: paused coach sent a request')
+    await pg.click('#coach button:visible');await pg.wait_for_timeout(300)
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    if not ch or not any(l['who']=='her' and l.get('flag')=='worry' and l['t']=='I feel sad today' for l in ch[0]['lines']):bad.append(f'flag: line not marked {ch}')
+    await grown(pg)
+    if not await pg.is_visible('#ckHoldBox') or 'I feel sad today' not in await pg.inner_text('#ckHoldBox'):bad.append('flag: hold box not shown')
+    else:
+        y=(await pg.locator('#ckHoldBox').bounding_box())['y']
+        if y>400:bad.append(f'flag: hold box not at the top ({y})')
+    first=pg.locator('#ckChats .ckchat').first
+    if not await first.count() or 'flag' not in (await first.get_attribute('class') or '') or 'I feel sad today' not in await first.inner_text():bad.append('flag: flagged chat not first')
+    if not await pg.is_visible('#ckResume'):bad.append('flag: no Resume button')
+    else:
+        await pg.click('#ckResume');await pg.wait_for_timeout(200)
+        if await pg.evaluate("localStorage.getItem('pc.coachHold')"):bad.append('flag: hold not cleared')
+        if await pg.is_visible('#ckResume') or await pg.is_visible('#ckHoldBox'):bad.append('flag: Resume still shown')
+    await pg.click('#gBack');await pg.wait_for_timeout(300)
+    if not await pg.is_visible('#coachBtn') or 'sleep' in (await pg.get_attribute('#coachBtn','class') or ''):bad.append('flag: not ready after Resume')
+    # a throat flag pauses it the same way
+    tp=await coachpage(b)
+    await api(tp,[say_sse('Hi Piper!',['My throat hurts']),sse([('text','Please stop singing and rest your voice.'),('tool','toolu_t','flag',{'why':'throat'})],'tool_use')])
+    await tp.click('#coachBtn');await tp.wait_for_timeout(800);await tp.click('#ckReplies .ckr >> nth=0');await tp.wait_for_timeout(1500)
+    h=await tp.evaluate("JSON.parse(localStorage.getItem('pc.coachHold')||'null')")
+    if not h or h.get('why')!='throat':bad.append(f'throat: hold {h}')
+    await ended(tp,bad,'throat',FLAGLINE)
+    for q in (pg,tp):
+        if q.errs:bad.append('errors: '+'; '.join(q.errs))
+    return bad
+async def chats(b):
+    bad=[];pg=await coachpage(b)
+    A=say_sse('Hi Piper! What shall we do?',['Tell me more','Sing with me']);B=say_sse('Lovely! Want to try a song?')
+    await api(pg,[A,B,A,B,A,A,B])
+    for i in range(2):
+        await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+        await pg.click(f'#ckReplies .ckr >> nth={i}');await pg.wait_for_timeout(700);await pg.click('#ckX');await pg.wait_for_timeout(300)
+    # opened and closed without a word from her: not saved
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800);await pg.click('#ckX');await pg.wait_for_timeout(300)
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    if len(ch)!=2:bad.append(f'{len(ch)} chats saved, want 2')
+    else:
+        if ch[0]['id']<=ch[1]['id']:bad.append('not newest first')
+        if ch[0]['from']!='home':bad.append(f"from {ch[0]['from']}")
+        her=[l['t'] for l in ch[0]['lines'] if l['who']=='her'];co=' '.join(l['t'] for l in ch[0]['lines'] if l['who']=='coach')
+        if her!=['Sing with me'] or 'Hi Piper! What shall we do?' not in co or 'Lovely!' not in co:bad.append(f'lines {ch[0]["lines"]}')
+        if any(l['t'].startswith('(') for l in ch[0]['lines']):bad.append('hidden opening saved')
+    # only the last 30 stay
+    await pg.evaluate("localStorage.setItem('pc.chats',JSON.stringify(Array.from({length:30},(_,i)=>({id:Date.now()-864e5*(i+1),from:i%3?'home':'sing',lines:[{who:'her',t:'old chat '+i},{who:'coach',t:'Hello!'}]}))))")
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800);await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(700);await pg.click('#ckX');await pg.wait_for_timeout(300)
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    if len(ch)!=30 or ch[0]['lines'][0]['t']=='old chat 0' or ch[-1]['lines'][0]['t']!='old chat 28':bad.append(f'cap: {len(ch)} chats')
+    # Backstage: the list and the last error
+    await pg.evaluate("localStorage.setItem('pc.coachErr',JSON.stringify({t:Date.now(),status:401,msg:'invalid x-api-key'}))")
+    await grown(pg)
+    n=await pg.locator('#ckChats .ckchat').count()
+    if n!=30:bad.append(f'{n} chats listed')
+    t=await pg.text_content('#ckChats')  # closed <details> keep their lines out of innerText
+    if 'Spotlight' not in t or 'old chat 5' not in t:bad.append('chat list lacks where or lines')
+    e=await pg.inner_text('#ckErr') if await pg.locator('#ckErr').count() else ''
+    if '401' not in e or 'invalid x-api-key' not in e:bad.append(f'error not shown {e!r}')
+    await pg.context.grant_permissions(['clipboard-read','clipboard-write']);await pg.click('#copy');await pg.wait_for_timeout(400)
+    rep=await pg.evaluate('navigator.clipboard.readText()')
+    ln=[l for l in rep.split('\n') if l.startswith('Vocal Coach:')]
+    if not ln or not re.match(r'Vocal Coach: \d+ chats this week, \d+ flagged',ln[0]):bad.append(f'report line {ln}')
+    elif not ln[0].startswith('Vocal Coach: 7 chats this week, 0 flagged'):bad.append(f'report counts {ln[0]}')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
     return bad
 def _make():
@@ -422,7 +584,7 @@ def _make():
     for n in ast.parse((pathlib.Path(__file__).resolve().parent/'practise_test.py').read_text()).body:
         if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='MAKE':return n.value.value
 MAKE=_make()
-GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_}
+GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats}
 async def main():
     names=sys.argv[1:] or list(GROUPS);fails=0
     async with async_playwright() as p:
