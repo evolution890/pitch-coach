@@ -49,7 +49,12 @@ async def main():
         await sing(m[5],.25,1500);a=await lit();print('after long A hold',a)
         if a!=6:bad.append(f'long hold: lit {a}, want 6')
         await sing(m[6],0,150);await sing(m[6],.25,600);await pg.evaluate('window.__v={f:0,g:0}')
-        msg=await pg.text_content('#msg');print('end message',msg)
+        # the phrase ends once she's quiet, then the reveal, then the praise
+        for i in range(60):
+            msg=await pg.text_content('#msg')
+            if msg in ['Yes!','Perfect echo!','Super!','You did it!']:break
+            await pg.wait_for_timeout(100)
+        print('end message',msg)
         if msg not in ['Yes!','Perfect echo!','Super!','You did it!']:bad.append('phrase not caught: '+msg)
         await b.close()
     if errs:bad.append('page errors: '+'; '.join(errs))

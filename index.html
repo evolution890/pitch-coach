@@ -817,7 +817,7 @@ function phraseStart(){const ph=SG.g.p[SG.ph];SG.notes=ph.map(([o,b])=>({m:SG.ke
 function songListen(){songClear();SG.state='listen';SG.ri=0;SG.lit=0;SG.hold=0;songArm();say('Listen…','');let t=350;
   const snd=SG.g.id?piano:tone;
   SG.notes.forEach((n,j)=>{SG.timers.push(setTimeout(()=>{SG.playing=j;snd(n.m,n.b*BEAT*.92)},t));t+=n.b*BEAT*1000});
-  SG.timers.push(setTimeout(()=>{if(M.mode!=='song')return;SG.playing=-1;SG.state='sing';SG.lastProg=performance.now();say('Your turn!','Sing it back')},t+350))}
+  SG.timers.push(setTimeout(()=>{if(M.mode!=='song')return;SG.playing=-1;SG.state='sing';SG.lastProg=SG.t0=performance.now();SG.path=[];SG.caughtAt=SG.notes.map(()=>null);SG.voiced=0;SG.quiet=0;say('Your turn!','')},t+350))}
 // Re-singing the same pitch: wait for a new start before counting. SG.on = she's sounded a new start; SG.vpk/SG.vmin follow her loudness since the last catch.
 const SREP={gap:80,dip:.5,rise:1.6,long:900};
 function songArm(){SG.on=false;SG.vpk=0;SG.vmin=null;SG.cont=0;SG.off=0}
@@ -827,17 +827,34 @@ function songOnset(inTol,dt){if(SG.on)return;
     else{SG.vmin=Math.min(SG.vmin,v);if(v>Math.max(SG.vmin*SREP.rise,SG.vpk*SREP.dip)){SG.on=true;return}}}
   if(!inTol){SG.off+=dt;if(SG.off>=SREP.gap)SG.on=true;return}SG.off=0;
   SG.cont+=dt;if(SG.cont>=SREP.long)SG.on=true}
+// Sing first, see after (Dec 2026): she kept sliding her voice to hunt for each note while watching the bird, so while she sings
+// nothing reacts to her pitch. Scoring runs silently; the phrase ends when she goes quiet; then the bird replays her path (state 'show').
+const SEND={quiet:1000,done:400,voiced:300,show:2500,fly:1500};
 function songTick(now,dt){
-  if(SG.state!=='sing')return;const run=SG.runs[SG.ri],tol=SONG_TOL[store.get('diff','easy')];
-  const e=cur==null?null:(cur-run.m)*100,inTol=e!=null&&Math.abs(e)<=tol;
-  if(run.rep)songOnset(inTol,dt);
-  if(e!=null){if(inTol){if(!run.rep||SG.on)SG.hold+=dt;$('#sub').textContent='♪'}else $('#sub').textContent=e<0?'▲':'▼'}
-  if(SG.hold>=SHOLD){SG.lit=run.to+1;SG.ri++;SG.hold=0;SG.lastProg=now;songArm();burst(10,false,noteX(run.from),null);
+  if(SG.state!=='sing')return;const run=SG.runs[SG.ri],tol=SONG_TOL[store.get('diff','easy')],t=now-SG.t0;
+  SG.path.push({t,m:cur});if(cur!=null){if(!SG.voiced)SG.vt0=t;SG.voiced+=dt;SG.quiet=0}else SG.quiet+=dt;
+  if(run){const e=cur==null?null:(cur-run.m)*100,inTol=e!=null&&Math.abs(e)<=tol;
+    if(run.rep)songOnset(inTol,dt);
+    if(inTol&&(!run.rep||SG.on))SG.hold+=dt;
+    if(SG.hold>=SHOLD){for(let j=run.from;j<=run.to;j++)SG.caughtAt[j]=t;SG.lit=run.to+1;SG.ri++;SG.hold=0;SG.lastProg=now;songArm()}}
+  const sung=SG.voiced>=SEND.voiced,dur=SG.notes.reduce((a,n)=>a+n.b,0)*BEAT*1000;
+  if(SG.ri>=SG.runs.length&&SG.quiet>=SEND.done||sung&&(SG.quiet>=SEND.quiet||t-SG.vt0>dur*1.5+2000))return phraseEnd(now);
+  if(!sung&&t>7000&&(!SG.voiced||SG.quiet>=SEND.quiet))songRetry()}
+function songRetry(){SG.tries++;SG.state='wait';
+  if(SG.tries<2){say('Let’s listen again','');SG.timers.push(setTimeout(()=>{if(M.mode==='song')songListen()},900))}
+  else{say('Good try!','Next one');SG.timers.push(setTimeout(phraseNext,1500))}}
+// The reveal: the bird flies along her recorded path over the bubbles; each note she caught turns to a star as the bird reaches it.
+function phraseEnd(now){SG.state='show';SG.showT=now;const v=SG.path.filter(p=>p.m!=null);SG.rt0=v.length?v[0].t:0;SG.rt1=v.length?v[v.length-1].t:1;
+  // time -> x knots: her first sound at the first bubble, each catch (a little before it, when she reached the note) at that bubble, her last sound at the last
+  const K=[[SG.rt0,0]];SG.caughtAt.forEach((c,j)=>{if(c!=null)K.push([c-SHOLD/2,j])});K.push([SG.rt1,SG.notes.length-1]);
+  SG.knots=K.filter((k,i)=>i===0||k[0]>K[i-1][0]&&k[1]>=K[i-1][1]).filter((k,i,a)=>i===0||k[0]>a[i-1][0]);SG.shown=0;say('Look!','');
+  SG.timers.push(setTimeout(()=>{if(M.mode!=='song'||SG.state!=='show')return;
     if(SG.ri>=SG.runs.length){SG.state='win';SG.caught++;chime();burst(36);say(['Yes!','Perfect echo!','Super!','You did it!'][SG.ph%4],'');SG.timers.push(setTimeout(phraseNext,1500))}
-    return}
-  if(now-SG.lastProg>7000){SG.tries++;SG.state='wait';
-    if(SG.tries<2){say('Let’s listen again','');SG.timers.push(setTimeout(()=>{if(M.mode==='song')songListen()},900))}
-    else{say('Good try!','Next one');SG.timers.push(setTimeout(phraseNext,1500))}}}
+    else songRetry()},SEND.show))}
+function songRX(t){const K=SG.knots;if(!K||!K.length)return W*.1;if(t<=K[0][0])return noteX(K[0][1]);
+  for(let i=1;i<K.length;i++)if(t<=K[i][0]){const a=K[i-1],b=K[i],xa=noteX(a[1]);return xa+(noteX(b[1])-xa)*(t-a[0])/(b[0]-a[0])}return noteX(K[K.length-1][1])}
+// what the bubbles show: nothing while she sings, the replay during the reveal, else what she caught
+function songStar(j){return SG.state==='sing'?false:SG.state==='show'?SG.caughtAt[j]!=null&&j<SG.shown:j<SG.lit}
 function phraseNext(){if(M.mode!=='song')return;const g=SG.g,id=songId(g,SG.song);SG.ph++;if(SG.ph<g.p.length)return phraseStart();
   SG.state='done';SG.notes=[];songBtns(false);const tot=g.p.length,n=SG.caught>=tot?3:SG.caught*2>=tot?2:1,best=store.get('songs',{});
   if(n>(best[id]||0)){best[id]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
@@ -882,7 +899,7 @@ function drawLyrics(g,ys,light){const L=SG.lyr;if(!L||!L.length)return;let fs=Ma
   const run=SG.runs[SG.ri],y1=Math.min(H-12-(two?fs*1.2:0),Math.max(...ys)+fs+8);
   // a soft strip behind the words, between the curtains
   const sx=(SC.cw||0)+6,R=SC.words={x:sx,y:y1-fs*1.05,w:W-2*sx,h:fs*1.4+(two?fs*1.2:0)};g.fillStyle='rgba(20,4,10,.55)';g.beginPath();g.roundRect?g.roundRect(R.x,R.y,R.w,R.h,fs*.5):g.rect(R.x,R.y,R.w,R.h);g.fill();
-  L.forEach((u,i)=>{const done=u.z<SG.lit,on=SG.state==='sing'&&run&&run.from<=u.z&&run.to>=u.a&&!done||SG.playing>=u.a&&SG.playing<=u.z;
+  L.forEach((u,i)=>{const done=songStar(u.z),on=SG.playing>=u.a&&SG.playing<=u.z;
     g.lineWidth=5;g.lineJoin='round';g.strokeStyle='rgba(20,4,10,.75)';const y0=y1+(two&&i%2?fs*1.2:0);g.strokeText(u.t,cx[i],y0);
     g.fillStyle=on?'#fff':done?'#ffc93c':'#fbeedd';g.fillText(u.t,cx[i],y0);
     if(on){const tw=g.measureText(u.t).width;g.fillRect(cx[i]-tw/2,y0+4,tw,3)}})}
@@ -1190,7 +1207,7 @@ colors();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change
 function sizeSky(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
 new ResizeObserver(sizeSky).observe(cv);
 const fx=[];
-function birdX(){return M.mode==='kara'?W*.28:M.mode==='song'?(SG.bx??W*.1):W*(M.mode==='sing'?.72:.62)}
+function birdX(){return M.mode==='kara'?W*.28:M.mode==='song'?(SG.state==='show'?(SG.rx??W*.1)-Math.max(20,Math.min(34,W*.035))*1.4:W/2):W*(M.mode==='sing'?.72:.62)}
 function burst(n,atStar,x0,y0){const x=x0??(atStar?W*.84:birdX()),y=y0??lastY??H/2;
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*6;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,c:['#e8364f','#ffc93c','#3fa9e6','#8b5cf6','#2fbf71'][i%5],r:3+Math.random()*4})}}
 function starPath(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath()}
@@ -1256,7 +1273,7 @@ function drawSky(now){
     if(K){if(cur!=null)lastY=Math.max(br*1.7,Math.min(H-br,K.y(cur)));else if(lastY==null)lastY=H*.5;window.__bird={m:cur,on:K.on,t:K.now,x:K.nx,y:lastY,r:br};if(K.on)glow(g,K.nx,lastY,br,now);bird(g,K.nx,lastY,br,0,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
     for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     g.globalAlpha=1;return}
-  const sn=M.mode==='song'&&SG.notes.length?SG.notes.map(n=>n.m):null,sT=M.mode==='song'&&SG.state==='sing'&&SG.runs[SG.ri]?SG.runs[SG.ri].m:null;
+  const sn=M.mode==='song'&&SG.notes.length?SG.notes.map(n=>n.m):null,sT=null,show=M.mode==='song'&&SG.state==='show',hide=M.mode==='song'&&!show,mic=hide&&SG.state==='sing';
   const span=Math.max(W<600?10:12,sn?Math.max(...sn)-Math.min(...sn)+5:0),tgt=M.mode==='game'?G.target:M.mode==='rocket'&&(R.phase==='up'||R.phase==='down')?R.target:null;
   const vs=hist.filter(p=>p.m!=null&&now-p.t<2500).map(p=>p.m);
   const want=tgt??(sn?(Math.max(...sn)+Math.min(...sn))/2:vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:center);center+=(want-center)*(M.mode==='rocket'?0.08:0.05);
@@ -1266,18 +1283,19 @@ function drawSky(now){
     if(!isBlack(m)){g.fillStyle=light?'rgba(29,26,47,.35)':'rgba(255,255,255,.4)';g.fillText(nm(m),SC.lab,yy-4)}}
   if(M.mode==='rocket'){g.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<40;i++)g.fillRect((i*211)%W,(i*53+now*.01*(1+i%3))%H,2,2)}
   const br=Math.max(20,Math.min(34,W*.035));
-  if(M.mode==='song'){const goal=SG.state==='sing'&&SG.runs[SG.ri]?noteX(SG.runs[SG.ri].from)-br*2.4:W*.1;SG.bx=SG.bx==null?goal:SG.bx+(goal-SG.bx)*.12}
+  if(show){// the reveal: where her bird went, flown over the bubbles in SEND.fly ms
+    const f=Math.min(1,(now-SG.showT)/SEND.fly),tr=SG.rt0+(SG.rt1-SG.rt0)*f;SG.rx=songRX(tr);let mm=null;for(const p of SG.path){if(p.t>tr)break;if(p.m!=null)mm=p.m}SG.rm=mm;
+    SG.ry=mm==null?(SG.ry??y(center)):Math.max(br*1.7,Math.min(H-br,y(mm)));const sh=SG.notes.filter((n,j)=>noteX(j)<=SG.rx+1).length;
+    for(let j=SG.shown;j<sh;j++)if(SG.caughtAt[j]!=null)burst(10,false,noteX(j),y(SG.notes[j].m));SG.shown=Math.max(SG.shown,sh)}
   const bx=birdX();
   const onT=sT??(tgt!=null&&(M.mode==='game'?G.state:R.state)==='sing'?tgt:null),onTol=M.mode==='song'?SONG_TOL[store.get('diff','easy')]:M.mode==='game'?DIFF[store.get('diff','easy')].tol:60,
     on=onT!=null&&cur!=null&&Math.abs(cur-onT)*100<=onTol;
-  if(sn){const tol=SONG_TOL[store.get('diff','easy')],nr=Math.max(14,br*.75);SC.notes=SG.notes.map((n,j)=>[noteX(j),nr*1.35,y(n.m)]);
-    if(sT!=null){const ty=y(sT),bh=Math.max(br*1.4,y(sT-tol/100)-y(sT+tol/100));g.fillStyle=on?'rgba(47,191,113,.4)':'rgba(255,201,60,.3)';g.fillRect(0,ty-bh/2,W,bh)}
+  if(sn){const tol=SONG_TOL[store.get('diff','easy')],nr=Math.max(14,br*.75);SC.stars=0;SC.notes=SG.notes.map((n,j)=>[noteX(j),nr*1.35,y(n.m)]);
     g.lineWidth=3;g.setLineDash([2,10]);g.strokeStyle=light?'rgba(29,26,47,.25)':'rgba(255,255,255,.3)';g.beginPath();SG.notes.forEach((n,j)=>g.lineTo(noteX(j),y(n.m)));g.stroke();g.setLineDash([]);
-    SG.notes.forEach((n,j)=>{const x=noteX(j),yy=y(n.m),run=SG.runs[SG.ri],isCur=SG.state==='sing'&&run&&j>=run.from&&j<=run.to;
-      if(j<SG.lit){starPath(g,x,yy,nr*1.35);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
-      const play=SG.playing===j,r=nr*(play?1.35:isCur?1+Math.sin(now/200)*.08:1);
-      g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=play?'#ffc93c':'#fbeedd';g.fill();g.lineWidth=4;g.strokeStyle=isCur?'#d9a441':light?'rgba(29,26,47,.18)':'rgba(255,255,255,.35)';g.stroke();
-      if(isCur&&j===run.from&&SG.hold>0){g.lineWidth=6;g.lineCap='round';g.strokeStyle='#2fbf71';g.beginPath();g.arc(x,yy,r+7,-Math.PI/2,-Math.PI/2+Math.min(1,SG.hold/SHOLD)*Math.PI*2);g.stroke()}});
+    SG.notes.forEach((n,j)=>{const x=noteX(j),yy=y(n.m);
+      if(songStar(j)){SC.stars++;starPath(g,x,yy,nr*1.35);g.fillStyle='#ffc93c';g.fill();g.lineWidth=3;g.strokeStyle='#e0a100';g.stroke();return}
+      const play=SG.playing===j,r=nr*(play?1.35:1);
+      g.beginPath();g.arc(x,yy,r,0,7);g.fillStyle=play?'#ffc93c':'#fbeedd';g.fill();g.lineWidth=4;g.strokeStyle=light?'rgba(29,26,47,.18)':'rgba(255,255,255,.35)';g.stroke();});
     drawLyrics(g,SG.notes.map(n=>y(n.m)+nr*1.4),light)}
   if(tgt!=null&&(M.mode==='game'?G.state:R.state)!=='idle'&&!(M.mode==='rocket'&&R.state==='done')){
     const tol=M.mode==='game'?DIFF[store.get('diff','easy')].tol:60,need=M.mode==='game'?DIFF[store.get('diff','easy')].need:700,hold=M.mode==='game'?G.hold:R.hold,st=M.mode==='game'?G.state:R.state;
@@ -1294,7 +1312,11 @@ function drawSky(now){
     for(const m of new Set(R.heard)){const yy=y(m);if(yy<0||yy>H)continue;starPath(g,W*.94,yy,9);g.fillStyle='#ffc93c';g.fill()}}
   if(M.mode==='rocket'&&R.ok.length){for(const m of R.ok){const yy=y(m);if(yy<0||yy>H)continue;starPath(g,W*.94,yy,9);g.fillStyle='#ffc93c';g.fill()}}
   g.lineWidth=Math.max(6,br*.35);g.lineCap='round';
-  for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
+  if(show){const P=SG.path,tr=SG.rt0+(SG.rt1-SG.rt0)*Math.min(1,(now-SG.showT)/SEND.fly),tl=SONG_TOL[store.get('diff','easy')];
+    for(let i=1;i<P.length&&P[i].t<=tr;i++){const a=P[i-1],b=P[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
+      const ref=sn.reduce((r,m)=>Math.abs(m-b.m)<Math.abs(r-b.m)?m:r),e=Math.abs((b.m-ref)*100);
+      g.strokeStyle=e<=tl?C.ok:e<=tl+25?C.near:C.off;g.beginPath();g.moveTo(songRX(a.t)-br*1.4,y(a.m));g.lineTo(songRX(b.t)-br*1.4,y(b.m));g.stroke()}}
+  if(!hide&&!show)for(let i=1;i<hist.length;i++){const a=hist[i-1],b=hist[i];if(a.m==null||b.m==null||Math.abs(a.m-b.m)>1.2)continue;
     const xa=bx-(now-a.t)/5000*bx*.92,xb=bx-(now-b.t)/5000*bx*.92;if(xb<0)continue;
     const ref=tgt??(sn?sn.reduce((a,m)=>Math.abs(m-b.m)<Math.abs(a-b.m)?m:a):Math.round(b.m)),e=Math.abs((b.m-ref)*100),tl=M.mode==='rocket'?60:M.mode==='game'?DIFF[store.get('diff','easy')].tol:M.mode==='song'?SONG_TOL[store.get('diff','easy')]:25;
     g.strokeStyle=e<=tl?C.ok:e<=tl+25?C.near:C.off;g.globalAlpha=Math.max(.15,1-(now-b.t)/5000);g.beginPath();g.moveTo(xa,y(a.m));g.lineTo(xb,y(b.m));g.stroke()}
@@ -1302,9 +1324,15 @@ function drawSky(now){
   const prev=hist.length>4?hist[hist.length-5].m:null;
   if(cur!=null)lastY=Math.max(M.mode==='rocket'?br:br*1.7,Math.min(H-br,y(cur)));else if(lastY==null)lastY=y(center);else lastY=Math.min(top+usable,lastY+0.6);
   const tilt=cur!=null&&prev!=null?Math.max(-.5,Math.min(.5,-(cur-prev)*.35)):0;
-  window.__bird={m:cur,on,t:onT,x:bx,y:lastY,r:br};if(on)glow(g,bx,lastY,br,now);
+  if(hide){if(mic){// listening, not showing: a mic that breathes with her loudness only, never her pitch
+    const k=Math.min(1,Math.max(0,Math.log10(Math.max(lvl,1e-9)/Math.max(nfloor,1e-6))/2)),mr=br*(1+k*.5),mx=W/2,my=Math.max(br*1.6,H*.11);
+    const gr=g.createRadialGradient(mx,my,mr*.4,mx,my,mr*1.8);gr.addColorStop(0,`rgba(255,215,122,${.25+k*.5})`);gr.addColorStop(1,'rgba(255,215,122,0)');g.fillStyle=gr;g.beginPath();g.arc(mx,my,mr*1.8,0,7);g.fill();
+    g.font=`${Math.round(mr*1.2)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🎤',mx,my);g.textBaseline='alphabetic'}
+    window.__bird={m:cur,on:false,t:null,hidden:true}}
+  else if(show){window.__bird={m:SG.rm,on:false,t:null,x:SG.rx-br*1.4,y:SG.ry,r:br};bird(g,SG.rx-br*1.4,SG.ry,br,0,1,Math.sin(now/60))}
+  else{window.__bird={m:cur,on,t:onT,x:bx,y:lastY,r:br};if(on)glow(g,bx,lastY,br,now);
   if(M.mode==='rocket')rocket(g,bx,lastY,br*1.2,cur!=null?1:.7,cur!=null?1+Math.sin(now/40)*.3:.3);
-  else bird(g,bx,lastY,br,tilt,cur!=null?1:.6,cur!=null?Math.sin(now/60):0);
+  else bird(g,bx,lastY,br,tilt,cur!=null?1:.6,cur!=null?Math.sin(now/60):0)}
   for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}
     g.globalAlpha=p.life;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
   g.globalAlpha=1}
