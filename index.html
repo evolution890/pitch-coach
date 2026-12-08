@@ -1810,7 +1810,7 @@ window.coachTurn=coachTurn;window.coachContext=coachContext;window.coachReset=co
 // ---------- Vocal Coach screen: speech out (a queue, one sentence at a time, captioned as it is spoken), hold-to-talk in, typed fallback ----------
 // Every queued sentence carries the CK.run it came from; coachHush() (her mic press, ✕, a new turn) drops the queue and cancels speech,
 // so an old reply is never spoken or captioned after a new turn starts. Without speechSynthesis each caption stays up for a reading time.
-const SAY={q:[],on:false,gen:0,wait:[],voice:undefined};
+const SAY={q:[],on:false,gen:0,wait:[],voice:undefined,until:0};
 function coachVoice(){if(SAY.voice!==undefined&&SAY.voice)return SAY.voice;const ss=window.speechSynthesis;let v=null;
   try{const V=(ss.getVoices()||[]).filter(x=>/^en[-_]/i.test(x.lang||''));const fine=x=>/enhanced|premium|neural|natural/i.test(x.name||'');
     v=V.find(x=>/en[-_]US/i.test(x.lang)&&fine(x))||V.find(fine)||V.find(x=>/en[-_]US/i.test(x.lang)&&x.localService)||V.find(x=>/en[-_]US/i.test(x.lang))||V[0]||null}catch(e){}
@@ -1820,13 +1820,13 @@ function coachSay(s){const t=coachNoDigits(s);if(!t)return;SAY.q.push({t,run:CK.
 function coachPump(){if(SAY.on)return;let it;while((it=SAY.q.shift())&&it.run!==CK.run);
   if(!it){const w=SAY.wait;SAY.wait=[];w.forEach(f=>f());return}
   SAY.on=true;const g=SAY.gen,ss=window.speechSynthesis;if(ckOpen)coachCap(it.t);
-  const est=Math.max(1200,it.t.length*75);muteUntil=Math.max(muteUntil,performance.now()+est+300);
-  let done=false;const next=()=>{if(done||g!==SAY.gen)return;done=true;clearTimeout(dog);SAY.on=false;muteUntil=Math.max(muteUntil,performance.now()+300);coachPump()};
+  const est=Math.max(1200,it.t.length*75);muteUntil=Math.max(muteUntil,SAY.until=performance.now()+est+300);
+  let done=false;const next=()=>{if(done||g!==SAY.gen)return;done=true;clearTimeout(dog);SAY.on=false;muteUntil=Math.max(muteUntil,SAY.until=performance.now()+300);coachPump()};
   // a watchdog, because iOS sometimes never fires onend
   const dog=setTimeout(next,ss?est*2+3000:est+600);
   if(!ss)return;
   try{const u=new SpeechSynthesisUtterance(it.t);u.lang='en-US';u.rate=.95;const v=coachVoice();if(v)u.voice=v;u.onend=next;u.onerror=next;ss.speak(u)}catch(e){next()}}
-function coachHush(){SAY.gen++;SAY.q=[];SAY.on=false;try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}const w=SAY.wait;SAY.wait=[];w.forEach(f=>f())}
+function coachHush(){const n=performance.now();if(muteUntil<=SAY.until)muteUntil=Math.min(muteUntil,n);SAY.gen++;SAY.q=[];SAY.on=false;try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}const w=SAY.wait;SAY.wait=[];w.forEach(f=>f())}
 // resolves once queued speech has finished (play_notes waits for it, so notes never play over the coach's voice)
 function coachQuiet(){return SAY.on||SAY.q.length?new Promise(r=>SAY.wait.push(r)):Promise.resolve()}
 var ckOpen=false;let ckUiT=0,ckRec=null,ckSR=false,ckRepK='',ckHerT=0;
@@ -1842,11 +1842,11 @@ function coachOpen(from){if(!coachReady())return;const S=from==='home'?null:SHOW
 // leaving the screen any way (✕, goHome, any show()) stops the coach: no more speech, the request is aborted
 function coachOff(){if(!ckOpen)return;ckOpen=false;clearInterval(ckUiT);coachListenAbort();coachHush();coachStop()}
 function coachClose(){coachOff();goHome()}
-function coachHer(t){clearTimeout(ckHerT);const h=$('#ckHer');if(h)h.textContent=t}
+function coachHer(t){clearTimeout(ckHerT);const h=$('#ckHer');if(h)h.textContent=coachNoDigits(t)}
 function coachUI(){if(!ckOpen)return;const talking=SAY.on,listen=!!ckRec,think=CK.busy&&!talking&&!listen;
   const o=$('#ckOwl');o.classList.toggle('talk',talking);o.classList.toggle('think',think);o.classList.toggle('listen',listen);$('#ckDots').hidden=!think;
   if(CK.state==='resting'&&!talking&&!CK.busy&&$('#ckCap').textContent!=="Your coach needs a little rest. Let's sing instead!"){coachCap("Your coach needs a little rest. Let's sing instead!")}
-  $('#ckMic').hidden=!ckSR||CK.state==='resting';$('#ckType').hidden=ckSR||CK.state==='resting';if(CK.state==='resting')$('#ckBox').hidden=true;
+  $('#ckMic').hidden=!ckSR||CK.state==='resting';$('#ckType').hidden=ckSR||CK.state==='resting'||!$('#ckBox').hidden;if(CK.state==='resting')$('#ckBox').hidden=true;
   const R=CK.busy||listen||CK.state==='resting'?[]:CK.replies,k=R.join('\n');
   if(k!==ckRepK){ckRepK=k;$('#ckReplies').innerHTML=R.map(r=>`<button class="big b-white ckr">${esc(r)}</button>`).join('')}}
 // her words (spoken, tapped or typed) start a new turn; anything the coach was saying stops first

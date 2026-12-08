@@ -361,6 +361,11 @@ async def fallback(b):
     await pg.click('#ckType');await pg.fill('#ckIn','how do I sing high');await pg.click('#ckSend');await pg.wait_for_timeout(600)
     if len(seen)<2 or last_text(seen[1])!='how do I sing high':bad.append(f'typed turn {[last_text(x) for x in seen]}')
     if await pg.input_value('#ckIn'):bad.append('text box not cleared')
+    await pg.wait_for_timeout(400)
+    if await pg.is_visible('#ckType'):bad.append('Type button still shown with the box open')
+    await pg.fill('#ckIn','I am 8');await pg.click('#ckSend');await pg.wait_for_timeout(300)
+    if re.search(r'\d',await pg.inner_text('#coach')):bad.append('digit shown in her typed words')
+    if len(seen)<3 or last_text(seen[2])!='I am 8':bad.append(f'real words not sent {[last_text(x) for x in seen]}')
     await kid_checks(pg,bad,'fallback')
     await pg.screenshot(path='/tmp/coach/coach-type.png')
     # recognition fails: same fallback
@@ -403,7 +408,10 @@ async def quit_(b):
     # quitting while it talks: the rest of the sentences are never spoken
     await pg.evaluate('window.__ttsMs=400');await pg.click('#coachBtn');await pg.wait_for_timeout(700)
     await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(600)
-    await pg.click('#ckX');n=len(await utts(pg));await pg.wait_for_timeout(2000)
+    await pg.click('#ckX');n=len(await utts(pg))
+    left=await pg.evaluate('window.__mute()-performance.now()')
+    if left>50:bad.append(f'detector still muted {left:.0f} ms after quitting')
+    await pg.wait_for_timeout(2000)
     u=await utts(pg)
     if len(u)!=n or 'Five is last.' in u:bad.append(f'utterances after quitting {u[n:]}')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
