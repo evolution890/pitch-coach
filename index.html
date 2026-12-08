@@ -1668,7 +1668,7 @@ function coachChats(){const box=$('#ckChats');if(!box)return;const h=store.get('
   const L=[...all].sort((a,b)=>(ckFlagged(b)-ckFlagged(a))||(b.id-a.id));
   box.innerHTML=`<h3 style="margin:18px 0 6px">Conversations</h3>`+(L.length?L.map(c=>{const f=ckFlagged(c);
     return`<details class="ckchat${f?' flag':''}"${f?' open':''}><summary>${esc(ckWhen(c.id))} · from ${esc(CK_FROM[c.from]||c.from)} · ${c.lines.length} line${c.lines.length===1?'':'s'}${f?' · <b>flagged</b>':''}</summary>`+
-      c.lines.map(l=>`<p class="ckl${l.flag?' flag':''}"><b>${l.who==='her'?esc(who):'Coach'}:</b> ${esc(l.t)}${l.flag?` <em>(flagged: ${l.flag})</em>`:''}</p>`).join('')+'</details>'}).join(''):'<p class="note">No chats yet.</p>')}
+      c.lines.map(l=>`<p class="ckl${l.flag?' flag':''}"><b>${l.who==='her'?esc(who):'Coach'}:</b> ${esc(l.t)}${l.flag?` <em>(flagged: ${esc(l.flag)})</em>`:''}</p>`).join('')+'</details>'}).join(''):'<p class="note">No chats yet.</p>')}
 $('#ckResume').addEventListener('click',()=>{try{localStorage.removeItem('pc.coachHold')}catch(e){}coachRender();coachChats();showStars()});
 // the Claude report line (grown-up text): chats in the last 7 days and how many were flagged
 function coachReportLine(){const wk=Date.now()-7*864e5,C=(store.get('chats',[])||[]).filter(c=>c&&c.id>=wk),h=store.get('coachHold',null);

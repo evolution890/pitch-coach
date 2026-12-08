@@ -29,6 +29,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 
 ### What it is not
 - **Not a replacement for a voice teacher.** It measures pitch, steadiness, range and key. It **can't** judge tone quality, breathiness or strain. Grown-ups watch for a tight neck or jaw, and stop if her voice feels scratchy.
+- **Not a pair of ears for the coach either.** The Vocal Coach can't hear her voice. It only sees the notes the app measured, and it says so honestly instead of pretending to judge her sound.
 - **Not a performance tool.** There's no judging of rhythm or timing, on purpose. The focus is matching pitch.
 
 ---
@@ -38,7 +39,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 1. **Kid screens are for Piper; detail is for grown-ups.** Pictures over words, big Fredoka text, 60–72 px buttons, and no numbers, cents or charts on her screens. Everything analytical sits behind the Grown-ups' room (press and hold for 1.5 s).
 2. **Always encouraging.** "Good try!" instead of failure messages, and stars for effort as well as accuracy (every completed activity earns at least 1 star). A "Too hard!" button lets her skip without frustration.
 3. **Protect a young voice.** Songs move into *her* key automatically, notes stay inside her measured range, and there's no pushing for high notes.
-4. **Private by design.** Audio never leaves the device. Progress is kept in the browser's local storage. There are no accounts and no server.
+4. **Private by design.** Her singing audio never leaves the device. Progress is kept in the browser's local storage. There are no accounts and no server. The one exception is the Vocal Coach: what she *says* to it goes, as text, through Apple's speech recognition and then to Anthropic, using Justin's own API key and spending limit. Her voice recordings are never sent, and the key stays in this browser, outside the backup.
 5. **Simple to change.** One `index.html` file, no build step, and a push to `main` deploys in about a minute.
 6. **Copyright-safe.** Built-in songs are public domain only. Copyrighted songs (e.g. "Castle on a Cloud") are entered by a grown-up in Make a song and **stay on the device only**, never in the public repo.
 7. **Test with a simulated singer, then confirm on the real iPad.** Headless Chromium can't reproduce iOS Safari's audio quirks.
@@ -55,6 +56,7 @@ Claude can coach, but it can't listen live in a chat. Each limit we hit along th
 - **Catch the Star.** Hear a note, sing it back, and hold it inside the glowing band. Easy, Medium or Hard.
 - **Echo Songs.** Six public-domain songs, plus any songs Justin makes, played phrase by phrase in *her* key, with the words under the note bubbles. She echoes each phrase without seeing her bird; when she goes quiet, the bird replays where her voice went and the notes she caught turn into stars (Dec 2026).
 - **Karaoke.** Any Echo Song plays start to finish in *her* key while she sings along. The notes scroll by as bars, with the words underneath. At the end a score card judges her against the tune (notes hit, which phrase she nailed, high or low notes) and adds what the take analysis noticed, with one thing to try next and "Hear me!" to play it back. Added Dec 6, 2026.
+- **Vocal Coach** (Dec 8, 2026, step 1). A talking owl she can ask things like "why do I go flat?" She holds a button to speak (or types, if speech recognition isn't available), and it answers out loud with captions, in short kind replies, can play example notes, and offers tap-replies. It knows her range, key and the take on her report card. Justin turns it on in Backstage with his own API key and sets minutes per day and turns per chat. If she mentions a worry or throat pain it stops, and stays asleep until Justin reads the transcript and taps Resume. Why a coach: she asks "why?" a lot and the report card can only show a picture; a patient voice can explain.
 - **Sticker book.** Every 3 stars unlocks one of 48 stickers.
 
 ### For grown-ups (Grown-ups' room)
@@ -104,6 +106,15 @@ These are ideas, not commitments. Justin decides priorities.
 - [ ] Try the quicker bird with Piper (Dec 2026): she kept moving her voice up and down chasing the bird in Echo Songs and Karaoke. The bird now follows in about 0.11 s instead of 0.17 s and glows green when she's on the note. Does she settle on notes more, and does the bird look too jumpy with her real voice?
 - [ ] Try the new Rehearsal with Piper (Dec 2026): she kept sliding her voice to hunt for notes, and did best when she didn't watch the bird. Now nothing reacts to her pitch while she sings; the phrase ends when she goes quiet, then the bird replays where her voice went and caught notes become stars. Does she sing the phrase through without sliding? Does the phrase end at the right moment (not cut off by a breath, not waiting too long)? Is the replay clear to her?
 - [ ] Watch a real session: what she ignores, where she gets stuck, what she replays. Adjust from that.
+
+### Now: try the Vocal Coach (Dec 2026, step 1)
+- [ ] Does speech recognition work in the Home Screen app on the iPad? If not, the typing fallback should show instead.
+- [ ] Is the voice pleasant (an enhanced or premium English voice installed helps)?
+- [ ] Is the reply speed OK, and does interrupting her feel natural?
+- [ ] Do the transcripts in Backstage read well, and are the coach's answers correct and kind?
+- [ ] Set a spending limit on the API key, and check the daily minutes and turns per chat suit her.
+- [ ] Does she enjoy it, and does she ask about the right things?
+- [ ] Step 2 (next): show actions: play her own clip, start Practise it on the note, open a song, and return to the same chat afterwards.
 
 ### Now: the theater look (Dec 2026)
 Justin found the app basic-looking (primary colours, simple shapes), and Piper loves musical theater. He chose a Classic Broadway look (red velvet, gold, marquee), light theater names (Audition, Vocal Warm-up, Spotlight, Catch the Star, Rehearsal, Showtime!, Playbill, Backstage), curtain-call cards, and a few synthesized sounds, built in three steps. Spec: `docs/superpowers/specs/2026-12-07-theater-look-design.md`.
