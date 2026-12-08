@@ -3,7 +3,7 @@ up and down chasing the bird (Dec 2026): it reached a pitch change ~170 ms late,
 reacted it showed where she had been. A simulated singer (window.__set(midi, loudness)) checks:
   1) Sing Along: after a 30-cent to 2-semitone change the bird gets 90% of the way in under 135 ms (median),
      and on a steady note it stays still (spread under 3 cents).
-  2) Echo Songs, Catch the Star and Karaoke: window.__bird.on is true while she is within the note's
+  2) Catch the Star and Karaoke (Echo Songs hides the bird while she sings): window.__bird.on is true while she is within the note's
      tolerance and false when she is a semitone off, so the bird glows and the band turns green.
 window.__bird = {m, on} is set where the bird is drawn."""
 import os, asyncio, pathlib, sys, statistics
@@ -58,7 +58,11 @@ async def main():
         for i in range(40):
             if await pg.text_content('#msg')=='Your turn!':break
             await pg.wait_for_timeout(250)
-        await onoff('window.__song.runs[window.__song.ri].m','Echo Songs')
+        # Rehearsal (Dec 2026): nothing reacts to her pitch while she sings, so no bird and no glow, on the note or off
+        m=await pg.evaluate('window.__song.runs[window.__song.ri].m')
+        await pg.evaluate(f'__set({m}+.1,.25)');await pg.wait_for_timeout(250);B=await pg.evaluate('window.__bird')
+        await pg.evaluate(f'__set({m},0)');print('Echo Songs while singing',B)
+        if not(B and B.get('hidden') is True and not B.get('on')):bad.append(f'Echo Songs: bird shown while singing {B}')
         # 2b) Catch the Star
         await pg.goto(URL);await pg.wait_for_timeout(400)
         await pg.click('[data-go=game]');await pg.wait_for_timeout(800)

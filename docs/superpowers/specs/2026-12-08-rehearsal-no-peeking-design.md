@@ -1,6 +1,6 @@
 # Rehearsal: sing first, see after (design)
 
-Date: 2026-12-08. Status: approved by Justin in the thread (approach B plus feedback after, phrase ends on quiet); this write-up awaits his OK.
+Date: 2026-12-08. Status: approved by Justin (approach B plus feedback after, phrase ends on quiet).
 
 ## Why
 In Rehearsal (Echo Songs) Piper slides her voice up and down hunting for each note instead of singing the phrase, and the game feels choppy. Justin noticed her best singing happens when she doesn't watch the bird, and that Showtime, which never stops, keeps her flowing.
@@ -41,7 +41,7 @@ Today the phrase waits on every note (held 0.3 s in the band before the next cou
 
 **Then:**
 - All caught: chime, "Perfect echo!" (rotating praise, as now), next phrase.
-- Some missed, first try: "Let's try that again", the phrase plays again.
+- Some missed, first try: "Let’s listen again" (today's words), the phrase plays again.
 - Some missed, second try: "Good try!", next phrase. Stars per song as today (3 if every phrase caught, 2 if half, else 1).
 
 **Tests:** `window.__song` gains `state` `show`, `path` and `caughtAt`. songs_test and repeat_test follow the new flow (a phrase now ends on quiet); bird_test's Echo Songs glow check becomes "no bird or glow while singing"; theater_test's Rehearsal spotlight check follows the new spot. A new check: nothing pitch-reactive is drawn during `sing` (the bird isn't drawn, `#sub` shows no arrows), the reveal draws the bird, and caught bubbles become stars only after the phrase.
