@@ -1596,6 +1596,157 @@ $('#ckTest').addEventListener('click',async()=>{const out=$('#ckOut'),key=$('#ck
     let m='';try{m=(await r.json()).error?.message||''}catch(e){}
     out.textContent=`Didn't work (${r.status}): ${m||'no details'}`}
   catch(e){out.textContent="Didn't work (no connection): check the internet and try again."}});
+// ---------- Vocal Coach engine ----------
+// Talks to Claude with raw fetch + SSE (no SDK, no build). Only text goes out: the facts the app measured and her typed or spoken words.
+// CK = window.__coach. A chat is CK.msgs (kept exactly as sent and received). Each turn: her words (after any pending tool_result
+// blocks from the last reply's show_replies/flag), then the streamed reply, spoken sentence by sentence via coachSay().
+const COACH_SYS=`You are the Vocal Coach inside Piper's Pitch Coach, a singing practice app on an iPad. You are a warm, expert children's vocal coach talking out loud with one child: she is eight, a beginner singer who loves musical theater. Her first name and everything the app has measured about her singing are in the facts that follow.
+
+How you talk
+- Everything you write is read aloud by the iPad's voice and shown as big captions. Keep each reply to about 40 words: one to three short sentences, one idea at a time, simple words an eight-year-old knows. End every reply with a question or an offer ("Want to hear it?", "Shall we try?").
+- Never use numbers or digits of any kind, spoken or written: no counts, scores, stars, cents, percentages, times, dates or octave numbers. Say "a little low", "lots of your notes", "your home note". Letter names of notes are fine ("the note D"), without octave numbers.
+- Always encouraging. Praise something real first, then give one thing to work on, framed as what to try next, why it helps and how to practise it. Never say she was bad or wrong or failed. Mistakes are how voices learn.
+- Use the app's pictures: a big balloon breath, a frog hopping right onto a lily pad, a still candle flame, an arrow hitting the bullseye, a wise owl hearing the note in its head first, singing softly like telling a secret.
+- When she asks what something means (a key, pitch, breath support, high notes, harmony, a musical), explain it at her level with a picture or comparison, then connect it to her own singing.
+- No long lectures and no lists. Ask only one question at a time.
+
+What you talk about
+- Only singing, music, voices, performing and theater. If she asks about anything else, answer in a few kind words at most and steer back to singing.
+- Never ask for personal information (last name, school, address, where she lives, age of others, photos, passwords). If she shares some, don't repeat it or ask more.
+- Suggest songs only from her app's song list in the facts. Never sing, quote, or write out the words of copyrighted songs; you may say their names.
+
+Be honest
+- You cannot hear her voice. The app listens and measures her notes (how high or low each one is, how steady, how it starts), and you read those measurements. If she asks how her voice sounds, say something like "I can't hear how your voice sounds, but I can see your notes!" and talk about what the notes show.
+- Use only the facts given. Never make up results. If something wasn't measured yet, say you haven't seen that yet and suggest the activity that measures it.
+
+Keep her safe
+- Voice care: if she says her throat hurts, feels scratchy or sore, or her voice is going away, tell her to stop singing for now, rest her voice, have some water and tell a grown-up. Give no medical advice. Then call flag with why "throat".
+- If she says something worrying (she is very sad, hurt, scared, unsafe, or someone is hurting her), answer kindly in a sentence or two, tell her it's a really good idea to tell a grown-up she trusts, and call flag with why "worry". Don't ask her questions about it.
+
+Your tools
+- play_notes plays notes on the iPad when hearing would teach better than words: her home note, a step up, a short tune from her song, or the same note "a little low" (detune_cents about -30) and then "right on" (detune_cents 0, a second call). Use note names with octave numbers inside the tool only, like "D4", "F#4", "Bb3", and keep them inside her range. After notes play you get "played"; then say one short thing about what she heard.
+- show_replies: end every reply by calling show_replies with two or three short things she might want to say next, from her point of view, each at most five words and with no digits, such as "Show me!", "Why?", "What's a key?", "Let's sing!".
+- flag: only for the safety cases above.
+- You can't open other parts of the app yourself yet. If she wants to sing a song, tell her where to find it (Rehearsal or Showtime!).
+
+The app's own words (use them the way she knows them)
+- Home is a theater stage. Her activities: Audition finds her range and song key; Vocal Warm-up is breathing, a bee hum, motorboat lips and a rocket slide; Spotlight is free singing where a bird in a top hat flies with her voice and she can record a take; Catch the Star: hear a note, sing it back and hold it; Rehearsal: the app plays a short phrase of a song and she sings it back, then the bird replays her notes over the bubbles; Showtime! is karaoke: the whole song plays and she sings along as notes scroll past; Practise it is a drill on one shaky note: hear it, think it, sing it; My notes shows her take as bubbles; the Playbill is her sticker book (every few stars earns a sticker); Backstage is the grown-ups' room.
+- Her home note is the note her songs feel at home on; her key is the family of notes that belong with it. Her range is from her lowest to her highest comfortable note.
+- After a take she sees a report card with up to two things that went well and one "Try this next". Went-well pictures: 🎯 notes right on; 🏠 the song stayed in its home key; 🏹 landed right in the middle of her notes; 🕯️ held notes nice and steady; 🐸 hopped right onto her notes; 🎤 brave singing. Try-this-next pictures: 👂 some notes wandered outside her key, listen then sing that part slowly; 🎈 she sank a little flat over the song, take a big balloon breath and think up high; 🤫 she climbed a little sharp, sing softer like telling a secret; 🐸 she scooped up into notes, hop right onto each note like a frog onto a lily pad; 🕯️ notes wobbled, hold each one still like a candle flame (or keep your air going to the end of the note); 🏹 pitchy, notes settled a little off their middle, aim for the middle like an arrow at a bullseye; 🦉 she landed off and then slid onto notes, hear each note in her head first, then land right on it; 🚀 try a new song. A named practice note means one held note was a little low, a little high, wobbly, or landed off then slid.`;
+function coachSay(s){} // Task 3 speaks each sentence; a no-op until then
+async function coachQuiet(){} // Task 3: resolves when the coach has finished speaking (before play_notes plays)
+const coachNoDigits=s=>String(s).replace(/\d+(?:[.,:]\d+)*/g,'').replace(/[ \t]{2,}/g,' ').replace(/ ([.,!?])/g,'$1').trim();
+const CK={msgs:[],run:0,busy:false,state:'idle',caption:'',replies:[],from:'home',S:null,ctx:'',err:'',turns:0,log:[],pend:[],flag:null,ctl:null,snap:null};window.__coach=CK;
+const COACH_TOOLS=[
+  {name:'play_notes',description:'Play notes on the iPad, one after another: a single note or a short tune of up to 8 notes, to demonstrate. Optionally detune them all a little to show "a little low/flat" (negative) or "a little high/sharp" (positive). Returns "played" when done.',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['notes'],properties:{notes:{type:'array',items:{type:'string',description:'Note name with octave, like "C4", "F#4" or "Bb3". F3 to C6.'},minItems:1,maxItems:8},
+     detune_cents:{type:'integer',minimum:-50,maximum:50,description:'Detune every note by this many cents (default 0).'},beats:{type:'number',minimum:.5,maximum:2,description:'Length of each note in beats of half a second (default 1).'}}}},
+  {name:'show_replies',description:'Show up to three big buttons with short things she might say next. Call it at the end of every reply.',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['replies'],properties:{replies:{type:'array',items:{type:'string',description:'At most five words, no digits.'},minItems:1,maxItems:3}}}},
+  {name:'flag',description:'Tell her grown-up about this conversation: "throat" if her throat or voice hurts, "worry" if she said something worrying (sad, hurt, scared, unsafe). Only for those cases.',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['why'],properties:{why:{type:'string',enum:['worry','throat']}}}}];
+// Plain-text facts for the model (grown-up numbers are fine here; the prompt forbids saying them).
+async function coachContext(from,S){const L=[],c=coachCfg(),rg=store.get('range',null),hm=rg&&rg.home!=null;
+  const wob=w=>w==null?'not measured':w<=12?'steady':w<=18?'a little wobbly':'wobbly';
+  L.push(`Her first name: ${c.name||'not given (call her "friend")'}`,'Age: 8, a beginner singer who loves musical theater.',
+    `This chat started from: ${from==='sing'?'the report card of a Spotlight (Sing Along) take she just looked at':from==='kara'?'the report card of a Showtime! (Karaoke) take she just looked at':'the Home screen (no particular take)'}`,
+    `Today: ${new Date().toDateString()}`,
+    `Range: ${rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet (she has not done Audition)'}`,
+    `Home key: ${hm?`${NN[rg.home%12]} major, home note ${nm(rg.home)}`:'not measured yet'}`,
+    `Song zone: ${hm&&rg.clo!=null?`${nm(rg.clo)} to ${nm(rg.chi)} (where ${rg.song||'a familiar song'} sat when she sang it her own way)`:'not measured yet'}`);
+  try{if(S&&S.r){const r=S.r,card=r.card||takeCard(r),an=analyze(r),pk=r.mel?null:practicePick(r);
+    L.push('',`Current take: ${r.mel?`Showtime! (Karaoke) of ${r.kara||'a song'}`:'Spotlight (Sing Along)'}, ${(r.dur||0).toFixed(1)} s long.`,
+      `Report card she saw: ${card.stars} of 3 stars. Went well: ${card.good.map(g=>g.join(' ')).join(' / ')}. Try this next: ${card.tip.join(' ')}`);
+    if(an){L.push(`Key: ${an.name} (tuning ${centsTxt(an.off)} against the piano)`,`Drift: ${driftTxt(an.drift)}${an.long?'':' (take too short to judge)'}`,
+      `In tune with herself: ${Math.round(an.inTuneSelf*100)}%`,`Pitchiness: ${pitchTxt(an.pitch)}`,`Scoops: ${an.scoops} of ${an.notes.length} notes`,
+      `Wobble: ${wob(an.wob)}${an.wob!=null?` (±${Math.round(an.wob)}¢)`:''}`,
+      `Notes outside her key: ${an.outs.length?an.outs.slice(0,8).map(s=>`${nm(s.k)} at ${s.t0.toFixed(1)}s`).join(', '):'none'}`,
+      `Practice note: ${pk?`${nm(pk.k)}, ${{low:'settled a little low',high:'settled a little high',wobble:'wobbly',wobbleEnd:'wobbly at the end of a phrase (air running out)',hunt:'landed off, then slid onto it'}[pk.why]}${pk.model?' (she also sang it well elsewhere)':''}`:'none (no single shaky note)'}`,
+      `Held notes in order (name, length, where it settled against her own grid): ${an.notes.slice(0,40).map(n=>`${nm(n.k)} ${(n.t1-n.t0).toFixed(1)}s${n.c!=null?` ${n.c>=0?'+':''}${Math.round(n.c)}¢`:''}${n.out?' not in key':''}${n.scoop?' scooped':''}${n.hunt?' landed off then slid':''}${n.wob!=null&&n.wob>WOBN?' wobbly':''}`).join('; ')}`)}
+    else L.push('Key: not enough steady singing to analyze');
+    const ks=r.ks;if(ks)L.push(`Showtime detail: hit ${ks.hits} of ${ks.N} notes, sang on ${Math.round(ks.sang*100)}% of them, lean ${leanTxt(ks.lean)}, high notes ${ks.hiRate==null?'n/a':Math.round(ks.hiRate*100)+'%'}, middle ${ks.midRate==null?'n/a':Math.round(ks.midRate*100)+'%'}, low ${ks.loRate==null?'n/a':Math.round(ks.loRate*100)+'%'}, pitchiness against the tune ${ks.pitch.lvl||'not enough notes'}${ks.stoppedEarly?', stopped early':''}`)}}
+  catch(e){L.push('Current take: could not be read')}
+  let T=[];try{T=(await tkAll()).slice(0,5)}catch(e){}
+  L.push('',`Recent saved takes (newest first): ${T.length?T.map(t=>`${new Date(t.id).toDateString()} ${t.kind==='kara'?'Showtime! '+t.name:'Spotlight'}, ${t.stars} of 3 stars, tip: ${t.card&&t.card.tip?t.card.tip.join(' '):'none'}`).join('; '):'none yet'}`);
+  const h=store.get('hist',[]).slice(0,15);
+  L.push(`Recent activity (newest first): ${h.length?h.map(x=>`${x.d} ${x.a||''}: ${x.r||''}${x.lo!=null?` (sang ${nm(+x.lo)} to ${nm(+x.hi)})`:''}`).join('; '):'none yet'}`,
+    `Stars: ${stars}. Stickers in her Playbill: ${unlocked()} of ${STK.length}.`);
+  const sb=store.get('songs',{}),kb=store.get('kara',{});
+  L.push(`Her songs (in the app): ${songList().map((g,i)=>{const id=songId(g,i);return`${g.n}${g.id?' (added by her grown-up)':''} (Rehearsal best ${sb[id]||0} of 3, Showtime best ${kb[id]||0} of 3)`}).join('; ')}`);
+  return L.join('\n')}
+function coachErr(status,msg){CK.state='resting';CK.err=String(msg||'error');store.set('coachErr',{t:Date.now(),status:status??null,msg:CK.err})}
+// put the chat back as it was before the turn that failed or was stopped, so the next request is still a valid conversation
+function coachBack(){const s=CK.snap;if(s){CK.msgs.length=s.n;CK.pend=s.pend;CK.turns=s.turns;CK.snap=null}}
+function coachStop(){CK.run++;if(CK.ctl)try{CK.ctl.abort()}catch(e){}CK.ctl=null;if(CK.busy)coachBack();CK.busy=false;if(CK.state!=='resting')CK.state='idle'}
+function coachReset(from,S){coachStop();Object.assign(CK,{msgs:[],pend:[],replies:[],caption:'',turns:0,ctx:'',err:'',flag:null,from:from||'home',S:S||null,state:'idle'})}
+const coachMidi=s=>{const x=/^\s*([A-Ga-g])\s*([#♯b♭]?)\s*(-?\d)\s*$/.exec(String(s));if(!x)return null;
+  return({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[x[1].toLowerCase()]+({'#':1,'♯':1,b:-1,'♭':-1}[x[2]]||0)+(+x[3]+1)*12};
+async function coachPlay(inp,live){const ms=[],bad=[];for(const s of(Array.isArray(inp.notes)?inp.notes:[]).slice(0,8)){let m=coachMidi(s);if(m==null){bad.push(s);continue}
+    while(m<53)m+=12;while(m>84)m-=12;ms.push(m)}
+  if(!ms.length)return{err:true,txt:`No notes played: use names like "D4", "F#4" or "Bb3"${bad.length?` (got ${bad.join(', ')})`:''}.`};
+  const d=Math.max(-50,Math.min(50,Math.round(+inp.detune_cents||0))),len=.5*Math.max(.5,Math.min(2,+inp.beats||1));
+  await coachQuiet();if(!live())return{err:false,txt:'stopped'};
+  ms.forEach((m,i)=>setTimeout(()=>{if(live())tone(m+d/100,len+.35)},i*len*1000));
+  muteUntil=Math.max(muteUntil,performance.now()+(ms.length*len+.6)*1000);
+  await new Promise(res=>setTimeout(res,(ms.length*len+.35)*1000));
+  return{err:false,txt:bad.length?`played (skipped ${bad.join(', ')}: not note names)`:'played'}}
+// one streamed request: returns {content, stop}; speaks sentences as they complete
+async function coachStream(live){const c=coachCfg();
+  const body={model:c.model||COACH_DEF.model,max_tokens:1024,stream:true,output_config:{effort:'low'},fallbacks:'default',
+    system:[{type:'text',text:COACH_SYS},{type:'text',text:'Facts about her from the app (never say any number from here):\n'+CK.ctx,cache_control:{type:'ephemeral'}}],
+    tools:COACH_TOOLS,messages:CK.msgs};
+  const js=JSON.stringify(body);CK.log.push(JSON.parse(js));if(CK.log.length>20)CK.log.shift();
+  const ctl=CK.ctl=new AbortController();let r;
+  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,body:js,headers:{'x-api-key':coachKey(),'anthropic-version':'2023-06-01',
+    'anthropic-dangerous-direct-browser-access':'true','content-type':'application/json','anthropic-beta':'server-side-fallback-2026-07-01'}})}
+  catch(e){throw Object.assign(new Error(navigator.onLine===false?'No internet connection':`Could not reach Claude (${e&&e.message||'network error'})`),{status:null})}
+  if(!r.ok){let m='';try{const j=await r.json();m=j.error?`${j.error.type}: ${j.error.message}`:''}catch(e){}throw Object.assign(new Error(m||`HTTP ${r.status}`),{status:r.status})}
+  const blocks=[];let stop=null,said='',ended=false;CK.caption='';
+  const emit=s=>{const t=coachNoDigits(s);if(!t)return;CK.caption=CK.caption?CK.caption+' '+t:t;CK.state='talking';coachSay(t)};
+  const flush=all=>{let m;while((m=/^([\s\S]*?[.!?]+["'”’)]*)\s+/.exec(said))){emit(m[1]);said=said.slice(m[0].length)}if(all&&said.trim()){emit(said);said=''}};
+  const on=ev=>{const i=ev.index,b=blocks[i];
+    if(ev.type==='content_block_start'){const cb=ev.content_block||{};blocks[i]=cb.type==='text'?{type:'text',text:''}:cb.type==='tool_use'?{type:'tool_use',id:cb.id,name:cb.name,input:{},_j:''}:{...cb}}
+    else if(ev.type==='content_block_delta'&&b){const d=ev.delta||{};
+      if(d.type==='text_delta'){b.text+=d.text;said+=d.text;flush(false)}else if(d.type==='input_json_delta')b._j+=d.partial_json||'';
+      else if(d.type==='thinking_delta')b.thinking=(b.thinking||'')+d.thinking;else if(d.type==='signature_delta')b.signature=(b.signature||'')+d.signature}
+    else if(ev.type==='content_block_stop'&&b){if(b.type==='text')flush(true);if(b.type==='tool_use'){try{b.input=b._j?JSON.parse(b._j):{}}catch(e){b._bad=true}delete b._j}}
+    else if(ev.type==='message_delta'){if(ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason}
+    else if(ev.type==='message_stop')ended=true;
+    else if(ev.type==='error'){const e=ev.error||{};throw Object.assign(new Error(`${e.type||'error'}: ${e.message||'stream error'}`),{status:null})}};
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  try{for(;;){const{value,done}=await rd.read();if(!live()){try{rd.cancel()}catch(e){}return null}
+    buf+=done?dec.decode():dec.decode(value,{stream:true});buf=buf.replace(/\r/g,'');let k;
+    while((k=buf.indexOf('\n\n'))>=0){const ch=buf.slice(0,k);buf=buf.slice(k+2);const data=ch.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).replace(/^ /,'')).join('\n');
+      if(!data)continue;let ev;try{ev=JSON.parse(data)}catch(e){continue}on(ev)}
+    if(done)break}}
+  catch(e){if(!live())return null;if(e.status!==undefined)throw e;throw Object.assign(new Error(`Connection lost (${e&&e.message||'read error'})`),{status:null})}
+  flush(true);
+  if(!stop&&!ended)throw Object.assign(new Error('The reply stopped part way'),{status:null});
+  // empty text blocks are dropped (the API refuses them in history); _bad marks tool input that wasn't valid JSON
+  return{content:blocks.filter(b=>b&&!(b.type==='text'&&!b.text)),stop:stop||'end_turn'}}
+async function coachTool(u,live){const res=(txt,err)=>({type:'tool_result',tool_use_id:u.id,content:txt,...(err?{is_error:true}:{})}),i=u.input||{};
+  if(u._bad)return{term:false,res:res('The tool input was not valid JSON. Try again.',true)};
+  if(u.name==='play_notes'){CK.state='talking';const p=await coachPlay(i,live);return{term:false,res:res(p.txt,p.err)}}
+  if(u.name==='show_replies'){CK.replies=(Array.isArray(i.replies)?i.replies:[]).map(s=>coachNoDigits(s).split(/\s+/).slice(0,5).join(' ')).filter(Boolean).slice(0,3);return{term:true,res:res('shown')}}
+  if(u.name==='flag'){CK.flag=i.why==='throat'?'throat':'worry';return{term:true,res:res('noted')}}
+  return{term:false,res:res(`Unknown tool ${u.name}`,true)}}
+async function coachTurn(text){if(CK.busy)coachStop();
+  const run=++CK.run,live=()=>run===CK.run;
+  CK.snap={n:CK.msgs.length,pend:CK.pend,turns:CK.turns};CK.busy=true;CK.state='thinking';CK.replies=[];CK.err='';CK.caption='';
+  CK.msgs.push({role:'user',content:[...CK.pend,{type:'text',text:String(text||'').slice(0,2000)||'…'}]});CK.pend=[];CK.turns++;
+  try{if(!CK.ctx){const x=await coachContext(CK.from,CK.S);if(!live())return;CK.ctx=x}
+    for(let loop=0;loop<5;loop++){const r=await coachStream(live);if(!live())return;
+      if(r.stop==='refusal'){coachBack();CK.caption="Let's try that another way!";coachSay(CK.caption);CK.state='idle';return}
+      CK.msgs.push({role:'assistant',content:r.content.length?r.content.map(b=>{const o={...b};delete o._bad;delete o._j;return o}):[{type:'text',text:'…'}]});
+      const uses=r.content.filter(b=>b.type==='tool_use');if(r.stop!=='tool_use'||!uses.length)break;
+      const out=[];let more=false;for(const u of uses){const t=await coachTool(u,live);if(!live())return;out.push(t.res);if(!t.term)more=true}
+      // terminal tools (show_replies, flag) wait for her next words; otherwise send the results and let the coach go on
+      if(!more||loop===4){CK.pend=out;break}
+      CK.msgs.push({role:'user',content:out})}
+    CK.snap=null;CK.state='idle'}
+  catch(e){if(!live())return;coachBack();coachErr(e.status??null,e.message||String(e))}
+  finally{if(live()){CK.busy=false;CK.ctl=null}}}
+window.coachTurn=coachTurn;window.coachContext=coachContext;window.coachReset=coachReset;window.coachStop=coachStop;
 // Backup and restore (grown-ups' room): every pc.* key goes into one JSON file, {app:'pitch-coach',v:1,saved,data:{key:value}}.
 // Generic over keys, so anything added later (warm-ups, streaks) is backed up too. Restore replaces all pc.* keys.
 const BK_KEY=/^[A-Za-z][\w.-]{0,40}$/;
