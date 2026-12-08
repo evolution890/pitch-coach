@@ -1,7 +1,8 @@
 """Vocal Coach. Run all groups, or name them: python3 tests/coach_test.py setup
 Groups: setup (Backstage settings, key kept out of the backup, Home button, Test button),
 engine (a streamed turn with play_notes then show_replies), errors (401, 529, no network, error event, refusal),
-context-empty (coachContext on a fresh device)."""
+context-empty (coachContext on a fresh device),
+screen (the coach screen from Home, Spotlight, Showtime and the shelf), fallback (typing), interrupt (mic cuts the coach off), quit (✕ mid-reply)."""
 import os, asyncio, json, pathlib, sys, tempfile, re
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
@@ -218,7 +219,202 @@ async def context_empty(b):
     elif 'friend' not in ctx:bad.append('no friend fallback')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
     return bad
-GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty}
+
+# ---------- Task 3: the coach screen ----------
+# Speech stubs: a fake SpeechRecognition (start() sends an interim result; stop() sends the final window.__heard, default
+# "why do I go flat", then end) and speechSynthesis.speak/cancel wrapped to record texts and fire onend after window.__ttsMs.
+SPEECH="""(()=>{window.__utt=[];window.__cancels=0;window.__ttsMs=50;window.__caps=[];
+ const ss=window.speechSynthesis;
+ if(ss){ss.speak=function(u){window.__utt.push(u.text);setTimeout(()=>{u.onstart&&u.onstart({})},0);setTimeout(()=>{u.onend&&u.onend({})},window.__ttsMs)};
+  ss.cancel=function(){window.__cancels++}}
+ const ev=(t,fin)=>{const r=[{transcript:t}];r.isFinal=fin;return{resultIndex:0,results:[r]}};
+ class FakeSR{constructor(){this.lang='';this.interimResults=false;window.__sr=this;window.__srN=(window.__srN||0)+1}
+  start(){this.on=true;if(window.__srFail){setTimeout(()=>{this.onerror&&this.onerror({error:'not-allowed'});this.onend&&this.onend({})},10);return}
+   if(window.__heard!=='')setTimeout(()=>{if(this.on&&this.onresult)this.onresult(ev('why do',false))},40)}
+  stop(){if(!this.on)return;this.on=false;setTimeout(()=>{const t=window.__heard??'why do I go flat';if(t&&this.onresult)this.onresult(ev(t,true));this.onend&&this.onend({})},30)}
+  abort(){this.on=false;setTimeout(()=>{this.onend&&this.onend({})},0)}}
+ if(window.__noSR){window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined}else{window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR}
+ document.addEventListener('DOMContentLoaded',()=>{const c=document.querySelector('#ckCap');if(c)new MutationObserver(()=>window.__caps.push(c.textContent)).observe(c,{childList:true,characterData:true,subtree:true})})})();"""
+def say_sse(text,replies=None):
+    b=[('text',text)]
+    if replies:b.append(('tool','toolu_r'+str(abs(hash(text))%999),'show_replies',{'replies':replies}))
+    return sse(b,'tool_use' if replies else 'end_turn')
+async def coachpage(b,w=1024,h=768,init=None,noSR=False,state=STATE):
+    ctx=await b.new_context(viewport={'width':w,'height':h});pg=await ctx.new_page()
+    pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+    if noSR:await pg.add_init_script('window.__noSR=1')
+    await pg.add_init_script(init or INIT);await pg.add_init_script(SPEECH);await pg.goto(URL);await pg.wait_for_timeout(300)
+    await pg.evaluate("([s,k])=>{for(const x in s)localStorage.setItem('pc.'+x,JSON.stringify(s[x]));localStorage.setItem('pck.key',k);localStorage.setItem('pc.coach',JSON.stringify({on:true,name:'Piper',mins:15,turns:20,model:'claude-opus-5-5'}))}",[state,KEY])
+    await pg.reload();await pg.wait_for_timeout(300);return pg
+async def api(pg,replies,delay=None):
+    """Mock the API: replies[i] answers request i (the last one repeats). delay[i] seconds before answering. Returns the request bodies."""
+    seen=[];pg.failed=[]
+    pg.on('requestfailed',lambda r:pg.failed.append(r.url) if 'anthropic' in r.url else None)
+    async def h(route):
+        i=len(seen);seen.append(json.loads(route.request.post_data or '{}'))
+        d=(delay or {}).get(i,0)
+        if d:await asyncio.sleep(d)
+        try:await route.fulfill(status=200,content_type='text/event-stream',body=replies[min(i,len(replies)-1)])
+        except Exception:pg.failed.append('handler:aborted')
+    await pg.route('https://api.anthropic.com/**',h);return seen
+def last_text(body):
+    c=body['messages'][-1]['content'];return ' '.join(x.get('text','') for x in c if x.get('type')=='text')
+def sys_text(body):return ' '.join(x.get('text','') for x in body.get('system',[]))
+async def utts(pg):return [u for u in await pg.evaluate('window.__utt') if u and u.strip()]
+async def kid_checks(pg,bad,where):
+    if re.search(r'\d',await pg.inner_text('#coach')):bad.append(f'{where}: digits on the coach screen')
+    for bb in await pg.locator('#coach button:visible').evaluate_all('e=>e.map(x=>[x.id||x.className,x.getBoundingClientRect().height])'):
+        if bb[1]<60:bad.append(f'{where}: button {bb[0]} {bb[1]:.0f}px tall')
+async def hold(pg,sel,ms=500):
+    bb=await (await pg.query_selector(sel)).bounding_box()
+    await pg.mouse.move(bb['x']+bb['width']/2,bb['y']+bb['height']/2);await pg.mouse.down();await pg.wait_for_timeout(ms);await pg.mouse.up()
+async def screen(b):
+    bad=[];os.makedirs('/tmp/coach',exist_ok=True)
+    pg=await coachpage(b)
+    seen=await api(pg,[say_sse('Hi Piper! Your singing has been lovely. What would you like to work on?',['Why do I go flat?','Show me!',"What's a key?"]),
+                       say_sse('Going flat means a note sinks a little low. Want to hear it?',['Yes please!','No thanks']),
+                       say_sse('Here it is. Ready to try?')])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(900)
+    if not await pg.is_visible('#coach'):bad.append('coach screen not shown');return bad
+    t=await pg.inner_text('#coach h2')
+    if 'Vocal Coach' not in t:bad.append(f'title {t!r}')
+    if not await pg.is_visible('#ckOwl'):bad.append('owl hidden')
+    if len(seen)!=1:bad.append(f'{len(seen)} opening requests')
+    else:
+        lt=last_text(seen[0])
+        if not lt.startswith('(') or 'Home' not in lt:bad.append(f'opening text {lt!r}')
+    cap=await pg.inner_text('#ckCap');u=await utts(pg)
+    if 'What would you like to work on?' not in cap:bad.append(f'caption {cap!r}')
+    if u!=['Hi Piper!','Your singing has been lovely.','What would you like to work on?']:bad.append(f'utterances {u}')
+    if 'Home' in ' '.join(await pg.evaluate('window.__caps')):bad.append('opening stage direction captioned')
+    rs=await pg.locator('#ckReplies .ckr').all_inner_texts()
+    if rs!=['Why do I go flat?','Show me!',"What's a key?"]:bad.append(f'replies {rs}')
+    if not await pg.is_visible('#ckMic') or await pg.is_visible('#ckType'):bad.append('mic not shown (or Type shown) with recognition')
+    await kid_checks(pg,bad,'home open')
+    await pg.screenshot(path='/tmp/coach/coach-ipad.png')
+    await hold(pg,'#ckMic',500);await pg.wait_for_timeout(800)
+    if len(seen)<2 or 'why do I go flat' not in last_text(seen[1]):bad.append(f'mic turn {[last_text(x) for x in seen]}')
+    if (await pg.evaluate('window.__sr.lang'))!='en-US' or not await pg.evaluate('window.__sr.interimResults'):bad.append('recognition settings')
+    await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(700)
+    if len(seen)<3 or last_text(seen[2])!='Yes please!':bad.append(f'reply tap {[last_text(x) for x in seen]}')
+    if 'Ready to try?' not in await pg.inner_text('#ckCap'):bad.append('third caption')
+    await kid_checks(pg,bad,'after turns')
+    # empty transcript: a gentle caption and no request
+    await pg.evaluate("window.__heard=''");n=len(seen)
+    await hold(pg,'#ckMic',300);await pg.wait_for_timeout(500)
+    if len(seen)!=n:bad.append('empty transcript sent a request')
+    if "didn't catch that" not in (await pg.inner_text('#ckCap')).replace('’',"'"):bad.append('no gentle caption for silence')
+    await pg.click('#ckX');await pg.wait_for_timeout(300)
+    if not await pg.is_visible('#home'):bad.append('✕ did not go home')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    # phone layout
+    ph=await coachpage(b,390,844);await api(ph,[say_sse('Hi Piper! What would you like to work on today?',['Why do I go flat?','Show me!',"What's a key?"])])
+    await ph.click('#coachBtn');await ph.wait_for_timeout(900);await kid_checks(ph,bad,'phone')
+    for sel in ('#ckMic','#ckReplies .ckr >> nth=2','#ckX'):
+        bb=await ph.locator(sel).bounding_box()
+        if not bb or bb['x']<0 or bb['x']+bb['width']>390 or bb['y']+bb['height']>844:bad.append(f'phone: {sel} off screen {bb}')
+    await ph.screenshot(path='/tmp/coach/coach-phone.png')
+    # from the Spotlight card: the take's tip is in the first request's context
+    sg=await coachpage(b);seen=await api(sg,[say_sse('That was a lovely song! Want to practise one note?',['Yes!'])])
+    await sg.click('[data-go=sing]');await sg.wait_for_timeout(800)
+    await sg.add_script_tag(content="simTake(("+MAKE+")({low:[2,3,11]}))")
+    try:await sg.wait_for_selector('#winRow [data-w=coach]',timeout=8000)
+    except Exception:bad.append('no coach button on the Spotlight card')
+    else:
+        lb=await sg.inner_text('#winRow [data-w=coach]')
+        if lb!='🦉 Talk to my coach':bad.append(f'card button label {lb!r}')
+        await sg.add_script_tag(content="window.__tip=lastTake().card.tip[1]");tip=await sg.evaluate('window.__tip')
+        await sg.click('#winRow [data-w=coach]');await sg.wait_for_timeout(900)
+        if not await sg.is_visible('#coach'):bad.append('card button did not open the coach')
+        if not seen:bad.append('no request from the card')
+        else:
+            if tip not in sys_text(seen[0]):bad.append(f'tip {tip!r} not in context')
+            if 'Spotlight' not in last_text(seen[0]) or await sg.evaluate('window.__coach.from')!='sing':bad.append(f'from sing: {last_text(seen[0])!r}')
+        await sg.click('#ckX');await sg.wait_for_timeout(300)
+        if not await sg.is_visible('#home'):bad.append('✕ from card did not go home')
+    if sg.errs:bad.append('sing errors: '+'; '.join(sg.errs))
+    # from the Showtime card
+    from karaoke_test import INIT as KINIT, finish
+    kp=await coachpage(b,init=KINIT);seen=await api(kp,[say_sse('What a show! Want to try the high notes?',['Yes!'])])
+    await kp.click('[data-go=kara]');await kp.wait_for_timeout(800);await kp.click('[data-w=kara0]')
+    if not await finish(kp):bad.append('karaoke never finished')
+    try:await kp.wait_for_selector('#winRow [data-w=coach]',timeout=8000)
+    except Exception:bad.append('no coach button on the Showtime card')
+    else:
+        await kp.add_script_tag(content="window.__tip=lastTake().card.tip[1]");tip=await kp.evaluate('window.__tip')
+        await kp.click('#winRow [data-w=coach]');await kp.wait_for_timeout(900)
+        if await kp.evaluate('window.__coach.from')!='kara':bad.append('from kara')
+        if not seen or tip not in sys_text(seen[0]) or 'Showtime' not in last_text(seen[0]):bad.append(f'kara context/opening {seen and last_text(seen[0])!r}')
+    if kp.errs:bad.append('kara errors: '+'; '.join(kp.errs))
+    # the shelf card (My recordings) gets it too
+    await kp.click('#ckX');await kp.wait_for_timeout(300);await kp.click('[data-go=sing]');await kp.wait_for_timeout(600)
+    await kp.click('#shelfB');await kp.wait_for_timeout(600)
+    await kp.click('#winRow [data-w^=tk] >> nth=0');await kp.wait_for_timeout(500)
+    if not await kp.locator('#winRow [data-w=coach]').count():bad.append('no coach button on the shelf card')
+    return bad
+async def fallback(b):
+    bad=[];pg=await coachpage(b,noSR=True);seen=await api(pg,[say_sse('Hi Piper! What shall we do?',['Show me!']),say_sse('Sure thing!')])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+    if await pg.is_visible('#ckMic'):bad.append('mic shown with no recognition')
+    if not await pg.is_visible('#ckType'):bad.append('Type hidden with no recognition')
+    if not await pg.locator('#ckReplies .ckr').count():bad.append('replies hidden in fallback')
+    await pg.click('#ckType');await pg.fill('#ckIn','how do I sing high');await pg.click('#ckSend');await pg.wait_for_timeout(600)
+    if len(seen)<2 or last_text(seen[1])!='how do I sing high':bad.append(f'typed turn {[last_text(x) for x in seen]}')
+    if await pg.input_value('#ckIn'):bad.append('text box not cleared')
+    await kid_checks(pg,bad,'fallback')
+    await pg.screenshot(path='/tmp/coach/coach-type.png')
+    # recognition fails: same fallback
+    p2=await coachpage(b);s2=await api(p2,[say_sse('Hi Piper! What shall we do?',['Show me!'])])
+    await p2.evaluate('window.__srFail=1');await p2.click('#coachBtn');await p2.wait_for_timeout(800)
+    await hold(p2,'#ckMic',300);await p2.wait_for_timeout(400)
+    if await p2.is_visible('#ckMic') or not await p2.is_visible('#ckType'):bad.append('no fallback after a recognition error')
+    if len(s2)!=1:bad.append('recognition error sent a request')
+    for q in (pg,p2):
+        if q.errs:bad.append('errors: '+'; '.join(q.errs))
+    return bad
+async def interrupt(b):
+    bad=[];pg=await coachpage(b)
+    seen=await api(pg,[say_sse('Hi Piper! What shall we do?',['Tell me more']),say_sse('OLDREPLY this should never show. OLDREPLY again.'),say_sse('Good question! Flat means a bit low.')],delay={1:1.5})
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+    await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(300)
+    c0=await pg.evaluate('window.__cancels')
+    bb=await (await pg.query_selector('#ckMic')).bounding_box()
+    await pg.mouse.move(bb['x']+20,bb['y']+20);await pg.mouse.down();await pg.wait_for_timeout(100)
+    if await pg.evaluate('window.__cancels')<=c0:bad.append('speechSynthesis.cancel not called on mic press')
+    await pg.wait_for_timeout(300);await pg.mouse.up();await pg.wait_for_timeout(2500)
+    caps=' '.join(await pg.evaluate('window.__caps'));u=' '.join(await utts(pg))
+    if 'OLDREPLY' in caps or 'OLDREPLY' in u:bad.append('old reply captioned or spoken')
+    if len(seen)!=3 or 'why do I go flat' not in last_text(seen[2]):bad.append(f'requests {[last_text(x) for x in seen]}')
+    if 'Flat means a bit low' not in await pg.inner_text('#ckCap'):bad.append('new reply not captioned')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+async def quit_(b):
+    bad=[];pg=await coachpage(b)
+    seen=await api(pg,[say_sse('Hi Piper! What shall we do?',['Tell me more']),say_sse('Slow reply.'),say_sse('Hi again Piper! What shall we do?',['Tell me more']),
+                       say_sse('One. Two is next. Three comes after. Four is here. Five is last.')],delay={1:1.5})
+    await pg.click('#coachBtn');await pg.wait_for_timeout(800)
+    await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(400)
+    await pg.click('#ckX');await pg.wait_for_timeout(1800)
+    if not await pg.is_visible('#home') or await pg.is_visible('#coach'):bad.append('✕ mid-stream did not go home')
+    if not pg.failed:bad.append('fetch not aborted')
+    ck=await pg.evaluate("({state:window.__coach.state,busy:window.__coach.busy})")
+    if ck!={'state':'idle','busy':False}:bad.append(f'state {ck}')
+    if 'Slow reply' in ' '.join(await utts(pg)):bad.append('reply spoken after quitting')
+    # quitting while it talks: the rest of the sentences are never spoken
+    await pg.evaluate('window.__ttsMs=400');await pg.click('#coachBtn');await pg.wait_for_timeout(700)
+    await pg.click('#ckReplies .ckr >> nth=0');await pg.wait_for_timeout(600)
+    await pg.click('#ckX');n=len(await utts(pg));await pg.wait_for_timeout(2000)
+    u=await utts(pg)
+    if len(u)!=n or 'Five is last.' in u:bad.append(f'utterances after quitting {u[n:]}')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+def _make():
+    # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) straight from the source
+    import ast
+    for n in ast.parse((pathlib.Path(__file__).resolve().parent/'practise_test.py').read_text()).body:
+        if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='MAKE':return n.value.value
+MAKE=_make()
+GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_}
 async def main():
     names=sys.argv[1:] or list(GROUPS);fails=0
     async with async_playwright() as p:

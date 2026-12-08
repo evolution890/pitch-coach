@@ -165,6 +165,66 @@ button:active{transform:scale(.96)}
   <div class="ctl" id="ctl"></div>
 </section>
 
+<!-- ================= VOCAL COACH ================= -->
+<style>
+#coach{color-scheme:dark;--ink:#fbeedd;height:100svh;display:flex;flex-direction:column;position:relative;overflow:hidden;color:var(--cream);background:radial-gradient(ellipse at 50% 0%,#3d0d1a,var(--deep2) 70%)}
+#coach .curtain{width:40px}
+#coach>.bar,#coach>.ckmain,#coach>.ckfoot{position:relative;z-index:2;padding-left:max(52px,env(safe-area-inset-left));padding-right:max(52px,env(safe-area-inset-right))}
+#coach .bar .sp{width:190px;flex:none}
+#ckX{min-height:60px;font-size:20px;padding:0 18px;min-width:190px;white-space:nowrap;flex:none}
+.ckmain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,18px);min-height:0}
+.ckspot{position:relative;display:grid;place-items:center;padding:clamp(6px,2vh,20px) 40px 0;background:radial-gradient(ellipse 50% 62% at 50% 40%,rgba(255,236,190,.22),rgba(255,236,190,0) 70%)}
+#ckOwl{width:clamp(120px,24vh,210px);height:auto;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));transform-origin:50% 90%}
+#ckOwl .beak{transform-origin:60px 66px}#ckOwl .lid{transform-origin:center;transform:scaleY(0);transition:transform .15s}
+#ckOwl.talk{animation:ckBob .9s ease-in-out infinite}#ckOwl.talk .beak{animation:ckBeak .28s ease-in-out infinite alternate}
+#ckOwl.think .lid{transform:scaleY(.55)}#ckOwl.listen{animation:ckLean 1.2s ease-in-out infinite}
+@keyframes ckBob{50%{transform:translateY(-6px) rotate(-1.5deg)}}@keyframes ckBeak{to{transform:scaleY(1.35)}}@keyframes ckLean{50%{transform:rotate(4deg) scale(1.03)}}
+.ckdots{position:absolute;top:8%;right:6%;font:700 34px Fredoka,sans-serif;color:var(--glow);letter-spacing:4px;animation:twinkle 1s ease-in-out infinite}
+#ckCap{width:min(100%,820px);min-height:2.6em;display:grid;place-items:center;text-align:center;padding:14px 24px;border-radius:20px;background:rgba(20,4,10,.82);border:2px solid var(--gold);
+ box-shadow:0 0 0 6px rgba(217,164,65,.15);font:600 clamp(24px,3.4vw,34px)/1.25 Fredoka,sans-serif;color:var(--cream);text-wrap:balance}
+#ckCap:empty{visibility:hidden}
+#ckHer{min-height:1.4em;font:500 clamp(18px,2.4vw,22px) Fredoka,sans-serif;color:var(--rose);font-style:italic;text-align:center}
+.ckfoot{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:10px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#ckReplies{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#ckReplies .ckr{min-height:60px;font-size:22px;padding:0 24px}
+.ckrow{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+#ckMic{min-height:72px;padding:0 30px 0 8px;font-size:24px;-webkit-touch-callout:none;touch-action:none;-webkit-user-select:none;user-select:none}
+#ckMic .mic{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:#3b0d18;color:var(--glow);font-size:30px}
+#ckMic.on{background:#ff8a5c;box-shadow:0 0 0 8px rgba(255,138,92,.35),0 2px 0 #a8761f;transform:translateY(4px)}
+#ckBox{display:flex;gap:10px;width:min(100%,720px)}
+#ckIn{flex:1;min-height:64px;border-radius:20px;border:2px solid var(--gold);background:#fbeedd;color:#3b0d18;font:600 22px Fredoka,sans-serif;padding:0 18px}
+@media(max-width:700px){#coach .curtain{width:16px}#coach>.bar,#coach>.ckmain,#coach>.ckfoot{padding-left:max(22px,env(safe-area-inset-left));padding-right:max(22px,env(safe-area-inset-right))}
+ #coach .bar .sp{display:none}#ckX{min-width:0}#coach .bar h2{text-align:right}.ckspot{padding:0 10px}#ckCap{padding:10px 14px}#ckReplies .ckr{font-size:20px;padding:0 18px}}
+@media (prefers-reduced-motion:reduce){#ckOwl,#ckOwl .beak,.ckdots{animation:none!important}}
+</style>
+<section id="coach" class="screen" hidden>
+  <svg class="curtain l" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
+  <svg class="curtain r" viewBox="0 0 92 768" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C70 200 84 500 60 768H0z" fill="url(#velv)"/><path d="M70 430q14 10 2 26" stroke="#d9a441" stroke-width="5" fill="none"/></svg>
+  <div class="bar"><button class="big b-white" id="ckX">✕ Take a bow</button><h2>Vocal Coach</h2><span class="sp"></span></div>
+  <div class="ckmain">
+    <div class="ckspot"><svg id="ckOwl" viewBox="0 0 120 140" role="img" aria-label="The coach owl">
+      <ellipse cx="60" cy="134" rx="40" ry="5" fill="#000" opacity=".35"/>
+      <path d="M22 44L14 14 40 32M98 44l8-30-26 18" fill="#7a4a2a" stroke="#d9a441" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M60 20c-28 0-42 18-42 46v20c0 26 18 44 42 44s42-18 42-44V66c0-28-14-46-42-46z" fill="#8a5632" stroke="#d9a441" stroke-width="3"/>
+      <path d="M60 78c-16 0-26 14-26 28 0 14 10 22 26 22s26-8 26-22c0-14-10-28-26-28z" fill="#f3dcb6"/>
+      <g fill="none" stroke="#c49a6c" stroke-width="2" stroke-linecap="round"><path d="M47 96l4 4 4-4M65 96l4 4 4-4M56 108l4 4 4-4"/></g>
+      <path d="M20 84c-8 10-8 26 4 36M100 84c8 10 8 26-4 36" fill="none" stroke="#6b3d20" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="42" cy="54" r="17" fill="#fbeedd" stroke="#d9a441" stroke-width="3"/><circle cx="78" cy="54" r="17" fill="#fbeedd" stroke="#d9a441" stroke-width="3"/>
+      <circle cx="44" cy="56" r="7" fill="#2a0812"/><circle cx="76" cy="56" r="7" fill="#2a0812"/><circle cx="46" cy="53" r="2.2" fill="#fff"/><circle cx="78" cy="53" r="2.2" fill="#fff"/>
+      <rect class="lid" x="25" y="37" width="34" height="34" rx="17" fill="#8a5632"/><rect class="lid" x="61" y="37" width="34" height="34" rx="17" fill="#8a5632"/>
+      <path class="beak" d="M54 64h12l-6 11z" fill="#ffb347" stroke="#a8761f" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M48 82l-10-6v12zM72 82l10-6v12z" fill="#c8102e"/><circle cx="60" cy="82" r="4" fill="#e8364f"/>
+    </svg><span class="ckdots" id="ckDots" hidden>…</span></div>
+    <div id="ckCap" aria-live="polite"></div>
+    <div id="ckHer"></div>
+  </div>
+  <div class="ckfoot">
+    <div id="ckReplies"></div>
+    <div class="ckrow"><button class="big b-sun" id="ckMic"><span class="mic">🎤</span><span>Hold to talk</span></button><button class="big b-white" id="ckType" hidden>⌨️ Type</button></div>
+    <div id="ckBox" hidden><input id="ckIn" type="text" enterkeyhint="send" autocomplete="off" placeholder="Type here…" aria-label="Type to your coach"><button class="big b-sun" id="ckSend">Send</button></div>
+  </div>
+</section>
+
 <!-- ================= STICKER BOOK ================= -->
 <style>
 #book{min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#3d0d1a,var(--deep2) 70%);color:var(--cream)}
@@ -501,7 +561,7 @@ function loop(){
   drawSky(now);raf=requestAnimationFrame(loop)}
 
 function say(a,b=''){const m=$('#msg');if(m.textContent!==a){m.textContent=a;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}$('#sub').textContent=b}
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
+function show(id){if(id!=='coach')coachOff();for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;scrollTo(0,0)}
 function goHome(){stageReset();watchStop();stageStop();if(take)stopTake(true);if(M.mode==='warm')warmStop();if(M.mode==='prac')pracStop();if(M.mode==='kara'){karaClear();karaStopRec(true);KB.state='idle';window.__kara=null}if(M.mode==='game'&&G.caught)logHist({a:'Catch the Star',r:`${G.caught} caught`});
   M.mode=null;clearTimeout(winT);$('#au').pause();clearTimeout(G.timer);clearTimeout(R.timer);songClear();stopMic();$('#win').hidden=true;show('home');showStars()}
 let winT=0;
@@ -519,7 +579,7 @@ function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(x.incl
   if(CC.pending){CC.pending=false;CC.count++;CC.closed=true;const w=$('#win');w.classList.remove('closed');void w.offsetWidth;w.classList.add('closed');onCurtainCall()}else curtainsOpen()}
 function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;stageReset();const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('nb'))return notesPlay(+w.slice(2));if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='pagain')pracStart();else if(w==='sing')singBack();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
-  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
+  else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='coach')coachOpen(SHOW&&SHOW.r&&SHOW.r.mel?'kara':'sing');else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
 $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
 // 🫧 My notes: her Sing Along take as bubbles in time order. Gold = steady, wiggly = wobbly, arrows = aim a little higher/lower
 // (against her own note grid). Tap one to hear it; the ringed one is the note Practise it! works on.
@@ -591,7 +651,7 @@ function stopTake(silent){if(!take)return;const t=take;take=null;
   const pa=analyze(res);logHist({a:'Sing Along',r:`${Math.round(st.inTune*100)}% in tune${pa&&pa.pitch.lvl?', '+pa.pitch.lvl:''}`,lo:st.lo,hi:st.hi});
   const card=takeCard(res);res.card=card;
   addStars(st.stars);chime();burst(40);showTake(res,null,bp);keepTake('sing',res,bp);
-  curtainCall(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['notes','🫧 My notes','b-white'],['again','Encore!','b-red'],['home','Take a bow','b-white']],cardHtml(card))}
+  curtainCall(st.stars,['','Great start!','Nice singing!','Superstar!'][st.stars],'',[...(t.rec?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],['notes','🫧 My notes','b-white'],...(coachReady()?[['coach','🦉 Talk to my coach','b-sun']]:[]),['again','Encore!','b-red'],['home','Take a bow','b-white']],cardHtml(card))}
 // stops a MediaRecorder and resolves with the take's audio as a Blob (null if there is none); it also becomes the grown-ups' "Last take" audio
 function recDone(r,ch){return new Promise(res=>{r.onstop=()=>{let b=null;try{if(ch.length){b=new Blob(ch,{type:r.mimeType||'audio/mp4'});if(lastAudio)URL.revokeObjectURL(lastAudio);lastAudio=URL.createObjectURL(b);au.src=lastAudio}}catch(e){}res(b)};try{r.stop()}catch(e){res(null)}})}
 // tests: finish a Sing Along take from given pitch points, as if she had sung them
@@ -703,7 +763,7 @@ async function shelfOpen(){stageReset();if(take||RP.on)return;stageStop();au.pau
     `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Take a bow</button>`;$('#win').hidden=false}
 function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
-  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
+  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),...(coachReady()?[['coach','🦉 Talk to my coach','b-sun']]:[]),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
 
 // ---------- 🎯 Practise it! ----------
 // A short drill on the one note practicePick chose: hear it (her own good version if she has one, else the piano), think it (quiet),
@@ -1005,7 +1065,7 @@ function karaFinish(early){if(KB.state!=='play'&&KB.state!=='count')return;karaC
   const mm=r.pts.filter(p=>p.m!=null).map(p=>Math.round(p.m)).sort((a,b)=>a-b);
   logHist({a:'Karaoke',r:`${g.n}: ${ks.hits}/${ks.N} notes${ks.pitch.lvl?', '+ks.pitch.lvl:''}${early?' (stopped early)':''}`,lo:mm[Math.floor(mm.length*.03)],hi:mm[Math.floor(mm.length*.97)]});
   say('Ta-da!','');addStars(c.stars);chime();burst(60);const bp=tk.bp||Promise.resolve(null);r.e=g.e;showTake(r,null,bp);keepTake('kara',r,bp);
-  curtainCall(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],['again','Encore!','b-red'],['ksongs','Songs','b-white'],['home','Take a bow','b-white']],cardHtml(c))}
+  curtainCall(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],...(coachReady()?[['coach','🦉 Talk to my coach','b-sun']]:[]),['again','Encore!','b-red'],['ksongs','Songs','b-white'],['home','Take a bow','b-white']],cardHtml(c))}
 function drawKara(g,now,light){
   const st=KB.state==='play'?(now-KB.t0)/1000:KB.state==='count'?(now-KB.t0)/1000:KB.state==='done'?KB.end:0,N=KB.notes;if(!N.length)return false;
   const ms=N.map(n=>n.m),lo=Math.min(...ms),hi=Math.max(...ms),span=Math.max(W<600?10:12,hi-lo+5),bot=(lo+hi)/2-span/2,top=H*.2,usable=H*.56,y=m=>top+usable*(1-(m-bot)/span);
@@ -1633,8 +1693,6 @@ The app's own words (use them the way she knows them)
 - Home is a theater stage. Her activities: Audition finds her range and song key; Vocal Warm-up is breathing, a bee hum, motorboat lips and a rocket slide; Spotlight is free singing where a bird in a top hat flies with her voice and she can record a take; Catch the Star: hear a note, sing it back and hold it; Rehearsal: the app plays a short phrase of a song and she sings it back, then the bird replays her notes over the bubbles; Showtime! is karaoke: the whole song plays and she sings along as notes scroll past; Practise it is a drill on one shaky note: hear it, think it, sing it; My notes shows her take as bubbles; the Playbill is her sticker book (every few stars earns a sticker); Backstage is the grown-ups' room.
 - Her home note is the note her songs feel at home on; her key is the family of notes that belong with it. Her range is from her lowest to her highest comfortable note.
 - After a take she sees a report card with up to two things that went well and one "Try this next". Went-well pictures: 🎯 notes right on; 🏠 the song stayed in its home key; 🏹 landed right in the middle of her notes; 🕯️ held notes nice and steady; 🐸 hopped right onto her notes; 🎤 brave singing. Try-this-next pictures: 👂 some notes wandered outside her key, listen then sing that part slowly; 🎈 she sank a little flat over the song, take a big balloon breath and think up high; 🤫 she climbed a little sharp, sing softer like telling a secret; 🐸 she scooped up into notes, hop right onto each note like a frog onto a lily pad; 🕯️ notes wobbled, hold each one still like a candle flame (or keep your air going to the end of the note); 🏹 pitchy, notes settled a little off their middle, aim for the middle like an arrow at a bullseye; 🦉 she landed off and then slid onto notes, hear each note in her head first, then land right on it; 🚀 try a new song. A named practice note means one held note was a little low, a little high, wobbly, or landed off then slid.`;
-function coachSay(s){} // Task 3 speaks each sentence; a no-op until then
-async function coachQuiet(){} // Task 3: resolves when the coach has finished speaking (before play_notes plays)
 const coachNoDigits=s=>String(s).replace(/\d+(?:[.,:]\d+)*/g,'').replace(/[ \t]{2,}/g,' ').replace(/ ([.,!?])/g,'$1').trim();
 const CK={msgs:[],run:0,busy:false,state:'idle',caption:'',replies:[],from:'home',S:null,ctx:'',err:'',turns:0,log:[],pend:[],flag:null,ctl:null,snap:null};window.__coach=CK;
 const COACH_TOOLS=[
@@ -1736,7 +1794,7 @@ async function coachTurn(text){if(CK.busy)coachStop();
   CK.msgs.push({role:'user',content:[...CK.pend,{type:'text',text:String(text||'').slice(0,2000)||'…'}]});CK.pend=[];CK.turns++;
   try{if(!CK.ctx){const x=await coachContext(CK.from,CK.S);if(!live())return;CK.ctx=x}
     for(let loop=0;loop<5;loop++){const r=await coachStream(live);if(!live())return;
-      if(r.stop==='refusal'){coachBack();CK.caption="Let's try that another way!";coachSay(CK.caption);CK.state='idle';return}
+      if(r.stop==='refusal'){coachBack();coachHush();CK.caption="Let's try that another way!";coachSay(CK.caption);CK.state='idle';return}
       CK.msgs.push({role:'assistant',content:r.content.length?r.content.map(b=>{const o={...b};delete o._bad;delete o._j;return o}):[{type:'text',text:'…'}]});
       const uses=r.content.filter(b=>b.type==='tool_use');if(!uses.length)break;
       // every tool_use needs a result next turn, even when the reply was cut off (max_tokens) and stopped for another reason
@@ -1749,6 +1807,77 @@ async function coachTurn(text){if(CK.busy)coachStop();
   catch(e){if(!live())return;coachBack();coachErr(e.status??null,e.message||String(e))}
   finally{if(live()){CK.busy=false;CK.ctl=null}}}
 window.coachTurn=coachTurn;window.coachContext=coachContext;window.coachReset=coachReset;window.coachStop=coachStop;
+// ---------- Vocal Coach screen: speech out (a queue, one sentence at a time, captioned as it is spoken), hold-to-talk in, typed fallback ----------
+// Every queued sentence carries the CK.run it came from; coachHush() (her mic press, ✕, a new turn) drops the queue and cancels speech,
+// so an old reply is never spoken or captioned after a new turn starts. Without speechSynthesis each caption stays up for a reading time.
+const SAY={q:[],on:false,gen:0,wait:[],voice:undefined};
+function coachVoice(){if(SAY.voice!==undefined&&SAY.voice)return SAY.voice;const ss=window.speechSynthesis;let v=null;
+  try{const V=(ss.getVoices()||[]).filter(x=>/^en[-_]/i.test(x.lang||''));const fine=x=>/enhanced|premium|neural|natural/i.test(x.name||'');
+    v=V.find(x=>/en[-_]US/i.test(x.lang)&&fine(x))||V.find(fine)||V.find(x=>/en[-_]US/i.test(x.lang)&&x.localService)||V.find(x=>/en[-_]US/i.test(x.lang))||V[0]||null}catch(e){}
+  return SAY.voice=v}
+function coachCap(t){const c=$('#ckCap');if(c&&c.textContent!==t)c.textContent=t}
+function coachSay(s){const t=coachNoDigits(s);if(!t)return;SAY.q.push({t,run:CK.run});coachPump()}
+function coachPump(){if(SAY.on)return;let it;while((it=SAY.q.shift())&&it.run!==CK.run);
+  if(!it){const w=SAY.wait;SAY.wait=[];w.forEach(f=>f());return}
+  SAY.on=true;const g=SAY.gen,ss=window.speechSynthesis;if(ckOpen)coachCap(it.t);
+  const est=Math.max(1200,it.t.length*75);muteUntil=Math.max(muteUntil,performance.now()+est+300);
+  let done=false;const next=()=>{if(done||g!==SAY.gen)return;done=true;clearTimeout(dog);SAY.on=false;muteUntil=Math.max(muteUntil,performance.now()+300);coachPump()};
+  // a watchdog, because iOS sometimes never fires onend
+  const dog=setTimeout(next,ss?est*2+3000:est+600);
+  if(!ss)return;
+  try{const u=new SpeechSynthesisUtterance(it.t);u.lang='en-US';u.rate=.95;const v=coachVoice();if(v)u.voice=v;u.onend=next;u.onerror=next;ss.speak(u)}catch(e){next()}}
+function coachHush(){SAY.gen++;SAY.q=[];SAY.on=false;try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}const w=SAY.wait;SAY.wait=[];w.forEach(f=>f())}
+// resolves once queued speech has finished (play_notes waits for it, so notes never play over the coach's voice)
+function coachQuiet(){return SAY.on||SAY.q.length?new Promise(r=>SAY.wait.push(r)):Promise.resolve()}
+var ckOpen=false;let ckUiT=0,ckRec=null,ckSR=false,ckRepK='',ckHerT=0;
+const coachSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition||null;
+function coachOpen(from){if(!coachReady())return;const S=from==='home'?null:SHOW;
+  if(from!=='home')goHome();
+  coachReset(from,S);show('coach');ckOpen=true;coachHush();coachCap('');coachHer('');ckRepK='';$('#ckReplies').innerHTML='';
+  ckSR=!!coachSR();$('#ckBox').hidden=true;$('#ckIn').value='';coachUI();clearInterval(ckUiT);ckUiT=setInterval(coachUI,150);
+  // iOS only lets speech start from a tap: an empty utterance now unlocks it for the reply that arrives later
+  try{const ss=window.speechSynthesis;if(ss){const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}}catch(e){}
+  const who=coachCfg().name||'She';
+  coachTurn(`(${who} just opened the coach from ${from==='sing'?'her Spotlight report card':from==='kara'?'her Showtime! report card':'the Home screen'}.)`)}
+// leaving the screen any way (✕, goHome, any show()) stops the coach: no more speech, the request is aborted
+function coachOff(){if(!ckOpen)return;ckOpen=false;clearInterval(ckUiT);coachListenAbort();coachHush();coachStop()}
+function coachClose(){coachOff();goHome()}
+function coachHer(t){clearTimeout(ckHerT);const h=$('#ckHer');if(h)h.textContent=t}
+function coachUI(){if(!ckOpen)return;const talking=SAY.on,listen=!!ckRec,think=CK.busy&&!talking&&!listen;
+  const o=$('#ckOwl');o.classList.toggle('talk',talking);o.classList.toggle('think',think);o.classList.toggle('listen',listen);$('#ckDots').hidden=!think;
+  if(CK.state==='resting'&&!talking&&!CK.busy&&$('#ckCap').textContent!=="Your coach needs a little rest. Let's sing instead!"){coachCap("Your coach needs a little rest. Let's sing instead!")}
+  $('#ckMic').hidden=!ckSR||CK.state==='resting';$('#ckType').hidden=ckSR||CK.state==='resting';if(CK.state==='resting')$('#ckBox').hidden=true;
+  const R=CK.busy||listen||CK.state==='resting'?[]:CK.replies,k=R.join('\n');
+  if(k!==ckRepK){ckRepK=k;$('#ckReplies').innerHTML=R.map(r=>`<button class="big b-white ckr">${esc(r)}</button>`).join('')}}
+// her words (spoken, tapped or typed) start a new turn; anything the coach was saying stops first
+function coachSend(t){t=String(t||'').trim();if(!t||!ckOpen)return;coachHush();coachHer(`“${t}”`);ckHerT=setTimeout(()=>coachHer(''),4000);
+  CK.replies=[];coachUI();coachTurn(t).then(coachUI)}
+function coachFallback(){ckSR=false;coachUI();coachCap('Tap a button, or type to me!')}
+function coachListenStart(){const SR=coachSR();if(!ckOpen||!ckSR||!SR||ckRec||CK.state==='resting')return;
+  coachHush();coachStop();coachCap('');
+  let rec;try{rec=new SR()}catch(e){return coachFallback()}
+  ckRec=rec;rec.lang='en-US';rec.interimResults=true;rec.continuous=true;rec.__txt='';rec.__fail=false;
+  rec.onresult=e=>{let fin='',mid='';for(let i=0;i<e.results.length;i++){const r=e.results[i];const t=r&&r[0]?r[0].transcript:'';if(r.isFinal)fin+=t;else mid+=t}
+    rec.__txt=(fin+' '+mid).trim();if(ckRec===rec)coachHer(rec.__txt)};
+  rec.onerror=e=>{const er=e&&e.error;if(er!=='no-speech'&&er!=='aborted')rec.__fail=true};
+  rec.onend=()=>{const mine=ckRec===rec;if(mine)ckRec=null;$('#ckMic').classList.remove('on');if(!mine||rec.__abort)return;
+    if(rec.__fail)return coachFallback();
+    const t=rec.__txt.trim();if(!t){coachHer('');coachSay("I didn't catch that. Try again!");return}coachSend(t)};
+  $('#ckMic').classList.add('on');coachHer('…');coachUI();
+  try{rec.start()}catch(e){ckRec=null;$('#ckMic').classList.remove('on');coachFallback()}}
+function coachListenEnd(){const r=ckRec;if(r)try{r.stop()}catch(e){}}
+function coachListenAbort(){const r=ckRec;ckRec=null;$('#ckMic').classList.remove('on');if(r){r.__abort=true;try{r.abort()}catch(e){}}}
+{const m=$('#ckMic');
+  m.addEventListener('pointerdown',e=>{e.preventDefault();try{m.setPointerCapture(e.pointerId)}catch(x){}coachListenStart()});
+  for(const ev of['pointerup','pointercancel','pointerleave'])m.addEventListener(ev,coachListenEnd);
+  m.addEventListener('contextmenu',e=>e.preventDefault())}
+$('#ckReplies').addEventListener('click',e=>{const b=e.target.closest('.ckr');if(b)coachSend(b.textContent)});
+$('#ckType').addEventListener('click',()=>{$('#ckBox').hidden=false;$('#ckIn').focus()});
+$('#ckSend').addEventListener('click',()=>{const i=$('#ckIn');const t=i.value;i.value='';coachSend(t)});
+$('#ckIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ckSend').click()}});
+$('#ckX').addEventListener('click',coachClose);
+$('#coachBtn').addEventListener('click',()=>coachOpen('home'));
+window.coachOpen=coachOpen;window.coachClose=coachClose;
 // Backup and restore (grown-ups' room): every pc.* key goes into one JSON file, {app:'pitch-coach',v:1,saved,data:{key:value}}.
 // Generic over keys, so anything added later (warm-ups, streaks) is backed up too. Restore replaces all pc.* keys.
 const BK_KEY=/^[A-Za-z][\w.-]{0,40}$/;
