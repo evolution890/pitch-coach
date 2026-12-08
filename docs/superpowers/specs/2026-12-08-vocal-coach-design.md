@@ -19,7 +19,7 @@ Justin wants AI feedback on Piper's recordings that is professional, constructiv
 
 - **Claude's API does not accept audio** (Dec 2026: text, images and PDFs only). The coach reads what the app measured. It never hears her voice. It must be honest about that ("I can't hear how your voice sounds, but I can see your notes").
 - Audio-capable models from other companies would mean uploading Piper's singing. Rejected: the brief's "audio never leaves the device" stays true for her **singing**.
-- **Her spoken words do leave the iPad:** Safari's speech recognition sends speech to Apple, and the text goes to Anthropic. Justin accepted this trade-off in the conversation (nobody objected when it was laid out). Saved takes and recordings stay local.
+- **Her spoken words do leave the iPad:** Safari's speech recognition sends speech to Apple, and the text goes to Anthropic. Justin confirmed this trade-off is OK (2026-12-08). Saved takes and recordings stay local.
 - The site is public, static and one file. The key must never be in the repo or the backup file.
 - **Speech recognition in Home Screen web apps on iOS has a history of failing** (WebKit bugs and Apple forum reports for `webkitSpeechRecognition` in standalone web apps). The design must work without it (see Fallback), and the first iPad check is whether it works there.
 
@@ -82,7 +82,7 @@ Actions 1–2 happen inside the coach screen. Actions 3–4 leave it, so the app
 - Stays on singing, music, voices, performing and theater. Gently steers back from anything else. Never asks for personal information.
 - Honest about its limits: it sees her notes, not the sound of her voice.
 - Voice care: if she says her throat hurts or feels scratchy, tell her to stop, rest, have water and tell a grown-up. No medical advice.
-- If she says something worrying (sad, hurt, unsafe), respond kindly, suggest telling a grown-up she trusts, and mark the turn as flagged for Justin.
+- If she says something worrying (sad, hurt, unsafe), respond kindly, suggest telling a grown-up she trusts, and flag the turn (Justin decided, 2026-12-08): the chat then ends with a gentle "Let's go find a grown-up to talk to" card, and the coach stays paused (sleeping owl) until a grown-up opens Backstage, where the flagged turn is shown at the top of the Vocal Coach section. Throat pain is handled the same way. No marker on Home.
 - Song suggestions come from the app's song list; never quotes copyrighted lyrics.
 - Uses show actions when sound would teach better than words, and asks before leaving the coach screen.
 
