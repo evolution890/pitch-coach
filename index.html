@@ -775,9 +775,11 @@ async function shelfOpen(){stageReset();if(take||RP.on)return;stageStop();au.pau
   const back=M.mode==='kara'?['ksongs','Songs']:['close','Back'];
   $('#winRow').innerHTML=(SHELF.length?`<div class="songs">${SHELF.map(t=>`<button class="big b-white songb" data-w="tk${t.id}"><span class="e">${esc(t.e)}</span><span>${esc(t.name)}</span><small>${stars3(t.stars)}</small><span class="when">${esc(whenWord(t.id))}</span></button>`).join('')}</div>`:'')+
     `<button class="big b-white" data-w="${back[0]}">${back[1]}</button><button class="big b-white" data-w="home">Take a bow</button>`;$('#win').hidden=false}
-function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();const blob=tkBlob(t);showTake(tkTake(t),blob);
+function shelfShow(id){const t=SHELF.find(x=>x.id===id);if(!t)return shelfOpen();winCard(...shelfCard(t))}
+// a saved take's card (My recordings, and Practise it! started by the coach): SHOW and the Hear me audio are set, the winCard arguments returned
+function shelfCard(t){const blob=tkBlob(t);showTake(tkTake(t),blob);
   au.pause();if(shelfUrl)URL.revokeObjectURL(shelfUrl);shelfUrl=null;if(blob){shelfUrl=URL.createObjectURL(blob);au.src=shelfUrl}else au.removeAttribute('src');
-  winCard(t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),...coachTalkBtn(),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))})))}
+  return[t.stars,`${t.e} ${t.name}`,whenWord(t.id),[...coachCardBtns(),...(blob?[['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun']]:[]),['watch','👀 Watch me!','b-sky'],...(t.kind==='sing'?[['notes','🫧 My notes','b-white']]:[]),...coachTalkBtn(),['shelf','🎙️ More','b-white'],['home','Take a bow','b-white']],cardHtml(Object.assign({},t.card,{prac:t.kind==='sing'&&!!practicePick(tkTake(t))}))]}
 
 // ---------- 🎯 Practise it! ----------
 // A short drill on the one note practicePick chose: hear it (her own good version if she has one, else the piano), think it (quiet),
@@ -791,7 +793,7 @@ function singBack(){M.mode='sing';$('#stage').classList.remove('night');$('#titl
 function pracStart(){const S=SHOW;if(!S||take)return;const pk=practicePick(S.r);if(!pk)return;stageStop();au.pause();watchStop();pracClear();$('#win').hidden=true;
   M.mode='prac';$('#title').textContent='Practise it!';$('#ctl').innerHTML=CTL.prac;$('#pnext').onclick=pracSkip;$('#pquit').onclick=pracQuit;
   Object.assign(PR,{step:'note',state:'idle',k:pk.k,nb:pk.nb,model:pk.model,why:pk.why,tries:0,hits:0,lit:[false,false,false],ptries:0,plit:[],hint:null,hold:0,off:0});lastY=null;fx.length=0;pracHear()}
-function pracQuit(){pracStop();singBack();if(WCR)winCard(...WCR)}
+function pracQuit(){if(CKA)return coachReturn();pracStop();singBack();if(WCR)winCard(...WCR)}
 function pracSkip(){if(M.mode!=='prac'||PR.state==='done')return;pracClear();if(PR.step==='note'&&PR.nb.length>=2)pracPattern();else pracDone()}
 // plays her own good version of this note (or the piano) and then goes on to "think it"
 async function pracHear(){const run=PR.run,live=()=>run===PR.run&&M.mode==='prac';PR.state='hear';PR.hint=null;say('Listen…','');const S=SHOW,m=PR.model,d=m?Math.min(1.5,m.t1-m.t0):1.4;muteUntil=Math.max(muteUntil,performance.now()+(d+.4)*1000);
@@ -816,7 +818,7 @@ function pracPatEnd(){PR.ptries++;const all=PR.plit.length&&PR.plit.every(Boolea
   pAt(1300,()=>{if(all||PR.ptries>=2)pracDone();else pracPatRound()})}
 function pracDone(){pracClear();PR.state='done';PR.step='done';const why={low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly',hunt:'landed off'}[PR.why],pl=PR.plit.filter(Boolean).length;
   addStars(1);logHist({a:'Practise it',r:`${nm(PR.k)} (${why}): ${PR.hits} of 3 hits${PR.ptries?`, notes ${pl} of ${PR.nb.length}`:''}`});burst(50);
-  curtainCall(1,PR.hits?'That note is getting stronger!':'Great practice!','',[['pagain','Encore!','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 '+NAMES.sing,'b-sky'],['home','Take a bow','b-white']])}
+  curtainCall(1,PR.hits?'That note is getting stronger!':'Great practice!','',[...coachEndBtns(),['pagain','Encore!','b-red'],['notes','🫧 My notes','b-white'],['sing','🐦 '+NAMES.sing,'b-sky'],['home','Take a bow','b-white']])}
 function drawPrac(g,now,light){const tol=SONG_TOL[store.get('diff','easy')],pat=PR.step==='pat',ms=pat?PR.nb:[PR.k],center=(Math.min(...ms)+Math.max(...ms))/2,span=Math.max(W<600?10:12,Math.max(...ms)-Math.min(...ms)+6),bot=center-span/2,top=H*.22,usable=H*.72,y=m=>top+usable*(1-(m-bot)/span),br=Math.max(20,Math.min(34,W*.035)),patX=i=>W*(.25+.5*i/Math.max(1,PR.nb.length-1)),tg=pat?PR.nb[Math.min(PR.pi,PR.nb.length-1)]:PR.k,
     // in the pattern step the bird flies along the bubbles, left to right, to the one she is singing; with one note it stays put
     tx=pat?patX(Math.min(PR.pi,PR.nb.length-1)):birdX(),bx=(PR.bx==null||!pat||PR.bx===undefined)?tx:PR.bx+(tx-PR.bx)*Math.min(1,(now-(PR.bt||now))/160),
@@ -946,7 +948,7 @@ function phraseNext(){if(M.mode!=='song')return;const g=SG.g,id=songId(g,SG.song
   SG.state='done';SG.notes=[];songBtns(false);const tot=g.p.length,n=SG.caught>=tot?3:SG.caught*2>=tot?2:1,best=store.get('songs',{});
   if(n>(best[id]||0)){best[id]=n;store.set('songs',best)}logHist({a:'Echo Songs',r:`${g.n}: ${SG.caught}/${tot} phrases`});
   say('Ta-da!','');addStars(n);chime();burst(60);
-  curtainCall(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[...coachCardBtns(),['again','Encore!','b-red'],['songs','Songs','b-sun'],['home','Take a bow','b-white']])}
+  curtainCall(n,['','Nice try!','Great singing!','Superstar!'][n],`You sang ${g.n}!`,[...coachEndBtns(),['again','Encore!','b-red'],['songs','Songs','b-sun'],['home','Take a bow','b-white']])}
 // Words: one cell per note. Saved text spells the alignment out: "cas-tle" = two notes, "cloud_" = held one more note, "How~I" = two words on one note.
 // Plain words (an imported lyric line, or typed with no marks) are split by a syllable guess once, then saved spelled out, so playback never guesses.
 function sylCount(w){w=w.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z']/g,'');let x=0;
@@ -1079,7 +1081,7 @@ function karaFinish(early){if(KB.state!=='play'&&KB.state!=='count')return;karaC
   const mm=r.pts.filter(p=>p.m!=null).map(p=>Math.round(p.m)).sort((a,b)=>a-b);
   logHist({a:'Karaoke',r:`${g.n}: ${ks.hits}/${ks.N} notes${ks.pitch.lvl?', '+ks.pitch.lvl:''}${early?' (stopped early)':''}`,lo:mm[Math.floor(mm.length*.03)],hi:mm[Math.floor(mm.length*.97)]});
   say('Ta-da!','');addStars(c.stars);chime();burst(60);const bp=tk.bp||Promise.resolve(null);r.e=g.e;showTake(r,null,bp);keepTake('kara',r,bp);
-  curtainCall(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[...coachCardBtns(),['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],...coachTalkBtn(),['again','Encore!','b-red'],['ksongs','Songs','b-white'],['home','Take a bow','b-white']],cardHtml(c))}
+  curtainCall(c.stars,['','Nice singing!','Great singing!','Superstar!'][c.stars],`You sang ${g.n}!`,[...coachEndBtns(),['hear','▶ Hear me!','b-sky'],['stage','✨ On stage!','b-sun'],['watch','👀 Watch me!','b-sky'],...coachTalkBtn(),['again','Encore!','b-red'],['ksongs','Songs','b-white'],['home','Take a bow','b-white']],cardHtml(c))}
 function drawKara(g,now,light){
   const st=KB.state==='play'?(now-KB.t0)/1000:KB.state==='count'?(now-KB.t0)/1000:KB.state==='done'?KB.end:0,N=KB.notes;if(!N.length)return false;
   const ms=N.map(n=>n.m),lo=Math.min(...ms),hi=Math.max(...ms),span=Math.max(W<600?10:12,hi-lo+5),bot=(lo+hi)/2-span/2,top=H*.2,usable=H*.56,y=m=>top+usable*(1-(m-bot)/span);
@@ -1184,7 +1186,7 @@ function warmDone(){warmClear();WU.state='done';WU.k=null;$('#wnext').hidden=tru
   const done=WSTEPS.filter(s=>!L.skipped.includes(s.k));
   logHist({a:'Warm-ups',r:`${L.breaths} breaths${L.blew?` (${L.blew} heard)`:''}, hum ${L.hum?'held':'tried'}${L.boat?`, motorboat ×${L.boat}`:''}${L.slides?`, slides ×${L.slides} (${L.lit}/5 stars)`:''}${L.skipped.length?', skipped '+L.skipped.join('/'):''}`,lo,hi});
   addStars(1);chime();burst(50);
-  curtainCall('★','Voice warmed up!','',[...coachCardBtns(),['songs2',NAMES.song,'b-sun'],['again','Encore!','b-white'],['home','Take a bow','b-white']],
+  curtainCall('★','Voice warmed up!','',[...coachEndBtns(),['songs2',NAMES.song,'b-sun'],['again','Encore!','b-white'],['home','Take a bow','b-white']],
     `<div class="rc">${(done.length?done:[{e:'🎤',g:'Ready to sing'}]).map(s=>`<div class="rc-good"><span class="e">${s.e}</span><span>${s.g}</span></div>`).join('')}</div>`)}
 function fxDraw(g){for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life-=.016;if(p.life<=0){fx.splice(i,1);continue}g.globalAlpha=Math.max(0,p.life);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}g.globalAlpha=1}
 function flowerPic(g,x,y,r,open){g.save();g.translate(x,y);g.strokeStyle='#2f9e57';g.lineWidth=r*.22;g.lineCap='round';g.beginPath();g.moveTo(0,r*.6);g.lineTo(0,r*3.2);g.stroke();
@@ -1722,6 +1724,7 @@ Your tools
 - show_replies: end every reply by calling show_replies with two or three short things she might want to say next, from her point of view, each at most five words and with no digits, such as "Show me!", "Why?", "What's a key?", "Let's sing!".
 - flag: only for the safety cases above.
 - open_activity takes her to Rehearsal or Showtime! with one of the songs in her song list (use its name), to Catch the Star, or to Vocal Warm-up. Ask her in words first and call it when she says yes; the app then shows a big "Let's go!" button for her to tap, and you hear whether she went. When she comes back you get a note in brackets saying how it went: praise something real from it and talk about it with her.
+- start_practise starts Practise it! on the shaky note of one of her saved Spotlight takes (use its take id, or "current" for the take on her card). Ask her first the same way; the app shows the big button, and you hear how the drill went when she comes back.
 - You can play her own saved takes with play_my_take, using the take ids and the held-note times in the facts ("current" is the take on her card). Ask her first in words ("Want to hear that note?"), then call the tool when she says yes; the app shows its own big button for her to confirm. Keep each clip short.
 
 The app's own words (use them the way she knows them)
@@ -1747,7 +1750,9 @@ const COACH_TOOLS=[
   {name:'play_my_take',description:'Play part of one of her saved takes (her own voice) so she can hear something you are talking about, e.g. the shaky note. Use the take ids from the context and the held-note times; keep it short.',strict:true,
    input_schema:{type:'object',additionalProperties:false,required:['take','start_s','length_s'],properties:{take:{type:'string',description:'A take id from the context, or "current" for the take on her card.'},start_s:{type:'number',description:'Seconds from the start of the take.'},length_s:{type:'number',description:'How long to play, from 0.5 to 6 seconds.'}}}},
   {name:'open_activity',description:'Offer to take her to another part of the app: Rehearsal or Showtime! with one of her songs, Catch the Star, or Vocal Warm-up. Ask her in words first. The app shows her a big "Let\'s go!" button; you hear what she chose, and when she comes back you hear how it went.',strict:true,
-   input_schema:{type:'object',additionalProperties:false,required:['kind','song'],properties:{kind:{type:'string',enum:['rehearsal','showtime','catch_star','warmup']},song:{type:'string',description:'For rehearsal and showtime: a song name from her song list. Empty "" for catch_star and warmup.'}}}}];
+   input_schema:{type:'object',additionalProperties:false,required:['kind','song'],properties:{kind:{type:'string',enum:['rehearsal','showtime','catch_star','warmup']},song:{type:'string',description:'For rehearsal and showtime: a song name from her song list. Empty "" for catch_star and warmup.'}}}},
+  {name:'start_practise',description:'Offer Practise it! (hear it, think it, sing it) on the shaky note of one of her saved Spotlight takes. Ask her in words first. The app shows her a big "Let\'s go!" button; you hear what she chose, and when she comes back you hear how it went.',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['take'],properties:{take:{type:'string',description:'A Spotlight take id from the context, or "current" for the take on her card.'}}}}];
 // open_activity: what each kind opens (the picture and theater name on the confirm), and a forgiving song-name match
 const CK_ACT={rehearsal:{mode:'song',e:'🎵',song:true},showtime:{mode:'kara',e:'🎤',song:true},catch_star:{mode:'game',e:'⭐'},warmup:{mode:'warm',e:'🌸'}};
 function coachSongFind(q){const f=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/['’‘]/g,'').replace(/[^a-z0-9]+/g,'');const n=f(q),L=songList().map(g=>f(g.n));if(n.length<3)return -1;
@@ -1864,6 +1869,12 @@ async function coachTool(u,live){const res=(txt,err)=>({type:'tool_result',tool_
     const g=ix!=null?songList()[ix]:null;
     CK.go={kind:k,...(g?{i:ix,song:g.n}:{}),label:coachNoDigits(`${A.e} ${NAMES[A.mode]}${g?': '+g.n:''}`)};
     return{term:true,res:res('Asked her. You will hear what she chose.')}}
+  if(u.name==='start_practise'){const t=await coachFindTake(i.take);
+    if(!t||t._S&&t._S.id==null)return{term:false,res:res(`Take ${String(i.take||'').slice(0,40)} not found${t?' among her saved takes':''}: use a saved Spotlight take id from the facts.`,true)};
+    if(t.kind!=='sing')return{term:false,res:res('That is not a Spotlight take: Practise it! works on saved Spotlight takes only.',true)};
+    if(!practicePick(tkTake(t)))return{term:false,res:res('That take has no note to practise: every held note was steady. Praise it instead.',true)};
+    CK.go={kind:'prac',take:t,label:coachNoDigits(`🎯 Practise it!: ${t.e||''} ${t.name||'My song'}`).replace(/\s+/g,' ')};
+    return{term:true,res:res('Asked her. You will hear what she chose.')}}
   return{term:false,res:res(`Unknown tool ${u.name}`,true)}}
 async function coachTurn(text){if(CK.busy)coachStop();
   const run=++CK.run,live=()=>run===CK.run;
@@ -1926,10 +1937,22 @@ function coachScreen(){show('coach');ckOpen=true;coachHush();coachCap('');coachH
 // Let's go! (her tap): the chat is saved and parked in CKA, then the activity starts. Nothing is sent while she is away.
 async function coachGo(){const g=CK.go;if(!g||CK.busy||!ckOpen)return;coachUnlock();CK.go=null;coachOff();
   CKA={msgs:CK.msgs.slice(),pend:CK.pend.slice(),turns:CK.turns,ctx:CK.ctx,lines:CK.lines.map(l=>({...l})),id:CK.id,from:CK.from,S:CK.S,said:CK.said,kind:g.kind,label:g.label,song:g.song||'',t0:Date.now()};
+  if(g.kind==='prac'){const t=g.take;await go('sing');if(!CKA||M.mode!=='sing')return;
+    // the take's own card (as in My recordings, with Back to coach) is where My notes → Back lands
+    WCR=shelfCard(t);SHOW.id=t.id;return pracStart()}
   const A=CK_ACT[g.kind];await go(A.mode);if(!CKA||M.mode!==A.mode)return;
   if(g.kind==='rehearsal')songStart(g.i);else if(g.kind==='showtime')karaStart(g.i)}
 // one plain line for the model about how the activity went (read before goHome clears the state)
-function coachResult(){const s=(n,w)=>`${n} ${w}${n===1?'':'s'}`,m=M.mode,A=CKA||{};
+// Finished runs (end cards shown while away, CKA.done) come first, then what is on screen now if she started again.
+function coachResult(){const A=CKA||{},d=A.done||[],c=coachNow();
+  if(!d.length)return c||`${A.label?A.label.replace(/^\S+ /,''):'The activity'}: stopped early.`;
+  if(!c||c===d[d.length-1])return d.join(' ');return`${d.join(' ')} Then she started again: ${c}`}
+// the state on screen now (null when nothing of the activity is on screen, e.g. back on the take's card after Practise it!)
+function coachNow(){const s=(n,w)=>`${n} ${w}${n===1?'':'s'}`,m=M.mode,A=CKA||{};
+  if(m==='prac'){const tr=Math.min(3,PR.tries+(PR.state==='rest'?1:0)),pl=PR.plit.filter(Boolean).length,pat=PR.ptries||PR.step==='pat'?`, the notes around it: ${pl} of ${PR.nb.length} lit`:'';
+    if(PR.state==='done')return`Practise it! on ${nm(PR.k)}: finished, sang it right on in ${PR.hits} of 3 tries${pat}.`;
+    return`Practise it! on ${nm(PR.k)}: stopped early, ${tr?`sang it right on in ${PR.hits} of ${tr} ${tr===1?'try':'tries'}${pat} so far`:'before her first try'}.`}
+  if(A.kind==='prac')return null;
   if(m==='song'){const g=SG.g;if(!g||['pick','idle'].includes(SG.state))return'Rehearsal: stopped early, at the song list.';const tot=g.p.length;
     if(SG.state==='done'){const st=SG.caught>=tot?3:SG.caught*2>=tot?2:1;return`Rehearsal of ${g.n}: finished, ${st} of 3 stars, caught ${SG.caught} of ${tot} phrases.`}
     return`Rehearsal of ${g.n}: stopped early, caught ${SG.caught} of ${tot} phrases so far.`}
@@ -1940,7 +1963,9 @@ function coachResult(){const s=(n,w)=>`${n} ${w}${n===1?'':'s'}`,m=M.mode,A=CKA|
   if(m==='warm'){const L=WU.log;if(!L)return'Vocal Warm-up: stopped early, before it started.';
     if(WU.state==='done'){const d=WSTEPS.filter(x=>!L.skipped.includes(x.k)).map(x=>x.g.toLowerCase());return`Vocal Warm-up: finished${d.length?', did '+d.join(', '):''}${L.skipped.length?', skipped '+L.skipped.join(', '):''}.`}
     return`Vocal Warm-up: stopped early. So far: ${s(L.breaths,'breath')}, the hum ${L.hum?'held':'not held yet'}, motorboat ${s(L.boat,'time')}, rocket slides ${s(L.slides,'time')} (${L.lit} of 5 stars).`}
-  return`${A.label?A.label.replace(/^\S+ /,''):'The activity'}: stopped early.`}
+  return null}
+// an end card while away: its result is kept (Encore! or Songs afterwards doesn't lose it), and Back to coach goes first
+function coachEndBtns(){const c=CKA&&coachNow();if(c)(CKA.done=CKA.done||[]).push(c);return coachCardBtns()}
 // Back to coach, the round back button or ✕ while away: the same chat comes back and hears the result. Asleep (minutes used, paused) shows the sleeping owl; off stays Home.
 function coachReturn(){const A=CKA;if(!A)return goHome();const result=coachResult();goHome();const md=coachMode();
   if(md==='off')return;if(md!=='ready')return coachSleepOpen(md);

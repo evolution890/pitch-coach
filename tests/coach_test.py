@@ -7,7 +7,8 @@ limits (daily minutes, turn cap, error line), flag (worry/throat pause, Backstag
 flag-early (a flag saved before the reply finishes: ✕, the mic, a cut stream), fallback-block (a mid-output fallback echoed correctly; tool inputs clamped),
 unlock (iOS audio unlock on the coach's taps),
 takes (take ids in the context and the play_my_take tool),
-go (open_activity and its confirm: Not now, an unknown song, Let's go! for each kind), back (Back to coach, #back, Take a bow, limits while away, one chat)."""
+go (open_activity and its confirm: Not now, an unknown song, Let's go! for each kind), back (Back to coach, #back, Take a bow, limits while away, one chat, a finished run kept after Encore!),
+prac-go (start_practise: a saved Spotlight take drilled from the coach, Back to coach, ✕ mid-drill, error results)."""
 import os, asyncio, json, pathlib, sys, tempfile, re
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
@@ -155,7 +156,7 @@ async def engine(b):
             if 'D4' not in txt or 'Piper' not in txt:bad.append('context lacks D4 home or name')
             if sy[-1].get('cache_control')!={'type':'ephemeral'}:bad.append('no cache_control on last system block')
         tn=sorted(t['name'] for t in body.get('tools',[]))
-        if not {'flag','play_notes','show_replies','play_my_take'}<=set(tn):bad.append(f'tools {tn}')
+        if tn!=sorted(['flag','play_notes','show_replies','play_my_take','open_activity','start_practise']):bad.append(f'tools {tn}')
         if not all(t.get('strict') is True and t['input_schema'].get('additionalProperties') is False for t in body.get('tools',[])):bad.append('tools not strict')
         bad+=schema_bad(body.get('tools',[]),'chat')
         if not any(x.get('minItems')==1 for t in body.get('tools',[]) for x in t['input_schema']['properties'].values() if x.get('type')=='array'):bad.append('minItems:1 dropped')
@@ -927,6 +928,23 @@ async def back_(b):
         if len(seen)!=n+1 or len(seen[n]['messages'])!=1:bad.append('c: next coach is not a fresh chat')
         if await pg.evaluate("window.__coach.id")==old:bad.append('c: same chat id')
     if pg.errs:bad.append('bc errors: '+'; '.join(pg.errs))
+    # (g) a finished run is kept: finish Rehearsal, tap Encore!, then #back: the coach hears the finished stars and the new start
+    pg=await coachpage(b)
+    seen=await api(pg,[act_sse('toolu_g1','rehearsal','Cuckoo','Cuckoo it is!'),say_sse('Welcome back!',['Yes!'])])
+    await pg.click('#coachBtn')
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append('g: no confirm');return bad
+    await pg.click('#ckGoYes');await pg.wait_for_timeout(500)
+    if not await sing_to_card(pg):bad.append('g: no end card')
+    else:
+        await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(1500)
+        await pg.click('#back');await pg.wait_for_timeout(900)
+        if not await pg.is_visible('#coach'):bad.append('g: #back did not return to the coach')
+        elif len(seen)!=2:bad.append(f'g: {len(seen)} requests')
+        else:
+            lt=last_text(seen[1])
+            for w in ('finished','3 of 3 stars','started again','stopped early'):
+                if w not in lt:bad.append(f'g: return text lacks {w!r}: {lt!r}')
+    if pg.errs:bad.append('g errors: '+'; '.join(pg.errs))
     # (e) minutes used up while away: Back opens the sleeping owl, nothing is sent
     pg=await coachpage(b)
     seen=await api(pg,[act_sse('toolu_e1','catch_star','')])
@@ -952,13 +970,76 @@ async def back_(b):
     else:bad.append('e: second confirm missing')
     if pg.errs:bad.append('e errors: '+'; '.join(pg.errs))
     return bad
-def _make():
-    # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) straight from the source
+def _make(name='MAKE'):
+    # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) and its singer straight from the source
     import ast
     for n in ast.parse((pathlib.Path(__file__).resolve().parent/'practise_test.py').read_text()).body:
-        if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='MAKE':return n.value.value
-MAKE=_make()
-GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock,'takes':takes,'go':go_,'back':back_}
+        if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')==name:return n.value.value
+MAKE=_make();PINIT=_make('INIT')
+# ---------- Step 2, Task 3: start_practise ----------
+def prac_sse(tid,take,text='Shall we practise that note?'):
+    return sse([('text',text),('tool',tid,'start_practise',{'take':take})],'tool_use')
+# the practise_test singer: sings the drill's note (or the pattern note she is on) while the drill wants her to sing
+PDRIVE="""setInterval(()=>{const P=window.__prac;if(!P||P.state!=='sing'||document.querySelector('#stage').hidden){window.__voice=null;return}
+  window.__voice={m:P.step==='note'?P.k:P.nb[Math.min(P.pi,P.nb.length-1)]}},30)"""
+async def prac_go(b):
+    """start_practise: a pitchy saved Spotlight take drilled from the coach and back; ✕ mid-drill; bad takes give error results."""
+    bad=[];pg=await coachpage(b,init=PINIT)
+    await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await pg.add_script_tag(content="simTake(("+MAKE+")({}))");await pg.wait_for_timeout(3800)
+    await pg.add_script_tag(content="simTake(("+MAKE+")({low:[2,3,11]}))");await pg.wait_for_timeout(3800)
+    T=await pg.evaluate("window.__tkAll().then(L=>L.map(t=>({id:t.id,kind:t.kind})))")
+    if len(T)<2:bad.append(f'takes not saved {T}');return bad
+    pid,gid=str(T[0]['id']),str(T[1]['id']);kid=str(T[0]['id']+5)
+    await pg.evaluate("async([id,k])=>{const t=(await window.__tkAll()).find(x=>x.id===id);await window.__tkPut(Object.assign({},t,{id:k,kind:'kara',name:'Cuckoo',mel:[{m:62,t0:0,t1:1}]}))}",[T[1]['id'],T[0]['id']+5])
+    await pg.click('#back');await pg.wait_for_timeout(500)
+    seen=await api(pg,[prac_sse('toolu_p1',pid),prac_sse('toolu_p2',pid,'Welcome back! Once more?'),
+                       prac_sse('toolu_p3',kid,'How about this one?'),prac_sse('toolu_p4',gid,'Or this one?'),prac_sse('toolu_p5','42','Or that one?'),
+                       say_sse('Okay! What shall we do?',['Sing!'])])
+    await pg.add_script_tag(content=PDRIVE)
+    await pg.click('#coachBtn')
+    if not await go_yes(pg,bad,'prac','Practise it!','prac','Practise it!'):return bad
+    if await pg.evaluate("window.__prac.step")=='idle':bad.append('drill not running')
+    if not await wait_for(pg,"!document.querySelector('#win').hidden&&/Encore/.test(document.querySelector('#winRow').innerText)",80):bad.append('drill never finished');return bad
+    bt=await card_btns(pg)
+    if not bt or bt[0]!='🦉 Back to coach':bad.append(f'done card buttons {bt}')
+    if re.search(r'\d',await pg.inner_text('#win')):bad.append('digits on the done card')
+    if len(seen)!=1:bad.append(f'{len(seen)-1} requests while away')
+    # My notes, then Back: the take's own card, with Back to coach first
+    await pg.click('#winRow [data-w=notes]');await pg.wait_for_timeout(400);await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(400)
+    bt=await card_btns(pg)
+    if not bt or bt[0]!='🦉 Back to coach' or any('Talk to my coach' in x for x in bt):bad.append(f'take card buttons {bt}')
+    await pg.click('[data-w=ckback]');await pg.wait_for_timeout(1000)
+    if not await pg.is_visible('#coach'):bad.append('Back to coach did not open the coach');return bad
+    if len(seen)<2:bad.append('no return request');return bad
+    lt=last_text(seen[1]);fb=first_block(seen[1])
+    if fb.get('type')!='tool_result' or fb.get('tool_use_id')!='toolu_p1' or fb.get('is_error'):bad.append(f'first block {fb}')
+    for w in ('back','Practise it','3 of 3 tries'):
+        if w not in lt:bad.append(f'return text lacks {w!r}: {lt!r}')
+    # again, and ✕ in the middle of a try
+    if not await go_yes(pg,bad,'prac2','Practise it!','prac','Practise it!'):return bad
+    if not await wait_for(pg,"window.__prac.state==='sing'",15):bad.append('second drill never reached sing')
+    n=len(seen);await pg.click('#pquit');await pg.wait_for_timeout(1500)
+    if not await pg.is_visible('#coach'):bad.append('✕ did not return to the coach');return bad
+    if await pg.evaluate("window.__cka"):bad.append('__cka not cleared after ✕')
+    if await pg.evaluate("window.__prac.state")!='idle':bad.append('drill still running')
+    if len(seen)<n+1:bad.append('no request after ✕');return bad
+    lt=last_text(seen[n])
+    if 'stopped early' not in lt or 'Practise it' not in lt:bad.append(f'✕ return text {lt!r}')
+    # a Showtime take, an in-tune take and an unknown id: error results, no confirm
+    for _ in range(50):
+        if len(seen)>=n+4:break
+        await pg.wait_for_timeout(200)
+    await pg.wait_for_timeout(500)
+    if len(seen)<n+4:bad.append(f'{len(seen)-n} requests after the errors');return bad
+    for i,tid,w in ((n+1,'toolu_p3','not a Spotlight take'),(n+2,'toolu_p4','no note to practise'),(n+3,'toolu_p5','not found')):
+        fb=first_block(seen[i])
+        if fb.get('tool_use_id')!=tid or not fb.get('is_error') or w not in str(fb.get('content')):bad.append(f'{w}: {fb}')
+    if await pg.is_visible('#ckGo'):bad.append('confirm shown after error results')
+    await kid_checks(pg,bad,'prac errors')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock,'takes':takes,'go':go_,'back':back_,'prac-go':prac_go}
 async def main():
     names=sys.argv[1:] or list(GROUPS);fails=0
     async with async_playwright() as p:
