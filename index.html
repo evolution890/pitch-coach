@@ -730,7 +730,7 @@ async function stageMe(b){if(ST.b){stageStop();return}au.pause();const S=SHOW;if
     src.onended=()=>{if(ST.src!==src)return;ST.src=null;const cl=c.createGain();cl.gain.value=.9;cl.connect(c.destination);applause(c,c.currentTime+.3,3.2,cl);burst(50,false,W/2,H*.3);
       ST.t=setTimeout(()=>{try{cl.disconnect()}catch(e){}if(ST.out===out)stageStop()},4200)}}catch(e){stageStop()}}
 // 👀 Watch me!: the bird flies back through her take in time with her recording, and steady notes turn into gold stars
-const RP={on:false,r:null,clock:null,src:null,items:[],bot:60,span:12};window.__rp=RP;window.__stage=ST;window.__tkAll=tkAll;
+const RP={on:false,r:null,clock:null,src:null,items:[],bot:60,span:12};window.__rp=RP;window.__stage=ST;window.__tkAll=tkAll;window.__tkPut=tkPut;
 function watchItems(r){const an=analyze(r);return(an?an.notes:[]).filter(n=>n.t1-n.t0>=.4&&!n.out).map(n=>({t:n.t1,m:n.m,pop:false}))}
 async function watchMe(){const S=SHOW;if(!S||RP.on)return;stageStop();au.pause();$('#win').hidden=true;const r=S.r;
   RP.r=r;RP.on=true;RP.clock=null;RP.items=watchItems(r);
@@ -1718,6 +1718,7 @@ Your tools
 - show_replies: end every reply by calling show_replies with two or three short things she might want to say next, from her point of view, each at most five words and with no digits, such as "Show me!", "Why?", "What's a key?", "Let's sing!".
 - flag: only for the safety cases above.
 - You can't open other parts of the app yourself yet. If she wants to sing a song, tell her where to find it (Rehearsal or Showtime!).
+- You can play her own saved takes with play_my_take, using the take ids and the held-note times in the facts ("current" is the take on her card). Ask her first in words ("Want to hear that note?"), then call the tool when she says yes; the app shows its own big button for her to confirm. Keep each clip short.
 
 The app's own words (use them the way she knows them)
 - Home is a theater stage. Her activities: Audition finds her range and song key; Vocal Warm-up is breathing, a bee hum, motorboat lips and a rocket slide; Spotlight is free singing where a bird in a top hat flies with her voice and she can record a take; Catch the Star: hear a note, sing it back and hold it; Rehearsal: the app plays a short phrase of a song and she sings it back, then the bird replays her notes over the bubbles; Showtime! is karaoke: the whole song plays and she sings along as notes scroll past; Practise it is a drill on one shaky note: hear it, think it, sing it; My notes shows her take as bubbles; the Playbill is her sticker book (every few stars earns a sticker); Backstage is the grown-ups' room.
@@ -1736,7 +1737,9 @@ const COACH_TOOLS=[
   {name:'show_replies',description:'Show up to three big buttons with short things she might say next. Call it at the end of every reply.',strict:true,
    input_schema:{type:'object',additionalProperties:false,required:['replies'],properties:{replies:{type:'array',items:{type:'string',description:'At most five words, no digits.'},minItems:1,description:'One to three replies.'}}}},
   {name:'flag',description:'Tell her grown-up about this conversation: "throat" if her throat or voice hurts, "worry" if she said something worrying (sad, hurt, scared, unsafe). Only for those cases.',strict:true,
-   input_schema:{type:'object',additionalProperties:false,required:['why'],properties:{why:{type:'string',enum:['worry','throat']}}}}];
+   input_schema:{type:'object',additionalProperties:false,required:['why'],properties:{why:{type:'string',enum:['worry','throat']}}}},
+  {name:'play_my_take',description:'Play part of one of her saved takes (her own voice) so she can hear something you are talking about, e.g. the shaky note. Use the take ids from the context and the held-note times; keep it short.',strict:true,
+   input_schema:{type:'object',additionalProperties:false,required:['take','start_s','length_s'],properties:{take:{type:'string',description:'A take id from the context, or "current" for the take on her card.'},start_s:{type:'number',description:'Seconds from the start of the take.'},length_s:{type:'number',description:'How long to play, from 0.5 to 6 seconds.'}}}}];
 // Plain-text facts for the model (grown-up numbers are fine here; the prompt forbids saying them).
 async function coachContext(from,S){const L=[],c=coachCfg(),rg=store.get('range',null),hm=rg&&rg.home!=null;
   const wob=w=>w==null?'not measured':w<=12?'steady':w<=18?'a little wobbly':'wobbly';
@@ -1747,7 +1750,7 @@ async function coachContext(from,S){const L=[],c=coachCfg(),rg=store.get('range'
     `Home key: ${hm?`${NN[rg.home%12]} major, home note ${nm(rg.home)}`:'not measured yet'}`,
     `Song zone: ${hm&&rg.clo!=null?`${nm(rg.clo)} to ${nm(rg.chi)} (where ${rg.song||'a familiar song'} sat when she sang it her own way)`:'not measured yet'}`);
   try{if(S&&S.r){const r=S.r,card=r.card||takeCard(r),an=analyze(r),pk=r.mel?null:practicePick(r);
-    L.push('',`Current take: ${r.mel?`Showtime! (Karaoke) of ${r.kara||'a song'}`:'Spotlight (Sing Along)'}, ${(r.dur||0).toFixed(1)} s long.`,
+    L.push('',`Current take (id current): ${r.mel?`Showtime! (Karaoke) of ${r.kara||'a song'}`:'Spotlight (Sing Along)'}, ${(r.dur||0).toFixed(1)} s long.`,
       `Report card she saw: ${card.stars} of 3 stars. Went well: ${card.good.map(g=>g.join(' ')).join(' / ')}. Try this next: ${card.tip.join(' ')}`);
     if(an){L.push(`Key: ${an.name} (tuning ${centsTxt(an.off)} against the piano)`,`Drift: ${driftTxt(an.drift)}${an.long?'':' (take too short to judge)'}`,
       `In tune with herself: ${Math.round(an.inTuneSelf*100)}%`,`Pitchiness: ${pitchTxt(an.pitch)}`,`Scoops: ${an.scoops} of ${an.notes.length} notes`,
@@ -1759,7 +1762,7 @@ async function coachContext(from,S){const L=[],c=coachCfg(),rg=store.get('range'
     const ks=r.ks;if(ks)L.push(`Showtime detail: hit ${ks.hits} of ${ks.N} notes, sang on ${Math.round(ks.sang*100)}% of them, lean ${leanTxt(ks.lean)}, high notes ${ks.hiRate==null?'n/a':Math.round(ks.hiRate*100)+'%'}, middle ${ks.midRate==null?'n/a':Math.round(ks.midRate*100)+'%'}, low ${ks.loRate==null?'n/a':Math.round(ks.loRate*100)+'%'}, pitchiness against the tune ${ks.pitch.lvl||'not enough notes'}${ks.stoppedEarly?', stopped early':''}`)}}
   catch(e){L.push('Current take: could not be read')}
   let T=[];try{T=(await tkAll()).slice(0,5)}catch(e){}
-  L.push('',`Recent saved takes (newest first): ${T.length?T.map(t=>`${new Date(t.id).toDateString()} ${t.kind==='kara'?'Showtime! '+t.name:'Spotlight'}, ${t.stars} of 3 stars, tip: ${t.card&&t.card.tip?t.card.tip.join(' '):'none'}`).join('; '):'none yet'}`);
+  L.push('',`Recent saved takes (newest first): ${T.length?T.map(t=>`id ${t.id}, ${new Date(t.id).toDateString()}, ${(t.dur||0).toFixed(1)} s, ${t.kind==='kara'?'Showtime! '+t.name:'Spotlight'}, ${t.stars} of 3 stars, tip: ${t.card&&t.card.tip?t.card.tip.join(' '):'none'}`).join('; '):'none yet'}`);
   const h=store.get('hist',[]).slice(0,15);
   L.push(`Recent activity (newest first): ${h.length?h.map(x=>`${x.d} ${x.a||''}: ${x.r||''}${x.lo!=null?` (sang ${nm(+x.lo)} to ${nm(+x.hi)})`:''}`).join('; '):'none yet'}`,
     `Stars: ${stars}. Stickers in her Playbill: ${unlocked()} of ${STK.length}.`);
@@ -1782,6 +1785,23 @@ async function coachPlay(inp,live){const ms=[],bad=[];for(const s of(Array.isArr
   muteUntil=Math.max(muteUntil,performance.now()+(ms.length*len+.6)*1000);
   await new Promise(res=>setTimeout(res,(ms.length*len+.35)*1000));
   return{err:false,txt:bad.length?`played (skipped ${bad.join(', ')}: not note names)`:'played'}}
+// the saved take with this id; "current" is the take the chat started from (its saved record if it has one, else a pseudo-take made from it)
+async function coachFindTake(id){id=String(id==null?'':id).trim();
+  if(id==='current'){const S=CK.S;if(!S)return null;if(S.id!=null){const f=(await tkAll()).find(t=>String(t.id)===String(S.id));if(f)return f}
+    return{id:'current',dur:S.r&&S.r.dur,pts:S.r&&S.r.pts,_S:S}}
+  return (await tkAll()).find(t=>String(t.id)===id)||null}
+async function coachPlayTake(inp,live){const t=await coachFindTake(inp.take);
+  if(!t)return{err:true,txt:`Take ${inp.take} not found: use an id from the facts.`};
+  const S=t._S||{blob:tkBlob(t)};if(!S.blob)return{err:true,txt:'That take has no sound saved.'};
+  const buf=await takeBuffer(S);if(!buf)return{err:true,txt:'That take has no sound that can be played.'};
+  const dur=buf.duration,start=Math.max(0,Math.min(dur-.5,+inp.start_s||0)),len=Math.max(.5,Math.min(6,+inp.length_s||2)),d=Math.min(len,dur-start);
+  await coachQuiet();if(!live())return{err:false,txt:'stopped'};
+  window.__ckPlay={take:t.id,start,len};
+  muteUntil=Math.max(muteUntil,performance.now()+(d+.6)*1000);
+  let src=null;
+  try{const c=ac();await c.resume();src=c.createBufferSource();const g=c.createGain();src.buffer=buf;g.gain.value=S.gain||1;src.connect(g);g.connect(c.destination);src.start(0,start,d)}catch(e){return{err:true,txt:'Could not play that take.'}}
+  await new Promise(res=>{const iv=setInterval(()=>{if(!live()){clearInterval(iv);try{src.stop()}catch(e){}res()}},100);src.onended=()=>{clearInterval(iv);res()};setTimeout(()=>{clearInterval(iv);res()},(d+1)*1000)});
+  return{err:false,txt:'played'}}
 // one streamed request: returns {content, stop}; speaks sentences as they complete
 async function coachStream(live){const c=coachCfg();
   const body={model:c.model||COACH_DEF.model,max_tokens:2048,stream:true,output_config:{effort:'low'},fallbacks:'default',
@@ -1824,6 +1844,7 @@ async function coachStream(live){const c=coachCfg();
 async function coachTool(u,live){const res=(txt,err)=>({type:'tool_result',tool_use_id:u.id,content:txt,...(err?{is_error:true}:{})}),i=u.input||{};
   if(u._bad)return{term:false,res:res('The tool input was not valid JSON. Try again.',true)};
   if(u.name==='play_notes'){CK.state='talking';const p=await coachPlay(i,live);return{term:false,res:res(p.txt,p.err)}}
+  if(u.name==='play_my_take'){CK.state='talking';const p=await coachPlayTake(i,live);return{term:false,res:res(p.txt,p.err)}}
   if(u.name==='show_replies'){CK.replies=(Array.isArray(i.replies)?i.replies:[]).map(s=>coachNoDigits(s).split(/\s+/).slice(0,5).join(' ')).filter(Boolean).slice(0,3);return{term:true,res:res('shown')}}
   if(u.name==='flag'){CK.flag=i.why==='throat'?'throat':'worry';return{term:true,res:res('noted')}}
   return{term:false,res:res(`Unknown tool ${u.name}`,true)}}

@@ -5,7 +5,8 @@ context-empty (coachContext on a fresh device),
 screen (the coach screen from Home, Spotlight, Showtime and the shelf), fallback (typing), interrupt (mic cuts the coach off), quit (✕ mid-reply, the partial chat saved),
 limits (daily minutes, turn cap, error line), flag (worry/throat pause, Backstage Resume), chats (transcripts, cap, report line),
 flag-early (a flag saved before the reply finishes: ✕, the mic, a cut stream), fallback-block (a mid-output fallback echoed correctly; tool inputs clamped),
-unlock (iOS audio unlock on the coach's taps)."""
+unlock (iOS audio unlock on the coach's taps),
+takes (take ids in the context and the play_my_take tool)."""
 import os, asyncio, json, pathlib, sys, tempfile, re
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
@@ -62,7 +63,7 @@ async def setup(b):
         if h.get('x-api-key')!=KEY or h.get('anthropic-version')!='2023-06-01' or h.get('anthropic-dangerous-direct-browser-access')!='true' or h.get('anthropic-beta')!='server-side-fallback-2026-07-01':bad.append(f'headers {h}')
         if body.get('model')!='claude-sonnet-5-5' or body.get('max_tokens')!=16 or body.get('stream') or 'thinking' in body:bad.append(f'body {body}')
         # the Test button checks the same tools a chat sends (strict schemas the API must accept)
-        if sorted(t.get('name') for t in body.get('tools') or [])!=['flag','play_notes','show_replies']:bad.append(f"Test request tools {[t.get('name') for t in body.get('tools') or []]}")
+        if not {'flag','play_notes','show_replies','play_my_take'}<={t.get('name') for t in body.get('tools') or []}:bad.append(f"Test request tools {[t.get('name') for t in body.get('tools') or []]}")
         else:bad+=schema_bad(body['tools'],'Test')
     await pg.unroute('https://api.anthropic.com/**')
     await pg.route('https://api.anthropic.com/**',lambda r:r.fulfill(status=401,content_type='application/json',body='{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'))
@@ -153,7 +154,7 @@ async def engine(b):
             if 'D4' not in txt or 'Piper' not in txt:bad.append('context lacks D4 home or name')
             if sy[-1].get('cache_control')!={'type':'ephemeral'}:bad.append('no cache_control on last system block')
         tn=sorted(t['name'] for t in body.get('tools',[]))
-        if tn!=['flag','play_notes','show_replies']:bad.append(f'tools {tn}')
+        if not {'flag','play_notes','show_replies','play_my_take'}<=set(tn):bad.append(f'tools {tn}')
         if not all(t.get('strict') is True and t['input_schema'].get('additionalProperties') is False for t in body.get('tools',[])):bad.append('tools not strict')
         bad+=schema_bad(body.get('tools',[]),'chat')
         if not any(x.get('minItems')==1 for t in body.get('tools',[]) for x in t['input_schema']['properties'].values() if x.get('type')=='array'):bad.append('minItems:1 dropped')
@@ -715,13 +716,55 @@ async def unlock(b):
     if 'buf' not in u or 'resume' not in u:bad.append(f'sleep open: {u}')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
     return bad
+
+TAKEJS="""async()=>{const mk=(id,aud)=>{const t={id,kind:'sing',name:'My song',e:'🐦',stars:2,card:{stars:2,good:[['🎯','x']],tip:['🕯️','steady']},dur:8,
+    pts:[{t:0,m:62},{t:1,m:62},{t:2,m:64}]};
+  if(aud){const n=8000*8,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(i/8000*2*Math.PI*294)*9000,true);t.audio=b;t.mime='audio/wav'}return t};
+  await window.__tkPut(mk(1700000000000,true));await window.__tkPut(mk(1700000100000,false))}"""
+async def takes(b):
+    """take ids in the context; play_my_take clamps, plays her own audio, and reports unknown ids and silent takes."""
+    bad=[];pg=await seeded(b);await pg.evaluate(TAKEJS)
+    ctx=await pg.evaluate("window.coachContext('home',null)")
+    for w in ('id 1700000000000','id 1700000100000'):
+        if w not in ctx:bad.append(f'context lacks {w}')
+    if not re.search(r'id 1700000000000[^;]*8\.0 ?s',ctx) and 'id 1700000000000' in ctx:bad.append('context lacks the take length')
+    seen=[]
+    replies=[sse([('text','Listen to this part.'),('tool','toolu_a','play_my_take',{'take':'1700000000000','start_s':1,'length_s':30})],'tool_use'),
+             sse([('text','Now another.'),('tool','toolu_b','play_my_take',{'take':'42','start_s':0,'length_s':2})],'tool_use'),
+             sse([('text','Another one.'),('tool','toolu_c','play_my_take',{'take':'1700000100000','start_s':0,'length_s':2})],'tool_use'),
+             sse([('text','Lovely, want to try?')])]
+    async def h(route):
+        seen.append(json.loads(route.request.post_data or '{}'))
+        await route.fulfill(status=200,content_type='text/event-stream',body=replies[min(len(seen),len(replies))-1])
+    await pg.route('https://api.anthropic.com/**',h)
+    await pg.evaluate("window.coachTurn('hi')")
+    if len(seen)!=4:bad.append(f'{len(seen)} requests, want 4');return bad
+    if not any(t['name']=='play_my_take' for t in seen[0]['tools']):bad.append('no play_my_take tool')
+    bad+=schema_bad(seen[0]['tools'],'takes')
+    if 'id 1700000000000' not in ' '.join(x.get('text','') for x in seen[0]['system']):bad.append('system lacks id')
+    def res(i):
+        c=seen[i]['messages'][-1]['content'];return next(x for x in c if x.get('type')=='tool_result')
+    r1=res(1)
+    if r1.get('is_error') or r1['tool_use_id']!='toolu_a':bad.append(f'play result {r1}')
+    pl=await pg.evaluate("window.__ckPlay")
+    if not pl or str(pl.get('take'))!='1700000000000' or abs(pl['start']-1)>.01 or abs(pl['len']-6)>.01:bad.append(f'played {pl}')
+    r2=res(2)
+    if not r2.get('is_error') or 'not found' not in str(r2['content']):bad.append(f'unknown id {r2}')
+    r3=res(3)
+    if not r3.get('is_error') or 'no sound' not in str(r3['content']):bad.append(f'no audio {r3}')
+    cap=await pg.evaluate("window.__coach.caption")
+    if re.search(r'\d',cap):bad.append('digits in caption')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
 def _make():
     # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) straight from the source
     import ast
     for n in ast.parse((pathlib.Path(__file__).resolve().parent/'practise_test.py').read_text()).body:
         if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='MAKE':return n.value.value
 MAKE=_make()
-GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock}
+GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock,'takes':takes}
 async def main():
     names=sys.argv[1:] or list(GROUPS);fails=0
     async with async_playwright() as p:
