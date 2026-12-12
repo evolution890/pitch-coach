@@ -1725,7 +1725,7 @@ Your tools
 - flag: only for the safety cases above.
 - open_activity takes her to Rehearsal or Showtime! with one of the songs in her song list (use its name), to Catch the Star, or to Vocal Warm-up. Ask her in words first and call it when she says yes; the app then shows a big "Let's go!" button for her to tap, and you hear whether she went. When she comes back you get a note in brackets saying how it went: praise something real from it and talk about it with her.
 - start_practise starts Practise it! on the shaky note of one of her saved Spotlight takes (use its take id, or "current" for the take on her card). Ask her first the same way; the app shows the big button, and you hear how the drill went when she comes back.
-- You can play her own saved takes with play_my_take, using the take ids and the held-note times in the facts ("current" is the take on her card). Ask her first in words ("Want to hear that note?"), then call the tool when she says yes; the app shows its own big button for her to confirm. Keep each clip short.
+- You can play her own saved takes with play_my_take, using the take ids and the held-note times in the facts ("current" is the take on her card). Ask her first in words ("Want to hear that note?"), then call the tool when she says yes; it plays right away, with no button. Keep each clip short.
 
 The app's own words (use them the way she knows them)
 - Home is a theater stage. Her activities: Audition finds her range and song key; Vocal Warm-up is breathing, a bee hum, motorboat lips and a rocket slide; Spotlight is free singing where a bird in a top hat flies with her voice and she can record a take; Catch the Star: hear a note, sing it back and hold it; Rehearsal: the app plays a short phrase of a song and she sings it back, then the bird replays her notes over the bubbles; Showtime! is karaoke: the whole song plays and she sings along as notes scroll past; Practise it is a drill on one shaky note: hear it, think it, sing it; My notes shows her take as bubbles; the Playbill is her sticker book (every few stars earns a sticker); Backstage is the grown-ups' room.
@@ -1957,7 +1957,7 @@ function coachNow(){const s=(n,w)=>`${n} ${w}${n===1?'':'s'}`,m=M.mode,A=CKA||{}
     if(SG.state==='done'){const st=SG.caught>=tot?3:SG.caught*2>=tot?2:1;return`Rehearsal of ${g.n}: finished, ${st} of 3 stars, caught ${SG.caught} of ${tot} phrases.`}
     return`Rehearsal of ${g.n}: stopped early, caught ${SG.caught} of ${tot} phrases so far.`}
   if(m==='kara'){const r=SHOW&&SHOW.r;
-    if(KB.state==='done'&&r&&r.mel&&r.card){const c=r.card;return`Showtime! of ${r.kara}: finished, ${c.stars} of 3 stars. Went well: ${c.good.map(x=>x[1]).join(' / ')}. Try this next: ${c.tip[1]}`}
+    if(KB.state==='done'&&r&&r.mel&&r.card){const c=r.card;return`Showtime! of ${r.kara}: ${r.ks&&r.ks.stoppedEarly?'stopped before the end':'finished'}, ${c.stars} of 3 stars. Went well: ${c.good.map(x=>x[1]).join(' / ')}. Try this next: ${c.tip[1]}`}
     return`Showtime!${KB.g&&KB.state!=='pick'?' of '+KB.g.n:''}: stopped early, before the end of the song.`}
   if(m==='game')return`Catch the Star: caught ${s(G.caught,'star')}, then she stopped early (it goes on until she stops).`;
   if(m==='warm'){const L=WU.log;if(!L)return'Vocal Warm-up: stopped early, before it started.';
