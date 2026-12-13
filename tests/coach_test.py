@@ -5,7 +5,10 @@ context-empty (coachContext on a fresh device),
 screen (the coach screen from Home, Spotlight, Showtime and the shelf), fallback (typing), interrupt (mic cuts the coach off), quit (✕ mid-reply, the partial chat saved),
 limits (daily minutes, turn cap, error line), flag (worry/throat pause, Backstage Resume), chats (transcripts, cap, report line),
 flag-early (a flag saved before the reply finishes: ✕, the mic, a cut stream), fallback-block (a mid-output fallback echoed correctly; tool inputs clamped),
-unlock (iOS audio unlock on the coach's taps)."""
+unlock (iOS audio unlock on the coach's taps),
+takes (take ids in the context and the play_my_take tool),
+go (open_activity and its confirm: Not now, an unknown song, Let's go! for each kind), back (Back to coach, #back, Take a bow, limits while away, one chat, a finished run kept after Encore!),
+prac-go (start_practise: a saved Spotlight take drilled from the coach, Back to coach, ✕ mid-drill, error results)."""
 import os, asyncio, json, pathlib, sys, tempfile, re
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from songs_test import INIT, URL
@@ -62,7 +65,7 @@ async def setup(b):
         if h.get('x-api-key')!=KEY or h.get('anthropic-version')!='2023-06-01' or h.get('anthropic-dangerous-direct-browser-access')!='true' or h.get('anthropic-beta')!='server-side-fallback-2026-07-01':bad.append(f'headers {h}')
         if body.get('model')!='claude-sonnet-5-5' or body.get('max_tokens')!=16 or body.get('stream') or 'thinking' in body:bad.append(f'body {body}')
         # the Test button checks the same tools a chat sends (strict schemas the API must accept)
-        if sorted(t.get('name') for t in body.get('tools') or [])!=['flag','play_notes','show_replies']:bad.append(f"Test request tools {[t.get('name') for t in body.get('tools') or []]}")
+        if not {'flag','play_notes','show_replies','play_my_take'}<={t.get('name') for t in body.get('tools') or []}:bad.append(f"Test request tools {[t.get('name') for t in body.get('tools') or []]}")
         else:bad+=schema_bad(body['tools'],'Test')
     await pg.unroute('https://api.anthropic.com/**')
     await pg.route('https://api.anthropic.com/**',lambda r:r.fulfill(status=401,content_type='application/json',body='{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'))
@@ -153,7 +156,7 @@ async def engine(b):
             if 'D4' not in txt or 'Piper' not in txt:bad.append('context lacks D4 home or name')
             if sy[-1].get('cache_control')!={'type':'ephemeral'}:bad.append('no cache_control on last system block')
         tn=sorted(t['name'] for t in body.get('tools',[]))
-        if tn!=['flag','play_notes','show_replies']:bad.append(f'tools {tn}')
+        if tn!=sorted(['flag','play_notes','show_replies','play_my_take','open_activity','start_practise']):bad.append(f'tools {tn}')
         if not all(t.get('strict') is True and t['input_schema'].get('additionalProperties') is False for t in body.get('tools',[])):bad.append('tools not strict')
         bad+=schema_bad(body.get('tools',[]),'chat')
         if not any(x.get('minItems')==1 for t in body.get('tools',[]) for x in t['input_schema']['properties'].values() if x.get('type')=='array'):bad.append('minItems:1 dropped')
@@ -715,13 +718,328 @@ async def unlock(b):
     if 'buf' not in u or 'resume' not in u:bad.append(f'sleep open: {u}')
     if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
     return bad
-def _make():
-    # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) straight from the source
+
+TAKEJS="""async()=>{const mk=(id,aud)=>{const t={id,kind:'sing',name:'My song',e:'🐦',stars:2,card:{stars:2,good:[['🎯','x']],tip:['🕯️','steady']},dur:8,
+    pts:[{t:0,m:62},{t:1,m:62},{t:2,m:64}]};
+  if(aud){const n=8000*8,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(i/8000*2*Math.PI*294)*9000,true);t.audio=b;t.mime='audio/wav'}return t};
+  await window.__tkPut(mk(1700000000000,true));await window.__tkPut(mk(1700000100000,false))}"""
+async def takes(b):
+    """take ids in the context; play_my_take clamps, plays her own audio, and reports unknown ids and silent takes."""
+    bad=[];pg=await seeded(b);await pg.evaluate(TAKEJS)
+    ctx=await pg.evaluate("window.coachContext('home',null)")
+    for w in ('id 1700000000000','id 1700000100000'):
+        if w not in ctx:bad.append(f'context lacks {w}')
+    if not re.search(r'id 1700000000000[^;]*8\.0 ?s',ctx) and 'id 1700000000000' in ctx:bad.append('context lacks the take length')
+    seen=[]
+    replies=[sse([('text','Listen to this part.'),('tool','toolu_a','play_my_take',{'take':'1700000000000','start_s':1,'length_s':30})],'tool_use'),
+             sse([('text','Now another.'),('tool','toolu_b','play_my_take',{'take':'42','start_s':0,'length_s':2})],'tool_use'),
+             sse([('text','Another one.'),('tool','toolu_c','play_my_take',{'take':'1700000100000','start_s':0,'length_s':2})],'tool_use'),
+             sse([('text','Lovely, want to try?')])]
+    async def h(route):
+        seen.append(json.loads(route.request.post_data or '{}'))
+        await route.fulfill(status=200,content_type='text/event-stream',body=replies[min(len(seen),len(replies))-1])
+    await pg.route('https://api.anthropic.com/**',h)
+    await pg.evaluate("window.coachTurn('hi')")
+    if len(seen)!=4:bad.append(f'{len(seen)} requests, want 4');return bad
+    if not any(t['name']=='play_my_take' for t in seen[0]['tools']):bad.append('no play_my_take tool')
+    bad+=schema_bad(seen[0]['tools'],'takes')
+    if 'id 1700000000000' not in ' '.join(x.get('text','') for x in seen[0]['system']):bad.append('system lacks id')
+    def res(i):
+        c=seen[i]['messages'][-1]['content'];return next(x for x in c if x.get('type')=='tool_result')
+    r1=res(1)
+    if r1.get('is_error') or r1['tool_use_id']!='toolu_a':bad.append(f'play result {r1}')
+    pl=await pg.evaluate("window.__ckPlay")
+    if not pl or str(pl.get('take'))!='1700000000000' or abs(pl['start']-1)>.01 or abs(pl['len']-6)>.01:bad.append(f'played {pl}')
+    r2=res(2)
+    if not r2.get('is_error') or 'not found' not in str(r2['content']):bad.append(f'unknown id {r2}')
+    r3=res(3)
+    if not r3.get('is_error') or 'no sound' not in str(r3['content']):bad.append(f'no audio {r3}')
+    cap=await pg.evaluate("window.__coach.caption")
+    if re.search(r'\d',cap):bad.append('digits in caption')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+# ---------- Step 2, Task 2: open_activity, the confirm, Back to coach ----------
+def act_sse(tid,kind,song='',text='Shall we go?'):
+    return sse([('text',text),('tool',tid,'open_activity',{'kind':kind,'song':song})],'tool_use')
+def first_block(body):return body['messages'][-1]['content'][0]
+async def wait_for(pg,js,secs=10):
+    for _ in range(int(secs*10)):
+        if await pg.evaluate(js):return True
+        await pg.wait_for_timeout(100)
+    return False
+async def go_yes(pg,bad,where,label,kind,title):
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append(f'{where}: no confirm');return False
+    t=await pg.inner_text('#ckGoT')
+    if label not in t:bad.append(f'{where}: confirm text {t!r}')
+    if await pg.is_visible('#ckMic') or await pg.locator('#ckReplies .ckr').count():bad.append(f'{where}: mic or replies shown with the confirm')
+    await kid_checks(pg,bad,where)
+    await pg.click('#ckGoYes');await pg.wait_for_timeout(900)
+    if not await pg.is_visible('#stage') or await pg.is_visible('#coach'):bad.append(f'{where}: stage not shown');return False
+    if await pg.inner_text('#title')!=title:bad.append(f"{where}: title {await pg.inner_text('#title')!r}")
+    k=await pg.evaluate("window.__cka&&window.__cka.kind")
+    if k!=kind:bad.append(f'{where}: __cka.kind {k}')
+    return True
+async def back_to(pg,bad,where,seen,n,words):
+    await pg.click('#back');await pg.wait_for_timeout(900)
+    if not await pg.is_visible('#coach'):bad.append(f'{where}: #back did not return to the coach');return
+    if await pg.evaluate("window.__cka"):bad.append(f'{where}: __cka not cleared')
+    if len(seen)!=n+1:bad.append(f'{where}: {len(seen)-n} requests on return');return
+    lt=last_text(seen[n])
+    for w in words:
+        if w not in lt:bad.append(f'{where}: return text lacks {w!r}: {lt!r}')
+async def go_(b):
+    bad=[];pg=await coachpage(b)
+    seen=await api(pg,[act_sse('toolu_g1','rehearsal','twinkle twinkle!','Want to sing Twinkle?'),
+                       act_sse('toolu_g2','rehearsal','Baby Shark','How about this one?'),
+                       say_sse("That one isn't here. How about Twinkle?",['Okay!']),
+                       act_sse('toolu_g3','rehearsal','Twinkle'),
+                       act_sse('toolu_g4','catch_star',''),act_sse('toolu_g5','warmup',''),act_sse('toolu_g6','showtime','ode to joy!'),
+                       say_sse('Welcome back! Want to talk about it?')])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(900)
+    if not await pg.is_visible('#ckGo'):bad.append('confirm not shown');return bad
+    t=await pg.inner_text('#ckGoT')
+    if 'Rehearsal' not in t or 'Twinkle' not in t:bad.append(f'confirm text {t!r}')
+    if await pg.is_visible('#ckMic'):bad.append('mic shown with the confirm')
+    for sel in ('#ckGoYes','#ckGoNo'):
+        if not await pg.is_visible(sel):bad.append(f'{sel} hidden')
+    await kid_checks(pg,bad,'confirm')
+    os.makedirs('/tmp/coach',exist_ok=True);await pg.screenshot(path='/tmp/coach/coach-go.png')
+    ck=await pg.evaluate("window.__coach.go")
+    if not ck or ck.get('kind')!='rehearsal':bad.append(f'CK.go {ck}')
+    # Not now: the parked tool_result goes first, then her choice as a stage direction
+    await pg.click('#ckGoNo');await pg.wait_for_timeout(900)
+    if len(seen)<3:bad.append(f'{len(seen)} requests after Not now');return bad
+    fb=first_block(seen[1])
+    if fb.get('type')!='tool_result' or fb.get('tool_use_id')!='toolu_g1' or fb.get('is_error'):bad.append(f'Not now: first block {fb}')
+    elif 'Asked her' not in str(fb.get('content')):bad.append(f'Not now: result text {fb}')
+    if last_text(seen[1])!='(She tapped Not now.)':bad.append(f'Not now text {last_text(seen[1])!r}')
+    # an unknown song: an error result listing her songs, no confirm
+    fb=first_block(seen[2])
+    if fb.get('type')!='tool_result' or fb.get('tool_use_id')!='toolu_g2' or not fb.get('is_error') or 'Twinkle' not in str(fb.get('content')):bad.append(f'Baby Shark result {fb}')
+    if await pg.is_visible('#ckGo'):bad.append('confirm shown for an unknown song')
+    if await pg.evaluate("window.__coach.go"):bad.append('CK.go set for an unknown song')
+    if not await pg.locator('#ckReplies .ckr').count():bad.append('replies hidden after Not now')
+    await pg.click('#ckReplies .ckr >> nth=0')
+    if await go_yes(pg,bad,'rehearsal','Rehearsal','rehearsal',"Rehearsal"):
+        if (await pg.evaluate("window.__song.g&&window.__song.g.n"))!='Twinkle':bad.append(f"song {await pg.evaluate('window.__song.g&&window.__song.g.n')}")
+        if (await pg.evaluate("window.__cka.label")).find('Twinkle')<0:bad.append('label lacks Twinkle')
+        await pg.wait_for_timeout(1200)
+        if len(seen)!=4:bad.append(f'{len(seen)-4} requests sent while away')
+        await back_to(pg,bad,'rehearsal back',seen,4,['back','stopped early','Twinkle'])
+    if await go_yes(pg,bad,'catch','Catch the Star','catch_star','Catch the Star'):
+        await back_to(pg,bad,'catch back',seen,5,['back','Catch the Star'])
+    if await go_yes(pg,bad,'warmup','Vocal Warm-up','warmup','Vocal Warm-up'):
+        if await pg.evaluate("window.__warm.state")=='idle':bad.append('warm-up not started')
+        await back_to(pg,bad,'warmup back',seen,6,['back','Warm-up','stopped early'])
+    if await go_yes(pg,bad,'showtime','Showtime!','showtime','Showtime!'):
+        await pg.wait_for_timeout(600)
+        k=await pg.evaluate("window.__kara")
+        if not k:bad.append('Showtime not playing')
+        if (await pg.evaluate("window.__cka.label")).find('Ode to Joy')<0:bad.append('showtime label lacks Ode to Joy')
+        await back_to(pg,bad,'showtime back',seen,7,['back','Showtime','stopped early'])
+        if await pg.evaluate("window.__kara"):bad.append('Showtime still running after return')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+async def sing_to_card(pg,secs=60):
+    """The songs_test singer echoes each phrase; wait for the end card (after any sticker pop-up)."""
+    return await wait_for(pg,"!document.querySelector('#win').hidden&&document.querySelector('#stkPop').hidden&&!document.querySelector('.winbox').classList.contains('wide')&&/Encore/.test(document.querySelector('#winRow').innerText)",secs)
+async def card_btns(pg):return await pg.locator('#winRow button').all_inner_texts()
+async def back_(b):
+    bad=[];os.makedirs('/tmp/coach',exist_ok=True)
+    # (a) Rehearsal from the coach, sung to the end; Back to coach; (f) one chat across the trip
+    pg=await coachpage(b)
+    seen=await api(pg,[say_sse('Hi Piper! What shall we sing?',['Cuckoo!']),act_sse('toolu_b1','rehearsal','Cuckoo','Cuckoo it is!'),
+                       say_sse('Welcome back, superstar! Want to try another?',['Yes!'])])
+    await pg.click('#coachBtn');await pg.wait_for_timeout(900)
+    await pg.click('#ckReplies .ckr >> nth=0')
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append('a: no confirm');return bad
+    cid=await pg.evaluate("window.__coach.id");n0=len(seen);m0=seen[-1]['messages']
+    await pg.click('#ckGoYes');await pg.wait_for_timeout(500)
+    if not await sing_to_card(pg):bad.append('a: no end card');return bad
+    bt=await card_btns(pg)
+    if not bt or bt[0]!='🦉 Back to coach':bad.append(f'a: buttons {bt}')
+    if 'Encore!' not in bt or 'Take a bow' not in bt:bad.append(f'a: Encore/Take a bow missing {bt}')
+    if any('Talk to my coach' in x for x in bt):bad.append('a: Talk to my coach on a coach-started card')
+    await pg.screenshot(path='/tmp/coach/coach-back-card.png')
+    if len(seen)!=n0:bad.append('a: request sent while away')
+    await pg.click('[data-w=ckback]');await pg.wait_for_timeout(1000)
+    if not await pg.is_visible('#coach'):bad.append('a: Back to coach did not open the coach')
+    if len(seen)!=n0+1:bad.append(f'a: {len(seen)-n0} requests on return')
+    else:
+        ms=seen[n0]['messages']
+        if ms[:len(m0)]!=m0:bad.append('a: earlier messages not kept')
+        if ms[len(m0)]['role']!='assistant' or not any(x.get('type')=='tool_use' and x.get('id')=='toolu_b1' for x in ms[len(m0)]['content']):bad.append('a: open_activity turn not kept')
+        fb=first_block(seen[n0])
+        if fb.get('type')!='tool_result' or fb.get('tool_use_id')!='toolu_b1':bad.append(f'a: first block {fb}')
+        lt=last_text(seen[n0])
+        for w in ('back','stars','Cuckoo','finished'):
+            if w not in lt:bad.append(f'a: return text lacks {w!r}: {lt!r}')
+    if await pg.evaluate("window.__coach.id")!=cid:bad.append('a: chat id changed')
+    await pg.wait_for_timeout(600)
+    ch=await pg.evaluate("JSON.parse(localStorage.getItem('pc.chats')||'[]')")
+    mine=[c for c in ch if c['id']==cid]
+    if len(ch)!=1 or len(mine)!=1:bad.append(f'f: {len(ch)} chats, {len(mine)} with the id')
+    else:
+        txt=' | '.join(l['t'] for l in mine[0]['lines'])
+        for w in ('What shall we sing?','Cuckoo!','Welcome back'):
+            if w not in txt:bad.append(f'f: transcript lacks {w!r}: {txt}')
+        if 'is back' in txt:bad.append('f: hidden return turn in the transcript')
+    await kid_checks(pg,bad,'a: coach after return')
+    if pg.errs:bad.append('a errors: '+'; '.join(pg.errs))
+    # (d) Rehearsal by hand: no Back to coach, #back goes Home; then (b) Catch the Star from the coach, (c) Take a bow
+    # (the singer holds a one-note phrase, Catch the Star's star, instead of singing it for one beat)
+    hold_init=INIT.replace("const i=Math.floor((performance.now()-t0)/600)","const i=phrase.length===1?0:Math.floor((performance.now()-t0)/600)")
+    if hold_init==INIT:bad.append('b: singer patch did not apply')
+    pg=await coachpage(b,init=hold_init)
+    seen=await api(pg,[act_sse('toolu_c1','catch_star','','Let us catch a star!'),act_sse('toolu_c2','rehearsal','cuckoo','Now Cuckoo?'),say_sse('Hello again! What shall we do?')])
+    await pg.click('[data-go=song]');await pg.wait_for_timeout(800);await pg.click('[data-w=song0]')
+    if not await sing_to_card(pg):bad.append('d: no end card')
+    else:
+        bt=await card_btns(pg)
+        if any('Back to coach' in x for x in bt):bad.append(f'd: buttons {bt}')
+    await pg.click('#back');await pg.wait_for_timeout(500)
+    if not await pg.is_visible('#home'):bad.append('d: #back did not go home')
+    if seen:bad.append('d: a request was sent')
+    await pg.click('#coachBtn')
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append('b: no confirm');return bad
+    await pg.click('#ckGoYes')
+    if not await wait_for(pg,"/caught/.test(document.querySelector('#msg').textContent)",25):bad.append('b: no star caught')
+    await pg.click('#back');await pg.wait_for_timeout(900)
+    if not await pg.is_visible('#coach'):bad.append('b: #back did not return to the coach')
+    elif len(seen)!=2:bad.append(f'b: {len(seen)} requests')
+    else:
+        lt=last_text(seen[1])
+        if 'caught' not in lt or 'back' not in lt:bad.append(f'b: return text {lt!r}')
+        if 'one star' not in lt and '1 star' not in lt:bad.append(f'b: star count {lt!r}')
+    # (c) Take a bow on a coach-started end card ends the away state; the next coach is a fresh chat
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append('c: no confirm');return bad
+    old=await pg.evaluate("window.__coach.id")
+    await pg.click('#ckGoYes')
+    if not await sing_to_card(pg):bad.append('c: no end card')
+    else:
+        bt=await card_btns(pg)
+        if not bt or bt[0]!='🦉 Back to coach':bad.append(f'c: buttons {bt}')
+        await pg.click('#winRow [data-w=home]');await pg.wait_for_timeout(500)
+        if not await pg.is_visible('#home'):bad.append('c: Take a bow did not go home')
+        if await pg.evaluate("window.__cka") is not None:bad.append('c: __cka not null')
+        n=len(seen);await pg.click('#coachBtn');await pg.wait_for_timeout(900)
+        if len(seen)!=n+1 or len(seen[n]['messages'])!=1:bad.append('c: next coach is not a fresh chat')
+        if await pg.evaluate("window.__coach.id")==old:bad.append('c: same chat id')
+    if pg.errs:bad.append('bc errors: '+'; '.join(pg.errs))
+    # (g) a finished run is kept: finish Rehearsal, tap Encore!, then #back: the coach hears the finished stars and the new start
+    pg=await coachpage(b)
+    seen=await api(pg,[act_sse('toolu_g1','rehearsal','Cuckoo','Cuckoo it is!'),say_sse('Welcome back!',['Yes!'])])
+    await pg.click('#coachBtn')
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append('g: no confirm');return bad
+    await pg.click('#ckGoYes');await pg.wait_for_timeout(500)
+    if not await sing_to_card(pg):bad.append('g: no end card')
+    else:
+        await pg.click('#winRow [data-w=again]');await pg.wait_for_timeout(1500)
+        await pg.click('#back');await pg.wait_for_timeout(900)
+        if not await pg.is_visible('#coach'):bad.append('g: #back did not return to the coach')
+        elif len(seen)!=2:bad.append(f'g: {len(seen)} requests')
+        else:
+            lt=last_text(seen[1])
+            for w in ('finished','3 of 3 stars','started again','stopped early'):
+                if w not in lt:bad.append(f'g: return text lacks {w!r}: {lt!r}')
+    if pg.errs:bad.append('g errors: '+'; '.join(pg.errs))
+    # (e) minutes used up while away: Back opens the sleeping owl, nothing is sent
+    pg=await coachpage(b)
+    seen=await api(pg,[act_sse('toolu_e1','catch_star','')])
+    await pg.click('#coachBtn')
+    if not await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):bad.append('e: no confirm');return bad
+    await pg.click('#ckGoYes');await pg.wait_for_timeout(800)
+    await pg.evaluate("localStorage.setItem('pc.coachDay',JSON.stringify({d:"+TODAY+",s:900}))")
+    await pg.click('#back');await pg.wait_for_timeout(800)
+    if not await pg.is_visible('#coach'):bad.append('e: coach screen not shown')
+    elif 'sleep' not in (await pg.get_attribute('#ckOwl','class') or ''):bad.append('e: owl not asleep')
+    if len(seen)!=1:bad.append(f'e: {len(seen)} requests')
+    if await pg.evaluate("window.__cka"):bad.append('e: __cka not cleared')
+    # switched off while away: Back goes Home
+    await pg.click('#coach button:visible');await pg.wait_for_timeout(300)
+    await pg.evaluate("localStorage.removeItem('pc.coachDay')")
+    await pg.click('#coachBtn')
+    if await wait_for(pg,"!document.querySelector('#ckGo').hidden",5):
+        await pg.click('#ckGoYes');await pg.wait_for_timeout(800)
+        await pg.evaluate("localStorage.setItem('pc.coach',JSON.stringify({on:false,name:'Piper',mins:15,turns:20,model:'claude-opus-5-5'}))")
+        n=len(seen);await pg.click('#back');await pg.wait_for_timeout(600)
+        if not await pg.is_visible('#home'):bad.append('e: coach off: not Home')
+        if len(seen)!=n:bad.append('e: coach off: a request was sent')
+    else:bad.append('e: second confirm missing')
+    if pg.errs:bad.append('e errors: '+'; '.join(pg.errs))
+    return bad
+def _make(name='MAKE'):
+    # practise_test runs on import, so read its synthetic-take maker (Twinkle in D) and its singer straight from the source
     import ast
     for n in ast.parse((pathlib.Path(__file__).resolve().parent/'practise_test.py').read_text()).body:
-        if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='MAKE':return n.value.value
-MAKE=_make()
-GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock}
+        if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')==name:return n.value.value
+MAKE=_make();PINIT=_make('INIT')
+# ---------- Step 2, Task 3: start_practise ----------
+def prac_sse(tid,take,text='Shall we practise that note?'):
+    return sse([('text',text),('tool',tid,'start_practise',{'take':take})],'tool_use')
+# the practise_test singer: sings the drill's note (or the pattern note she is on) while the drill wants her to sing
+PDRIVE="""setInterval(()=>{const P=window.__prac;if(!P||P.state!=='sing'||document.querySelector('#stage').hidden){window.__voice=null;return}
+  window.__voice={m:P.step==='note'?P.k:P.nb[Math.min(P.pi,P.nb.length-1)]}},30)"""
+async def prac_go(b):
+    """start_practise: a pitchy saved Spotlight take drilled from the coach and back; ✕ mid-drill; bad takes give error results."""
+    bad=[];pg=await coachpage(b,init=PINIT)
+    await pg.click('[data-go=sing]');await pg.wait_for_timeout(800)
+    await pg.add_script_tag(content="simTake(("+MAKE+")({}))");await pg.wait_for_timeout(3800)
+    await pg.add_script_tag(content="simTake(("+MAKE+")({low:[2,3,11]}))");await pg.wait_for_timeout(3800)
+    T=await pg.evaluate("window.__tkAll().then(L=>L.map(t=>({id:t.id,kind:t.kind})))")
+    if len(T)<2:bad.append(f'takes not saved {T}');return bad
+    pid,gid=str(T[0]['id']),str(T[1]['id']);kid=str(T[0]['id']+5)
+    await pg.evaluate("async([id,k])=>{const t=(await window.__tkAll()).find(x=>x.id===id);await window.__tkPut(Object.assign({},t,{id:k,kind:'kara',name:'Cuckoo',mel:[{m:62,t0:0,t1:1}]}))}",[T[1]['id'],T[0]['id']+5])
+    await pg.click('#back');await pg.wait_for_timeout(500)
+    seen=await api(pg,[prac_sse('toolu_p1',pid),prac_sse('toolu_p2',pid,'Welcome back! Once more?'),
+                       prac_sse('toolu_p3',kid,'How about this one?'),prac_sse('toolu_p4',gid,'Or this one?'),prac_sse('toolu_p5','42','Or that one?'),
+                       say_sse('Okay! What shall we do?',['Sing!'])])
+    await pg.add_script_tag(content=PDRIVE)
+    await pg.click('#coachBtn')
+    if not await go_yes(pg,bad,'prac','Practise it!','prac','Practise it!'):return bad
+    if await pg.evaluate("window.__prac.step")=='idle':bad.append('drill not running')
+    if not await wait_for(pg,"!document.querySelector('#win').hidden&&/Encore/.test(document.querySelector('#winRow').innerText)",80):bad.append('drill never finished');return bad
+    bt=await card_btns(pg)
+    if not bt or bt[0]!='🦉 Back to coach':bad.append(f'done card buttons {bt}')
+    if re.search(r'\d',await pg.inner_text('#win')):bad.append('digits on the done card')
+    if len(seen)!=1:bad.append(f'{len(seen)-1} requests while away')
+    # My notes, then Back: the take's own card, with Back to coach first
+    await pg.click('#winRow [data-w=notes]');await pg.wait_for_timeout(400);await pg.click('#winRow [data-w=card]');await pg.wait_for_timeout(400)
+    bt=await card_btns(pg)
+    if not bt or bt[0]!='🦉 Back to coach' or any('Talk to my coach' in x for x in bt):bad.append(f'take card buttons {bt}')
+    await pg.click('[data-w=ckback]');await pg.wait_for_timeout(1000)
+    if not await pg.is_visible('#coach'):bad.append('Back to coach did not open the coach');return bad
+    if len(seen)<2:bad.append('no return request');return bad
+    lt=last_text(seen[1]);fb=first_block(seen[1])
+    if fb.get('type')!='tool_result' or fb.get('tool_use_id')!='toolu_p1' or fb.get('is_error'):bad.append(f'first block {fb}')
+    for w in ('back','Practise it','3 of 3 tries'):
+        if w not in lt:bad.append(f'return text lacks {w!r}: {lt!r}')
+    # again, and ✕ in the middle of a try
+    if not await go_yes(pg,bad,'prac2','Practise it!','prac','Practise it!'):return bad
+    if not await wait_for(pg,"window.__prac.state==='sing'",15):bad.append('second drill never reached sing')
+    n=len(seen);await pg.click('#pquit');await pg.wait_for_timeout(1500)
+    if not await pg.is_visible('#coach'):bad.append('✕ did not return to the coach');return bad
+    if await pg.evaluate("window.__cka"):bad.append('__cka not cleared after ✕')
+    if await pg.evaluate("window.__prac.state")!='idle':bad.append('drill still running')
+    if len(seen)<n+1:bad.append('no request after ✕');return bad
+    lt=last_text(seen[n])
+    if 'stopped early' not in lt or 'Practise it' not in lt:bad.append(f'✕ return text {lt!r}')
+    # a Showtime take, an in-tune take and an unknown id: error results, no confirm
+    for _ in range(50):
+        if len(seen)>=n+4:break
+        await pg.wait_for_timeout(200)
+    await pg.wait_for_timeout(500)
+    if len(seen)<n+4:bad.append(f'{len(seen)-n} requests after the errors');return bad
+    for i,tid,w in ((n+1,'toolu_p3','not a Spotlight take'),(n+2,'toolu_p4','no note to practise'),(n+3,'toolu_p5','not found')):
+        fb=first_block(seen[i])
+        if fb.get('tool_use_id')!=tid or not fb.get('is_error') or w not in str(fb.get('content')):bad.append(f'{w}: {fb}')
+    if await pg.is_visible('#ckGo'):bad.append('confirm shown after error results')
+    await kid_checks(pg,bad,'prac errors')
+    if pg.errs:bad.append('errors: '+'; '.join(pg.errs))
+    return bad
+GROUPS={'setup':setup,'engine':engine,'errors':errors,'context-empty':context_empty,'screen':screen,'fallback':fallback,'interrupt':interrupt,'quit':quit_,'limits':limits,'flag':flag_,'chats':chats,'flag-early':flag_early,'fallback-block':fallback_block,'unlock':unlock,'takes':takes,'go':go_,'back':back_,'prac-go':prac_go}
 async def main():
     names=sys.argv[1:] or list(GROUPS);fails=0
     async with async_playwright() as p:
