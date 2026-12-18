@@ -143,11 +143,11 @@ button:active{transform:scale(.96)}
 .ln.clean{border-color:var(--gold,#d9a441);background:rgba(255,236,170,.45)}
 .lnp{flex:none;width:60px;height:60px;border-radius:50%;border:4px solid #d9a441;background:#3a1a22;color:#ffe9a8;font-size:24px;padding:0;cursor:pointer}
 .lnbody{flex:1;min-width:0}.lnn{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.lnb{width:48px;height:48px;border-radius:50%;border:3px solid #d9a441;background:#fff7e6;font-size:22px;line-height:1;padding:0;cursor:pointer;color:#3b0d18;position:relative;transition:transform .12s}
+.lnb{width:56px;height:56px;border-radius:50%;border:3px solid #d9a441;background:#fff7e6;font-size:22px;line-height:1;padding:0;cursor:pointer;color:#3b0d18;position:relative;transition:transform .12s}
 .lnb.star{background:#ffc93c;border-color:#e0a100}.lnb.wob{border-style:dashed;border-color:#f08a24}.lnb.up,.lnb.down,.lnb.frog,.lnb.sag{border-color:#f08a24}
 .lnb.on{transform:scale(1.22);box-shadow:0 0 0 5px rgba(255,201,60,.65)}.lnb.pick{box-shadow:0 0 0 5px rgba(240,138,36,.5)}
 .lnt{font-size:20px;font-weight:600;margin-top:6px;color:#3b0d18}
-@media (max-width:600px){.lines{max-height:28vh;gap:8px}.ln{gap:8px;padding:6px 8px}.lnb{width:44px;height:44px;font-size:20px}.lnn{gap:4px}.lnt{font-size:18px}}
+@media (max-width:600px){.lines{max-height:28vh;gap:8px}.ln{gap:8px;padding:6px 8px}.lnb{width:48px;height:48px;font-size:20px}.lnn{gap:4px}.lnt{font-size:18px}}
 @media (min-width:820px){.lnbody{display:flex;align-items:center;gap:14px}.lnt{margin:0;flex:1}}
 @keyframes wig{0%,100%{transform:translateX(-3px) rotate(-3deg)}50%{transform:translateX(3px) rotate(3deg)}}@keyframes ring{50%{box-shadow:0 0 0 12px rgba(255,201,60,.15)}}
 .rc-try .big{display:block;margin-top:10px;min-height:60px;width:100%}.rc-good{background:#e6f3e4;color:#1e3a22}.rc-try{background:#fff1cf;color:#3b0d18;border:3px solid var(--gold)}
@@ -600,7 +600,7 @@ function curtainCall(...a){CC.pending=true;winCard(...a)}
 function winCard(n,h,p,btns,x=''){clearTimeout(winT);WC=[n,h,p,btns,x];if(x.includes('class="rc"'))WCR=WC;if(!$('#stkPop').hidden){winT=setTimeout(()=>winCard(n,h,p,btns,x),2700);return}$('.winbox').classList.remove('wide');$('.winbox').classList.toggle('card',!!x);$('#winX').innerHTML=x;$('#winP').hidden=!p;$('#winSt').innerHTML=typeof n==='string'?n:[1,2,3].map(i=>i<=n?'★':'<em>★</em>').join('');$('#winH').textContent=h;$('#winP').textContent=p;
   $('#winRow').innerHTML=btns.map(([id,l,c])=>`<button class="big ${c}" data-w="${id}">${l}</button>`).join('');$('#win').hidden=false;
   if(CC.pending){CC.pending=false;CC.count++;CC.closed=true;const w=$('#win');w.classList.remove('closed');void w.offsetWidth;w.classList.add('closed');onCurtainCall()}else curtainsOpen()}
-function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;stageReset();const w=b.dataset.w;if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('lp'))return linePlay(+w.slice(2));if(/^ln\d+_\d+$/.test(w)){const[a,c]=w.slice(2).split('_');return linePlay(+a,+c)}mnStop();if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
+function winClick(e){const b=e.target.closest('[data-w]');if(!b)return;stageReset();const w=b.dataset.w;if(!/^l[pn]\d/.test(w))mnStop();if(w==='hear')return hearMe(b);if(w==='stage')return stageMe(b);if(w==='notes')return notesOpen();if(w==='card'){if(M.mode==='prac'){pracStop();singBack()}return winCard(...(WCR||WC))}if(w.startsWith('lp'))return linePlay(+w.slice(2));if(/^ln\d+_\d+$/.test(w)){const[a,c]=w.slice(2).split('_');return linePlay(+a,+c)}if(w==='prac')return pracStart();au.pause();stageStop();$('#win').hidden=true;
   if(w==='home')goHome();else if(w==='ckback')coachReturn();else if(w==='pagain')pracStart();else if(w==='sing')singBack();else if(w==='again'){if(M.mode==='rocket')rocketStart();else if(M.mode==='song')songStart(SG.song);else if(M.mode==='kara')karaStart(KB.song);else if(M.mode==='warm')warmStart();else say('Sing anything!','The bird flies with your voice')}
   else if(w==='star')go('game');else if(w==='songs2')go('song');else if(w.startsWith('fam'))rSongStart(+w.slice(3));else if(w==='songs')songPick();else if(w==='ksongs')karaPick();else if(w==='watch')watchMe();else if(w==='coach')coachOpen(SHOW&&SHOW.r&&SHOW.r.mel?'kara':'sing');else if(w==='shelf')shelfOpen();else if(w.startsWith('tk'))shelfShow(+w.slice(2));else if(w.startsWith('kara'))karaStart(+w.slice(4));else if(w.startsWith('song'))songStart(+w.slice(4))}
 $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('click',winClick);
@@ -630,7 +630,7 @@ function lineWrap(ns,dur,li,tipOf){const j=ns.filter(x=>x.pic!=='plain'),bad=j.f
 function noteLines(r){if(r.mel)return karaLines(r);const an=analyze(r);if(!an)return[];if(an.lines)return an.lines;
   const ns=notesList(an).map(({n,i})=>({i,t0:n.t0,t1:n.t1,k:n.k,pic:notePic(n)}));ns.forEach(x=>x.clean=x.pic==='star');
   return an.lines=lineGroups(ns,r.pts).map((g,li)=>lineWrap(g,r.dur,li))}
-function linesSummary(L){const j=L.flatMap(l=>l.notes).filter(x=>x.pic!=='plain'),f=j.length?j.filter(x=>x.pic==='star').length/j.length:1;
+function linesSummary(L){const j=L.flatMap(l=>l.notes).filter(x=>x.pic!=='plain');if(!j.length)return'Lovely singing!';const f=j.filter(x=>x.pic==='star').length/j.length;
   return f>=.7?'So many clean notes!':f>=.4?'Lots of clean notes!':'Let’s make some notes even cleaner!'}
 // Showtime: lines are the song's phrases. A hit note gets the same clean checks against the tune (her usual offset taken out);
 // a missed note shows which way to go to reach the tune; a note she didn't sing is plain.
@@ -1534,9 +1534,10 @@ function noteShape(P,q,i0,i1,k,c){const t0=P[i0].t,t1=P[i1].t,o={wobM:null,sag:n
     const b=de?nu/de:0;o.wobM=Math.sqrt(me.reduce((a,v,j)=>a+(v-(ay+b*(mt[j]-ax)))**2,0)/n)}
   const tl=[];for(let i=i0;i<=i1;i++)if(q[i]!=null&&P[i].t>=t1-.25)tl.push(i);
   // run on past the note while the pitch stays just below it, unless the next note starts right away (that is a slide, not a sag)
-  let nxt=i1+1;while(nxt<P.length&&q[nxt]!=null&&Math.round(q[nxt])===k)nxt++;
-  let j=i1+1;const legato=j<P.length&&q[j]!=null&&!(q[j]<=k+.2&&q[j]>=k-1.2);
-  if(!legato)for(;j<P.length&&P[j].t<=t1+.25&&q[j]!=null&&q[j]<=k+.2&&q[j]>=k-1.2;j++)tl.push(j);
+  // the run-on stops where she settles on another note (0.15 s steady near a different semitone): that is the next note, not a sag
+  const run=[];for(let j=i1+1;j<P.length&&P[j].t<=t1+.25&&q[j]!=null&&q[j]<=k+.2&&q[j]>=k-1.2;j++)run.push(j);
+  let st=null,legato=false;for(const j of run){const n=Math.round(q[j]);if(n!==k&&Math.abs(q[j]-n)<.25){if(st==null)st=P[j].t;if(P[j].t-st>=.15){legato=true;break}}else st=null}
+  if(!legato)tl.push(...run);if(!tl.length)return o;
   const te=P[tl[tl.length-1]].t,end=tl.filter(i=>P[i].t>=te-.1).map(i=>(q[i]-k)*100).sort((a,b)=>a-b);o.sag=end[end.length>>1]-c<=-35;return o}
 function analyze(r){if(r.an!==undefined)return r.an;
   const P=r.pts,n=P.length,dt=n>1?r.dur/(n-1):.025;
@@ -1597,7 +1598,7 @@ function takeCard(r){const st=stats(r),an=analyze(r),good=[];let tip=['🚀','Tr
   else if(an&&an.drift<=-35)tip=['🎈','Take a big balloon breath and think up high!'];
   else if(an&&an.drift>=35)tip=['🤫','Sing softer, like telling a secret.'];
   else if(an&&an.scoops>=2&&sr>=.25)tip=['🐸','Hop right onto each note, like a frog onto a lily pad!'];
-  else if(wob!=null&&wob>18){tip=['🕯️','Hold each note still, like a candle flame.'];lvlTip=true}
+  else if(wob!=null&&wob>WOBM){tip=['🕯️','Hold each note still, like a candle flame.'];lvlTip=true}
   else if(pl==='a little pitchy'){tip=pitchyTip(an.pitch);lvlTip=true}
   else lvlTip=true;
   // Practise it!: when one note is worth practising the tip names it (take-level tips keep their words) and the card gets a button

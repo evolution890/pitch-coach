@@ -47,6 +47,8 @@ async def measure(pg):
     s=r[2];check('measure sag detected, not wobbly',not s.get('missing') and s['sag'] is True and (s['wobM'] or 0)<=20,s)
     r=await run(pg,NOTES,{'ph':[FOUR(62,64,66,67)+[[69,2]]],'fx':{'0,0':'slide','0,1':'slide','0,2':'slide','0,3':'slide'}})
     check('measure slide_not_wobble',all(not x.get('missing') and (x['wobM'] or 0)<=20 and not x['sag'] for x in r[:4]),r)
+    r=await run(pg,NOTES,{'ph':[[[67,2],[67,2],[66,2],[66,2],[64,2],[64,2],[62,4]]],'fx':{'0,1':'slide','0,3':'slide','0,5':'slide'}})
+    check('measure legato step down a semitone is not a sag',isinstance(r,list) and not any(x.get('sag') for x in r),r)
     r=await run(pg,"(o)=>{const G=("+PHR+")(o),r=simTake(G.P,true);const c=takeCard(r);return{tip:c.tip,good:c.good.map(g=>g[0]),wob:analyze(r).wob}}",{'ph':[FOUR(62,64,66,67),FOUR(67,66,64,62)],'fx':{'0,0':'wob','0,2':'wob','1,1':'wob','1,3':'wob'}})
     check('measure card wobble tip',r['tip'][0] in('🕯️','🏹','🦉'),r)
     r=await run(pg,"(o)=>{const G=("+PHR+")(o),r=simTake(G.P,true);return{good:takeCard(r).good.map(g=>g[0]),wob:analyze(r).wob}}",{'ph':[TW1,TW2]})
@@ -121,7 +123,7 @@ async def page(pg,b):
     await lines_page(pg,THREE,False);await pg.click('#winX .ln:nth-child(1) .lnp');await pg.wait_for_timeout(400)
     check('page no_audio: piano',await pg.evaluate("window.__mn.src")=='piano')
     hs=await pg.evaluate("[...document.querySelectorAll('#win button')].filter(b=>b.offsetParent).map(b=>[b.className,b.getBoundingClientRect().height])")
-    check('page buttons 60 px (pictures 44)',all(h>=(44 if 'lnb' in c else 60)-.5 for c,h in hs),[x for x in hs if x[1]<60][:5])
+    check('page buttons 60 px (pictures 56)',all(h>=(56 if 'lnb' in c else 60)-.5 for c,h in hs),[x for x in hs if x[1]<60][:5])
     # a take with nothing to show
     await run(pg,"(o)=>{const P=[];for(let t=0;t<2;t+=.025)P.push({t,m:t<.2?60:null});const r={pts:P,dur:2};window.__show({r,blob:null});notesOpen()}");await pg.wait_for_timeout(300)
     check('page empty_lines opens',await pg.is_visible('#win') and (await pg.inner_text('#winH'))=='🫧 My notes',await pg.inner_text('#win'))
