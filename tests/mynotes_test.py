@@ -1,0 +1,69 @@
+"""My notes, line by line: the take is split into lines (phrases between breaths), each note gets one picture
+(⭐ clean, 🐸 slid in, ⬆/⬇ settled low/high, 〰️ wobbly middle, 🎈 sagged at the end, 🎵 not judged), each line one tip or praise.
+Groups: measure lines kara page grown (default: all).
+Takes are synthetic pitch points made by PHR() below and fed through simTake / karaScore."""
+import os, sys, asyncio, pathlib, json, re
+from playwright.async_api import async_playwright
+URL=(pathlib.Path(__file__).resolve().parent.parent/'index.html').as_uri()
+OUT=os.environ.get('SHOTS','/tmp/mynotes');os.makedirs(OUT,exist_ok=True)
+GROUPS=sys.argv[1:] or ['measure','lines','kara','page','grown']
+# o.ph: phrases, each a list of [midi, beats] (0.5 s a beat); 0.08 s quiet between notes, o.gap (0.5 s) between phrases.
+# o.fx: {"p,n": effect} with scoop (first 0.18 s glides up from a semitone below), sag (last 0.25 s falls to -70 cents),
+# wob (+-40 cents at 6 Hz), low (-35 cents), slide (no quiet after it; its last 0.06 s glides to the next note), stop (voice stops 0.5 s early).
+# Returns {P: pts every 25 ms, N: [{p,n,t0,t1,m}]}.
+PHR="""(o)=>{const P=[],N=[],fx=o.fx||{},gap=o.gap??.5;let t=0,seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-.5};
+  o.ph.forEach((ph,p)=>{ph.forEach(([m,b],n)=>{const d=b*.5,f=fx[p+','+n],nx=ph[n+1]?ph[n+1][0]:m,end=f==='slide'?d:f==='stop'?d-.5:d-.08;
+    N.push({p,n,t0:t,t1:t+end,m});
+    for(let x=0;x<d-1e-9;x+=.025){let v=null;if(x<end){v=m+(o.off||0)+rnd()*.06;
+        if(f==='scoop'&&x<.18)v-=1-x/.18;if(f==='sag'&&x>end-.25)v-=.7*(x-(end-.25))/.25;if(f==='wob')v+=.4*Math.sin(2*Math.PI*6*x);if(f==='low')v-=.35;
+        if(f==='slide'&&x>end-.06)v+=(nx-m)*(x-(end-.06))/.06}
+      P.push({t:t+x,m:v})}t+=d});
+    if(p<o.ph.length-1)for(let x=0;x<gap;x+=.025)P.push({t:t+x,m:null});t+=p<o.ph.length-1?gap:0});
+  return{P,N}}"""
+TW1=[[62,2],[62,2],[69,2],[69,2],[71,2],[71,2],[69,4]]
+TW2=[[67,2],[67,2],[66,2],[66,2],[64,2],[64,2],[62,4]]
+FOUR=lambda a,b,c,d:[[a,2],[b,2],[c,2],[d,2]]
+bad=[]
+def check(name,ok,info=''):
+    print(('PASS ' if ok else 'FAIL ')+name,'' if ok else info)
+    if not ok:bad.append(name)
+async def run(pg,fn,arg=None):
+    await pg.add_script_tag(content=f"try{{window.__r=({fn})({json.dumps(arg)})}}catch(e){{window.__r={{error:String(e)+' '+e.stack}}}}")
+    r=await pg.evaluate('window.__r')
+    if isinstance(r,dict) and 'error' in r:print('JS error:',r['error'][:300])
+    return r
+# note fields for each generated note (matched by start time and pitch)
+NOTES="""(o)=>{const G=("""+PHR+""")(o),r=simTake(G.P,true),an=analyze(r);
+  return G.N.map(g=>{const n=an.notes.find(x=>Math.abs(x.t0-g.t0)<.2&&x.k===g.m);return n?{p:g.p,n:g.n,wobM:n.wobM,sag:n.sag,c:n.c,shaky:!!(n.offc||n.hunt||(n.wobM!=null&&n.wobM>20))}:{p:g.p,n:g.n,missing:true}})}"""
+
+async def measure(pg):
+    r=await run(pg,NOTES,{'ph':[TW1,TW2]})
+    if isinstance(r,dict):return check('measure runs',False,r)
+    long=[x for x in r if not x.get('missing') and x['wobM'] is not None]
+    check('measure clean: no wobble, no sag',len(long)>=10 and all(x['wobM']<12 and x['sag'] is False for x in long),r)
+    r=await run(pg,NOTES,{'ph':[FOUR(62,64,66,67)],'fx':{'0,1':'wob'}})
+    w=r[1];check('measure wobble: wobM over 20 and shaky',not w.get('missing') and (w['wobM'] or 0)>20 and w['shaky'],w)
+    r=await run(pg,NOTES,{'ph':[FOUR(62,64,66,67)],'fx':{'0,2':'sag'}})
+    s=r[2];check('measure sag detected, not wobbly',not s.get('missing') and s['sag'] is True and (s['wobM'] or 0)<=20,s)
+    r=await run(pg,NOTES,{'ph':[FOUR(62,64,66,67)+[[69,2]]],'fx':{'0,0':'slide','0,1':'slide','0,2':'slide','0,3':'slide'}})
+    check('measure slide_not_wobble',all(not x.get('missing') and (x['wobM'] or 0)<=20 and not x['sag'] for x in r[:4]),r)
+    r=await run(pg,"(o)=>{const G=("+PHR+")(o),r=simTake(G.P,true);const c=takeCard(r);return{tip:c.tip,good:c.good.map(g=>g[0]),wob:analyze(r).wob}}",{'ph':[FOUR(62,64,66,67),FOUR(67,66,64,62)],'fx':{'0,0':'wob','0,2':'wob','1,1':'wob','1,3':'wob'}})
+    check('measure card wobble tip',r['tip'][0] in('🕯️','🏹','🦉'),r)
+    r=await run(pg,"(o)=>{const G=("+PHR+")(o),r=simTake(G.P,true);return{good:takeCard(r).good.map(g=>g[0]),wob:analyze(r).wob}}",{'ph':[TW1,TW2]})
+    check('measure clean card has no wobble complaint',r['wob']<12,r)
+
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
+        ctx=await b.new_context(viewport={'width':1024,'height':768});pg=await ctx.new_page()
+        errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.goto(URL);await pg.wait_for_timeout(400)
+        await pg.evaluate("localStorage.setItem('pc.range',JSON.stringify({lo:55,hi:74}))")
+        await pg.click('[data-go=sing]');await pg.wait_for_timeout(600)
+        for g in GROUPS:
+            await globals()[g](pg) if g!='page' else await page(pg,b)
+        check('no page errors',not errs,errs[:3])
+        await b.close()
+    print('FAIL' if bad else 'PASS', 'mynotes_test', bad)
+    sys.exit(1 if bad else 0)
+asyncio.run(main())

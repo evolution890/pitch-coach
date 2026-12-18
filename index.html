@@ -599,7 +599,7 @@ $('#winRow').addEventListener('click',winClick);$('#winX').addEventListener('cli
 // (against her own note grid). Tap one to hear it; the ringed one is the note Practise it! works on.
 function notesList(an){return an.notes.map((n,i)=>({n,i})).filter(o=>o.n.t1-o.n.t0>=.3)}
 function notesOpen(){const S=SHOW;if(!S||take||RP.on)return;stageStop();au.pause();const r=S.r,an=analyze(r);if(!an)return;const L=notesList(an),pk=practicePick(r),mk=L.reduce((a,o)=>a+o.n.k,0)/(L.length||1);
-  const cl=n=>n.out?'':n.hunt||(n.wob!=null&&n.wob>WOBN)?'wob':n.offc?(n.c<0?'up':'dn'):n.c!=null&&Math.abs(n.c)<=12?'gold':'';
+  const cl=n=>n.out?'':n.hunt||(n.wobM!=null&&n.wobM>WOBM)?'wob':n.offc?(n.c<0?'up':'dn'):n.c!=null&&Math.abs(n.c)<=12?'gold':'';
   const sh=L.some(o=>!o.n.out&&shakyN(o.n));
   $('#winSt').innerHTML='';$('#winH').textContent='🫧 My notes';$('#winP').hidden=false;$('#winP').textContent='Gold notes were super steady!'+(sh?' Let’s make one even better!':' Every note was lovely!');
   $('.winbox').classList.remove('card');$('.winbox').classList.add('wide');
@@ -1445,12 +1445,12 @@ const pitchyTip=p=>p.hunts>p.offC?PITCHY[1]:PITCHY[0];
 // 🎯 Practise it!: the one shaky note worth practising in a Sing Along take (null if every note was steady).
 // Shaky = settled off centre against her own grid, landed off then slid, or wobbly. Longer notes, notes she also sang well
 // somewhere else (her own good version becomes the example), more-off notes and phrase ends win.
-const WOBN=18,shakyN=n=>n.offc||n.hunt||(n.wob!=null&&n.wob>WOBN);
+const WOBM=20,shakyN=n=>n.offc||n.hunt||(n.wobM!=null&&n.wobM>WOBM);
 function pracFor(an,i){const N=an.notes,n=N[i],[lo,hi]=rangeLoHi(),mid=(lo+hi)/2,sh=n.k>=lo&&n.k<=hi?0:12*Math.round((mid-n.k)/12),ok=x=>!x.out&&x.t1-x.t0>=.3;
   const ms=N.filter(x=>x!==n&&x.k===n.k&&!shakyN(x)&&x.c!=null&&Math.abs(x.c)<=15&&x.t1-x.t0>=.4).sort((a,b)=>(b.t1-b.t0)-(a.t1-a.t0));
   let pv=null,nx=null;for(let j=i-1;j>=0;j--){if(n.t0-N[j].t0>2)break;if(ok(N[j])){pv=N[j];break}}
   for(let j=i+1;j<N.length;j++){if(N[j].t0-n.t1>2)break;if(ok(N[j])){nx=N[j];break}}
-  const why=n.hunt?'hunt':n.wob!=null&&n.wob>WOBN&&!n.offc?(pEnd(an,i)?'wobbleEnd':'wobble'):n.c<0?'low':'high';
+  const why=n.hunt?'hunt':n.wobM!=null&&n.wobM>WOBM&&!n.offc?(pEnd(an,i)?'wobbleEnd':'wobble'):n.c<0?'low':'high';
   return{i,k:n.k+sh,why,model:ms.length?{t0:ms[0].t0,t1:ms[0].t1}:null,nb:[pv,n,nx].filter(Boolean).map(x=>x.k+sh)}}
 // a phrase end: a pause after it, the last note, or a note much longer than her usual one
 function pEnd(an,i){const N=an.notes,n=N[i],nx=N[i+1];if(!nx||nx.t0-n.t1>=.4)return true;const d=N.map(x=>x.t1-x.t0).sort((a,b)=>a-b);return n.t1-n.t0>=1.5*d[d.length>>1]}
@@ -1468,6 +1468,21 @@ function circOff(ms){const f=ms.map(m=>m-Math.round(m)),wr=d=>d-Math.round(d);le
   for(let c=-.5;c<.5;c+=.01){let sc=0;for(const v of f){const d=wr(v-c);sc+=Math.exp(-d*d/.045)}if(sc>bs){bs=sc;bc=c}}
   let x=0,y=0;for(const v of f){const d=wr(v-bc),w=Math.exp(-d*d/.045),a=2*Math.PI*d;x+=w*Math.cos(a);y+=w*Math.sin(a)}return wr(bc+Math.atan2(y,x)/(2*Math.PI))}
 function corr(a,b){const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let num=0,da=0,db=0;for(let i=0;i<n;i++){num+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return da&&db?num/Math.sqrt(da*db):0}
+// The middle and the end of one held note (indexes i0..i1 of P, q = her pitch in semitones against the grid, k = the note, c = where it settled in cents).
+// wobM: how much the middle wavers (cents RMS around a straight line, skipping the first 0.15 s and the last 0.2 s, so sliding in,
+// sliding to the next note and a slow drift don't count); null when the middle is under 0.3 s.
+// sag: the note's end falls 35 cents or more below where it settled (its tail can run a little past the note, where the pitch has
+// already rounded to the semitone below); null for notes under 0.4 s.
+function noteShape(P,q,i0,i1,k,c){const t0=P[i0].t,t1=P[i1].t,o={wobM:null,sag:null};if(t1-t0<.4)return o;c=c??0;
+  const mt=[],me=[];for(let i=i0;i<=i1;i++)if(q[i]!=null&&P[i].t>=t0+.15&&P[i].t<=t1-.2){mt.push(P[i].t);me.push((q[i]-k)*100)}
+  if(me.length>3&&mt[mt.length-1]-mt[0]>=.27){const n=me.length,ax=mt.reduce((a,v)=>a+v,0)/n,ay=me.reduce((a,v)=>a+v,0)/n;let nu=0,de=0;for(let j=0;j<n;j++){nu+=(mt[j]-ax)*(me[j]-ay);de+=(mt[j]-ax)**2}
+    const b=de?nu/de:0;o.wobM=Math.sqrt(me.reduce((a,v,j)=>a+(v-(ay+b*(mt[j]-ax)))**2,0)/n)}
+  const tl=[];for(let i=i0;i<=i1;i++)if(q[i]!=null&&P[i].t>=t1-.25)tl.push(i);
+  // run on past the note while the pitch stays just below it, unless the next note starts right away (that is a slide, not a sag)
+  let nxt=i1+1;while(nxt<P.length&&q[nxt]!=null&&Math.round(q[nxt])===k)nxt++;
+  let j=i1+1;const legato=j<P.length&&q[j]!=null&&!(q[j]<=k+.2&&q[j]>=k-1.2);
+  if(!legato)for(;j<P.length&&P[j].t<=t1+.25&&q[j]!=null&&q[j]<=k+.2&&q[j]>=k-1.2;j++)tl.push(j);
+  const te=P[tl[tl.length-1]].t,end=tl.filter(i=>P[i].t>=te-.1).map(i=>(q[i]-k)*100).sort((a,b)=>a-b);o.sag=end[end.length>>1]-c<=-35;return o}
 function analyze(r){if(r.an!==undefined)return r.an;
   const P=r.pts,n=P.length,dt=n>1?r.dur/(n-1):.025;
   // steady points only, so slides and breaths don't pull the tuning estimate
@@ -1508,8 +1523,7 @@ function analyze(r){if(r.an!==undefined)return r.an;
     if(p0>=0){const tl=P[p0].t,ld=[],rs=[];for(let i=p0;i<=s.i1;i++){const e=(q[i]-s.k)*100;if(P[i].t<tl+.1)ld.push(e);else if(P[i].t>=tl+.15&&P[i].t<=s.t1-.03)rs.push(e)}
       const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},body=rs.length>=3?rs:[...ld,...rs];
       if(body.length>=3){s.c=med(body);s.offc=Math.abs(s.c)>25;if(rs.length>=3&&ld.length>=2&&!s.scoop)s.hunt=Math.abs(ld.reduce((x,y)=>x+y,0)/ld.length-s.c)>=30}}
-    s.wob=null;s.pc=s.c==null?null:s.c+offAt((s.t0+s.t1)/2)*100;
-    if(s.t1-s.t0>=.4){const e=[];for(let i=s.i0;i<=s.i1;i++)if(P[i].t>=s.t0+.1)e.push((q[i]-s.k)*100);if(e.length>3){const mu=e.reduce((x,y)=>x+y,0)/e.length;s.wob=Math.sqrt(e.reduce((x,y)=>x+(y-mu)**2,0)/e.length);wsum+=s.wob;wn++}}}
+    s.pc=s.c==null?null:s.c+offAt((s.t0+s.t1)/2)*100;Object.assign(s,noteShape(P,q,s.i0,s.i1,s.k,s.c));if(s.wobM!=null){wsum+=s.wobM;wn++}}
   const outs=notes.filter(s=>s.out),pn=notes.filter(s=>s.c!=null),offC=pn.filter(s=>s.offc).length,hunts=pn.filter(s=>s.hunt).length,shaky=pn.filter(s=>s.offc||s.hunt).length;
   const pitch={n:pn.length,offC,hunts,shaky,share:pn.length?shaky/pn.length:0,spread:pn.length?Math.sqrt(pn.reduce((a,s)=>a+s.c*s.c,0)/pn.length):0};pitch.lvl=pitchLvl(pitch);
   return r.an={pitch,key:T,minor,name:`${NN[T]} ${minor?'minor':'major'}`,scale,off:ws.reduce((a,w)=>a+w.o*w.w,0)/W*100,drift,ws,inTuneSelf,notes,outs,scoops,wob:wn?wsum/wn:null,steadyN:wn,long:ws.length>1}}
@@ -1570,7 +1584,10 @@ function drawRoll(s,r,withPh){const w=s.clientWidth;let h0=s.clientHeight;if(!w|
     g+=n.out?`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${Math.max(10,(x(n.t1)-x(n.t0))/2+6).toFixed(1)}" ry="${Math.max(10,h*.7).toFixed(1)}" fill="none" stroke="var(--red)" stroke-width="2.5"><title>${nm(Math.round(n.m))}: not in her key</title></ellipse>`:`<text x="${x(n.t0).toFixed(1)}" y="${(cy+h*.9+10).toFixed(1)}" text-anchor="middle" font-size="13" fill="var(--soft)">↗<title>scooped up</title></text>`}
   if(withPh)g+=`<line id="ph" x1="${K}" x2="${K}" y1="0" y2="${h0}" stroke="var(--red)" stroke-width="2" opacity="0"/>`;s.innerHTML=g}
 new ResizeObserver(drawRes).observe($('#roll'));
-function noteFlags(an,s){if(!an)return'';const mid=(s.t0+s.t1)/2,n=an.notes.find(n=>n.t0<=mid&&n.t1>=mid);if(!n)return'';return(n.out?', <b style="color:var(--off)">not in her key</b>':'')+(n.scoop?', scooped up':'')+(n.offc?`, <b style="color:var(--near)">off centre ${n.c>0?'+':''}${Math.round(n.c)}¢</b>`:'')+(n.hunt?', <b style="color:var(--near)">landed off, then slid</b>':'')}
+const anNote=(an,s)=>{if(!an)return null;const mid=(s.t0+s.t1)/2;return an.notes.find(n=>n.t0<=mid&&n.t1>=mid)||null};
+// wobbly or steady: the analysis note's middle-only wobble (wobM) when there is one, else the plain spread
+const wobWord=(an,s)=>{const n=anNote(an,s);return(n&&n.wobM!=null?n.wobM>WOBM:!n&&s.sd>WOBM)?'wobbly':'steady'};
+function noteFlags(an,s){const n=anNote(an,s);if(!n)return'';return(n.out?', <b style="color:var(--off)">not in her key</b>':'')+(n.scoop?', scooped up':'')+(n.offc?`, <b style="color:var(--near)">off centre ${n.c>0?'+':''}${Math.round(n.c)}¢</b>`:'')+(n.hunt?', <b style="color:var(--near)">landed off, then slid</b>':'')+(n.sag?', <b style="color:var(--near)">sagged at the end</b>':'')}
 function renderGrown(){
   RES=lastRes;if((lastAudio||'')!==(au.getAttribute('src')||'')){au.pause();if(lastAudio)au.src=lastAudio;else au.removeAttribute('src')}$('#noTake').hidden=!!RES;$('#resTitle').textContent=RES?.title||'Last take';
   const st=RES?stats(RES):null,an=RES?analyze(RES):null,T=$('#tiles'),rg=store.get('range',null);
@@ -1587,10 +1604,10 @@ function renderGrown(){
     if(an&&an.inTuneSelf-st.inTune>=.2)tips.push(['In tune with herself',`Her notes fit each other well (${Math.round(an.inTuneSelf*100)}%) even where they sit off the piano. That's good relative pitch. Catch the Star and Echo Songs will line it up with the piano.`]);
     if(st.lean<-10)tips.push(['Notes land a little flat','Imagine each note on a shelf just above her head, and keep breath flowing to the end of the note.']);
     if(st.lean>10)tips.push(['Notes land a little sharp','Usually from pushing. Relax the jaw and sing softer, like telling a secret.']);
-    tips.push(st.wob>18?['Held notes wobble','Practice "birthday candle" breathing, then hold one comfortable note on "oo" for 5 seconds.']:['Held notes are steady','Good breath support. Try holding notes a little longer.']);
+    tips.push((an&&an.wob!=null?an.wob:st.wob)>WOBM?['Held notes wobble','Practice "birthday candle" breathing, then hold one comfortable note on "oo" for 5 seconds.']:['Held notes are steady','Good breath support. Try holding notes a little longer.']);
     tips.push(['Her comfortable zone',rg?`Voice Rocket found ${nm(rg.lo)} to ${nm(rg.hi)}${rg.home!=null?`, and she sings songs most easily around ${nm(rg.clo)} to ${nm(rg.chi)} (key of ${NN[rg.home%12]})`:''}. Pick songs or keys inside it.`:`${nm(st.lo)} to ${nm(st.hi)} in this take. Run Voice Rocket to find her full range.`]);
     $('#tips').innerHTML=tips.map(([a,b])=>`<li><b>${esc(a)}</b>${esc(b)}</li>`).join('');
-    $('#notes').innerHTML=st.segs.slice(0,40).map(s=>{const c=Math.round(s.c);return`<tr><td><b>${nm(s.k)}</b></td><td>${s.t0.toFixed(1)}s</td><td class="n">${(s.t1-s.t0).toFixed(1)}s</td><td class="n" style="color:var(--${cls(c)})">${Math.abs(c)<5?'on it':Math.abs(c)+'¢ '+(c<0?'flat':'sharp')}</td><td>${s.sd>18?'wobbly':'steady'}${noteFlags(an,s)}</td></tr>`}).join('')}
+    $('#notes').innerHTML=st.segs.slice(0,40).map(s=>{const c=Math.round(s.c);return`<tr><td><b>${nm(s.k)}</b></td><td>${s.t0.toFixed(1)}s</td><td class="n">${(s.t1-s.t0).toFixed(1)}s</td><td class="n" style="color:var(--${cls(c)})">${Math.abs(c)<5?'on it':Math.abs(c)+'¢ '+(c<0?'flat':'sharp')}</td><td>${wobWord(an,s)}${noteFlags(an,s)}</td></tr>`}).join('')}
   const h=store.get('hist',[]);$('#hist').innerHTML=h.slice(0,12).map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.a||'')}</td><td class="n">${esc(r.r||'')}</td><td>${r.lo!=null?esc(nm(+r.lo)+'–'+nm(+r.hi)):''}</td></tr>`).join('')||'<tr><td colspan="4">Nothing yet.</td></tr>';
   $('#stkTxt').textContent=`${unlocked()} of ${STK.length} unlocked`;
   $('#rangeTxt').textContent=rg?`${nm(rg.lo)} to ${nm(rg.hi)}`:'not measured yet';$('#keyTxt').textContent=keyTxt(rg);
@@ -1607,7 +1624,7 @@ function renderCmp(){const box=$('#tkCmp'),T=[...tkCmpSel].map(id=>TKC.find(t=>t
   const R=T.map(tkTake),rows=[['Stars',(r,t)=>stars3(t.stars)]];
   const pc=v=>Math.round(v*100)+'%',S=R.map(r=>stats(r)),A=R.map(r=>analyze(r));
   rows.push(['In tune with the piano',(r,t,i)=>S[i]?pc(S[i].inTune):'–'],['In tune with herself',(r,t,i)=>A[i]?pc(A[i].inTuneSelf):'–'],['Key',(r,t,i)=>A[i]?esc(A[i].name):'–'],
-    ['Drift',(r,t,i)=>A[i]&&A[i].long?esc(driftTxt(A[i].drift)):'–'],['Scoops',(r,t,i)=>A[i]?`${A[i].scoops} of ${A[i].notes.length}`:'–'],['Wobble',(r,t,i)=>S[i]?Math.round(S[i].wob)+'¢':'–'],
+    ['Drift',(r,t,i)=>A[i]&&A[i].long?esc(driftTxt(A[i].drift)):'–'],['Scoops',(r,t,i)=>A[i]?`${A[i].scoops} of ${A[i].notes.length}`:'–'],['Wobble',(r,t,i)=>A[i]&&A[i].wob!=null?Math.round(A[i].wob)+'¢':S[i]?Math.round(S[i].wob)+'¢':'–'],
     ['Notes she sang',(r,t,i)=>S[i]?`${nm(S[i].lo)}–${nm(S[i].hi)}`:'–'],['Usual lean',(r,t,i)=>S[i]?esc(leanTxt(S[i].lean)):'–'],['Karaoke notes hit',r=>r.ks?`${r.ks.hits} of ${r.ks.N}`:'–'],['Length',(r,t)=>Math.round(t.dur)+' s']);
   const head=t=>{const d=new Date(t.id);return esc(`${t.kind==='kara'?t.name:'Sing Along'}, ${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})} ${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}`)};
   box.innerHTML=`<div class="cmp">${T.map((t,i)=>`<div><h3>${head(t)}</h3><div class="rollcard fig"><svg data-cr="${i}" role="img" aria-label="Pitch over time"></svg></div>${t.audio?`<audio controls preload="auto" data-ca="${i}"></audio>`:''}</div>`).join('')}</div>
@@ -1626,7 +1643,7 @@ $('#roll').addEventListener('click',e=>{const k=e.target.closest('[data-m]');if(
 $('#copy').addEventListener('click',async()=>{const st=RES?stats(RES):null,h=store.get('hist',[]),rg=store.get('range',null),d=new Date();
   const txt=[`Piper's Pitch Coach report, ${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`,`Total stars: ${stars}`,`Range (Voice Rocket): ${rg?nm(rg.lo)+' to '+nm(rg.hi):'not measured'}`,`Song key: ${keyTxt(rg)}`,`Catch the Star difficulty: ${store.get('diff','easy')}`,`Echo Songs keys: ${songList().map((g,i)=>{const[a,b]=songSpan(g,i),j=keyAdj(songId(g,i));return`${g.n} ${nm(a)}–${nm(b)}${j?` (${j>0?'+':''}${j} from auto)`:''}`}).join(', ')}`,`Stickers: ${unlocked()} of ${STK.length}`,`Warm-ups: ${(w=>w.n?`${w.n} done, last ${w.last}`:'none yet')(store.get('warm',{}))}`,`Echo Songs best: ${songList().map((g,i)=>`${g.n} ${(store.get('songs',{})[songId(g,i)]||0)}/3`).join(', ')}`,`Audio ${AC?AC.sampleRate:'not started'} Hz, mic ${MICSR||'unknown'} Hz, loudest mic level ${peak?(20*Math.log10(peak)).toFixed(0)+' dB':'none yet'}, room noise ${(20*Math.log10(nfloor)).toFixed(0)} dB`,`Device: ${navigator.userAgent}`];
   if(st){const an=analyze(RES),c=RES.card||takeCard(RES);txt.push(`Last take key: ${keyLine(an)}`,`Pitchiness: ${pitchTxt(RES.ks?RES.ks.pitch:an&&an.pitch)}${RES.ks?' (against the tune, her usual offset taken out)':' (against her own note grid)'}`,`Practice note: ${(pk=>pk?`${nm(pk.k)}, ${{low:'a little low',high:'a little high',wobble:'wobbly',wobbleEnd:'wobbly at the end of a phrase',hunt:'landed off, then slid onto it'}[pk.why]} (Practise it! offers a drill on it)`:'none, every held note was steady')(practicePick(RES))}`,`Report card she saw: ${c.stars} stars; went well: ${c.good.map(g=>g[1]).join(' / ')}; try next: ${c.tip[1]}`)}
-  if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune with the piano (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round(st.wob)} cents`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${s.sd>18?' wobbly':''}`).join('; '));
+  if(st)txt.push(`Last take: ${Math.round(st.inTune*100)}% in tune with the piano (within 20 cents), lean ${leanTxt(st.lean)}, wobble ${Math.round((an0=>an0&&an0.wob!=null?an0.wob:st.wob)(analyze(RES)))} cents (middle of held notes)`,'Held notes: '+st.segs.slice(0,30).map(s=>`${nm(s.k)} ${s.c>=0?'+':''}${Math.round(s.c)}¢ ${(s.t1-s.t0).toFixed(1)}s${wobWord(analyze(RES),s)==='wobbly'?' wobbly':''}${(anNote(analyze(RES),s)||{}).sag?' sagged at the end':''}`).join('; '));
   if(RES&&RES.ks){const k=RES.ks,pc=v=>Math.round(v*100)+'%';txt.push(`Last take was Karaoke (${RES.kara}): ${k.hits} of ${k.N} notes hit, sang on ${pc(k.sang)} of notes, lean on the tune's notes ${leanTxt(k.lean)}, high notes ${k.hiRate==null?'–':pc(k.hiRate)}, middle ${k.midRate==null?'–':pc(k.midRate)}, low ${k.loRate==null?'–':pc(k.loRate)}, usual offset ${Math.round(k.shift)} cents, phrases ${k.phs.map(pc).join(' ')}`)}
   txt.push(`Karaoke best: ${songList().map((g,i)=>`${g.n} ${(store.get('kara',{})[songId(g,i)]||0)}/3`).join(', ')}`);
   if(TKC.length)txt.push('Saved takes: '+TKC.map(t=>`${new Date(t.id).toLocaleDateString()} ${t.kind==='kara'?'Karaoke '+t.name:'Sing Along'} ${t.stars}/3 stars ${Math.round(t.dur)}s`).join('; '));
@@ -1774,7 +1791,7 @@ async function coachContext(from,S){const L=[],c=coachCfg(),rg=store.get('range'
       `Wobble: ${wob(an.wob)}${an.wob!=null?` (±${Math.round(an.wob)}¢)`:''}`,
       `Notes outside her key: ${an.outs.length?an.outs.slice(0,8).map(s=>`${nm(s.k)} at ${s.t0.toFixed(1)}s`).join(', '):'none'}`,
       `Practice note: ${pk?`${nm(pk.k)}${an.notes[pk.i]?` at ${an.notes[pk.i].t0.toFixed(1)}s`:''}, ${{low:'settled a little low',high:'settled a little high',wobble:'wobbly',wobbleEnd:'wobbly at the end of a phrase (air running out)',hunt:'landed off, then slid onto it'}[pk.why]}${pk.model?' (she also sang it well elsewhere)':''}`:'none (no single shaky note)'}`,
-      `Held notes in order (name, start time in the take, length, where it settled against her own grid): ${an.notes.slice(0,40).map(n=>`${nm(n.k)} at ${n.t0.toFixed(1)}s for ${(n.t1-n.t0).toFixed(1)}s${n.c!=null?` ${n.c>=0?'+':''}${Math.round(n.c)}¢`:''}${n.out?' not in key':''}${n.scoop?' scooped':''}${n.hunt?' landed off then slid':''}${n.wob!=null&&n.wob>WOBN?' wobbly':''}`).join('; ')}`)}
+      `Held notes in order (name, start time in the take, length, where it settled against her own grid): ${an.notes.slice(0,40).map(n=>`${nm(n.k)} at ${n.t0.toFixed(1)}s for ${(n.t1-n.t0).toFixed(1)}s${n.c!=null?` ${n.c>=0?'+':''}${Math.round(n.c)}¢`:''}${n.out?' not in key':''}${n.scoop?' scooped':''}${n.hunt?' landed off then slid':''}${n.wobM!=null&&n.wobM>WOBM?' wobbly':''}${n.sag?' sagged at the end':''}`).join('; ')}`)}
     else L.push('Key: not enough steady singing to analyze');
     const ks=r.ks;if(ks)L.push(`Showtime detail: hit ${ks.hits} of ${ks.N} notes, sang on ${Math.round(ks.sang*100)}% of them, lean ${leanTxt(ks.lean)}, high notes ${ks.hiRate==null?'n/a':Math.round(ks.hiRate*100)+'%'}, middle ${ks.midRate==null?'n/a':Math.round(ks.midRate*100)+'%'}, low ${ks.loRate==null?'n/a':Math.round(ks.loRate*100)+'%'}, pitchiness against the tune ${ks.pitch.lvl||'not enough notes'}${ks.stoppedEarly?', stopped early':''}`)}}
   catch(e){L.push('Current take: could not be read')}
