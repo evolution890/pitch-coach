@@ -92,6 +92,64 @@ async def kara(pg):
     L=r.get('L',[]) if isinstance(r,dict) else []
     check('kara stopped early: sag picture',L and L[0]['pics'][-1]=='sag',L[:1])
 
+THREE={'ph':[FOUR(62,64,66,67),FOUR(69,67,66,64),FOUR(62,66,69,74)],'fx':{'1,2':'sag','1,3':'sag','2,1':'scoop','2,2':'scoop'}}
+# shows a take on its card; with buf, the take gets a silent AudioBuffer as "her voice" (headless has no recorded audio)
+SHOWIT="""(o)=>{const G=("""+PHR+""")(o.g),r=simTake(G.P,true);r.card=takeCard(r);const c=new AudioContext(),dur=G.P[G.P.length-1].t+.1;
+  window.__show({r,blob:null,buf:o.buf?c.createBuffer(1,Math.ceil(c.sampleRate*dur),c.sampleRate):null});notesOpen();return noteLines(r).map(l=>[l.t0,l.t1,l.notes.map(x=>x.t0)])}"""
+async def lines_page(pg,o,buf=True):
+    r=await run(pg,SHOWIT,{'g':o,'buf':buf});await pg.wait_for_timeout(400);return r
+async def page(pg,b):
+    spans=await lines_page(pg,THREE)
+    rows=await pg.locator('#winX .ln').count()
+    check('page rows: one per line',rows==3,rows)
+    pics=await pg.evaluate("[...document.querySelectorAll('#winX .ln')].map(r=>[...r.querySelectorAll('.lnb')].map(b=>b.textContent))")
+    check('page pictures',len(pics)==3 and pics[1][2:]==['🎈','🎈'] and pics[2][1:3]==['🐸','🐸'] and set(pics[0])=={'⭐'},pics)
+    t2=await pg.inner_text('#winX .ln:nth-child(2) .lnt')
+    check('page row 2 tip text','Keep your air going to the end!' in t2,t2)
+    check('page no digits',not re.search(r'\d',await pg.inner_text('#win')),await pg.inner_text('#win'))
+    await pg.screenshot(path=f'{OUT}/lines-ipad.png')
+    await pg.click('#winX .ln:nth-child(2) .lnp');await pg.wait_for_timeout(1500)
+    mn=await pg.evaluate("window.__mn&&{li:window.__mn.li,t0:window.__mn.t0,t1:window.__mn.t1,src:window.__mn.src}")
+    on=await pg.evaluate("[...document.querySelectorAll('#winX .ln')].map(r=>r.querySelectorAll('.lnb.on').length)")
+    check('page play_line: voice, line span',mn and mn['li']==1 and mn['src']=='voice' and abs(mn['t0']-spans[1][0])<.01 and abs(mn['t1']-spans[1][1])<.01,[mn,spans[1][:2]])
+    check('page pictures light in time',on[1]>=1 and on[0]==0 and on[2]==0,on)
+    await pg.evaluate("document.querySelector('#winX .ln:nth-child(1) .lnp').click();document.querySelector('#winX .ln:nth-child(3) .lnp').click()");await pg.wait_for_timeout(1200)
+    mn=await pg.evaluate("window.__mn.li");on=await pg.evaluate("[...document.querySelectorAll('#winX .ln')].map(r=>r.querySelectorAll('.lnb.on').length)")
+    check('page play_switch',mn==2 and on[0]==0,[mn,on])
+    await pg.click('#winX .ln:nth-child(3) .lnb:nth-child(2)');await pg.wait_for_timeout(300)
+    t0=await pg.evaluate("window.__mn.t0");check('page tap_note plays from just before it',abs(t0-(spans[2][2][1]-.3))<.01,[t0,spans[2][2]])
+    await lines_page(pg,THREE,False);await pg.click('#winX .ln:nth-child(1) .lnp');await pg.wait_for_timeout(400)
+    check('page no_audio: piano',await pg.evaluate("window.__mn.src")=='piano')
+    hs=await pg.evaluate("[...document.querySelectorAll('#win button')].filter(b=>b.offsetParent).map(b=>[b.className,b.getBoundingClientRect().height])")
+    check('page buttons 60 px (pictures 44)',all(h>=(44 if 'lnb' in c else 60)-.5 for c,h in hs),[x for x in hs if x[1]<60][:5])
+    # a take with nothing to show
+    await run(pg,"(o)=>{const P=[];for(let t=0;t<2;t+=.025)P.push({t,m:t<.2?60:null});const r={pts:P,dur:2};window.__show({r,blob:null});notesOpen()}");await pg.wait_for_timeout(300)
+    check('page empty_lines opens',await pg.is_visible('#win') and (await pg.inner_text('#winH'))=='🫧 My notes',await pg.inner_text('#win'))
+    # Showtime: a card with My notes, a saved take without lines
+    r=await run(pg,KARA.replace("return{L:","window.__show({r,blob:null});notesOpen();return{L:"),{'low':1,'old':True})
+    await pg.wait_for_timeout(300);n=await pg.locator('#winX .ln').count()
+    check('page old_showtime opens with rows',n==3,n)
+    t2=await pg.inner_text('#winX .ln:nth-child(2) .lnt');check('page showtime reach-up tip','Reach up' in t2,t2)
+    await pg.screenshot(path=f'{OUT}/lines-showtime-ipad.png')
+    # phone
+    ctx=await b.new_context(viewport={'width':390,'height':844});pp=await ctx.new_page();await pp.goto(URL);await pp.wait_for_timeout(300)
+    await pp.click('[data-go=sing]');await pp.wait_for_timeout(500)
+    await lines_page(pp,{'ph':[FOUR(62,64,66,67),FOUR(69,67,66,64),FOUR(62,66,69,74),FOUR(71,69,67,66),FOUR(62,64,66,67),FOUR(69,67,66,64)]})
+    bx=await pp.locator('#winRow [data-w=home]').bounding_box();wb=await pp.locator('.winbox').bounding_box()
+    check('page phone: buttons show without scrolling the card',bx and bx['y']+bx['height']<=wb['y']+wb['height']+1,[bx,wb])
+    await pp.screenshot(path=f'{OUT}/lines-phone.png');await ctx.close()
+
+async def grown(pg):
+    await run(pg,"(o)=>{const G=("+PHR+")(o);simTake(G.P)}",THREE);await pg.wait_for_timeout(3800)
+    await pg.click('#back');bb=await (await pg.query_selector('#gate')).bounding_box()
+    await pg.mouse.move(bb['x']+20,bb['y']+10);await pg.mouse.down();await pg.wait_for_timeout(1700);await pg.mouse.up();await pg.wait_for_timeout(600)
+    n=await pg.locator('#lines tr').count();check('grown lines table: 3 rows',n==3,n)
+    t=await pg.inner_text('#lines');check('grown lines table names sag and slid in','sagged at the end' in t and 'slid in' in t,t)
+    check('grown held notes mark sagged','sagged at the end' in await pg.inner_text('#notes'))
+    ctx=pg.context;await ctx.grant_permissions(['clipboard-read','clipboard-write']);await pg.click('#copy');await pg.wait_for_timeout(400)
+    rep=await pg.evaluate('navigator.clipboard.readText()');check('grown report Lines block','Lines (My notes' in rep and 'sagged at the end' in rep,rep[-600:])
+    await pg.screenshot(path=f'{OUT}/grownups-lines.png',full_page=True)
+
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
