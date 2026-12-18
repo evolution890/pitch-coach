@@ -623,7 +623,22 @@ function noteLines(r){if(r.mel)return karaLines(r);const an=analyze(r);if(!an)re
   return an.lines=lineGroups(ns,r.pts).map((g,li)=>lineWrap(g,r.dur,li))}
 function linesSummary(L){const j=L.flatMap(l=>l.notes).filter(x=>x.pic!=='plain'),f=j.length?j.filter(x=>x.pic==='star').length/j.length:1;
   return f>=.7?'So many clean notes!':f>=.4?'Lots of clean notes!':'Let’s make some notes even cleaner!'}
-function karaLines(r){return[]}
+// Showtime: lines are the song's phrases. A hit note gets the same clean checks against the tune (her usual offset taken out);
+// a missed note shows which way to go to reach the tune; a note she didn't sing is plain.
+function karaLines(r){const ks=r.ks;if(!ks||!ks.notes)return[];if(ks.lines)return ks.lines;const P=r.pts,sh=ks.shift||0;
+  const ns=ks.notes.map((n,i)=>{const x={i,t0:n.t0,t1:n.t1,k:Math.round(n.m),pic:'plain',sung:false,miss:null};
+    const W=P.filter(p=>p.t>=n.t0+KLAT0&&p.t<n.t1+KLAT1&&p.m!=null);if(W.length<4)return x;x.sung=true;
+    if(!n.hit){const md=W.map(p=>karaErr(p.m,n.m)).sort((a,b)=>a-b)[W.length>>1];x.miss=md<0?'up':'down';x.pic=x.miss;return x}
+    const ef=p=>{let d=(karaErr(p.m,n.m)-sh)%1200;if(d>600)d-=1200;if(d<-600)d+=1200;return d},B=W.filter(p=>p.t<=n.t1+.05&&Math.abs(ef(p))<=150),c=n.c??null;
+    const la=B.filter(p=>p.t<B[0]?.t+.12).map(ef).sort((a,b)=>a-b),land=la.length?la[la.length>>1]:null;
+    const sh2=B.length>4?noteShape(B,B.map(p=>ef(p)/100),0,B.length-1,0,c):{wobM:null,sag:null};
+    const vo=P.filter(p=>p.t>=n.t0&&p.t<=n.t1&&p.m!=null),trail=vo.length&&vo[vo.length-1].t-vo[0].t>=.15&&n.t1-vo[vo.length-1].t>=.3;
+    x.wobM=sh2.wobM;x.sag=sh2.sag||trail;
+    x.pic=c!=null&&land!=null&&Math.abs(land-c)>=30?'frog':n.offc?(c<0?'up':'down'):x.wobM!=null&&x.wobM>WOBM?'wob':x.sag?'sag':'star';return x});
+  ns.forEach(x=>x.clean=x.pic==='star');
+  const G=[];ns.forEach(x=>{const ph=ks.notes[x.i].ph??0;(G[ph]||(G[ph]=[])).push(x)});
+  const tipOf=g=>{const s=g.filter(x=>x.sung),u=s.filter(x=>x.miss==='up').length,d=s.filter(x=>x.miss==='down').length;return u>s.length/2?LTIP.tuneUp:d>s.length/2?LTIP.tuneDn:null};
+  return ks.lines=G.filter(Boolean).map((g,li)=>lineWrap(g,r.dur,li,tipOf))}
 function notesOpen(){const S=SHOW;if(!S||take||RP.on)return;stageStop();au.pause();const r=S.r,an=analyze(r);if(!an)return;const L=notesList(an),pk=practicePick(r),mk=L.reduce((a,o)=>a+o.n.k,0)/(L.length||1);
   const cl=n=>n.out?'':n.hunt||(n.wobM!=null&&n.wobM>WOBM)?'wob':n.offc?(n.c<0?'up':'dn'):n.c!=null&&Math.abs(n.c)<=12?'gold':'';
   const sh=L.some(o=>!o.n.out&&shakyN(o.n));

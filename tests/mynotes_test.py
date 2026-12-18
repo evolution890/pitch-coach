@@ -75,6 +75,23 @@ async def lines(pg):
     words=[l['tip'][1] if l['tip'] else l['praise'] for l in r.get('L',[])]+[r.get('sum','')] if isinstance(r,dict) else []
     check('lines no digits in words',words and not any(re.search(r'\d',w or '') for w in words),words)
 
+KARA="""(o)=>{const g={n:'Cuckoo',p:[[[7,1],[4,2]],[[7,1],[4,2]],[[7,1],[4,1],[7,1],[4,2]]]},N=karaLine(g,60),P=[];let seed=5;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-.5};
+  const last0=N.filter(x=>x.ph===0).pop(),end=N[N.length-1].t1+.5;
+  for(let t=0;t<end;t+=.025){const n=N.find(x=>t>=x.t0+.08&&t<x.t1-.05);let m=null;
+    if(n){m=n.m+rnd()*.06;if(o.low!=null&&n.ph===o.low)m-=2;if(o.stop&&n===last0&&t>n.t1-.55)m=null}P.push({t,m})}
+  const r={pts:P,dur:end,kara:g.n,mel:N.map(n=>({m:n.m,t0:n.t0,t1:n.t1}))};r.ks=karaScore(r,N);if(o.old)delete r.ks.lines;
+  const L=noteLines(r);return{L:L.map(l=>({n:l.notes.length,pics:l.notes.map(x=>x.pic),clean:l.clean,tip:l.tip,praise:l.praise})),sum:linesSummary(L),ph:g.p.length}}"""
+async def kara(pg):
+    r=await run(pg,KARA,{})
+    L=r.get('L',[]) if isinstance(r,dict) else []
+    check('kara perfect: a line per phrase, all clean stars',L and len(L)==r['ph'] and all(l['clean'] and set(l['pics'])=={'star'} for l in L),L)
+    r=await run(pg,KARA,{'low':1})
+    L=r.get('L',[]) if isinstance(r,dict) else []
+    check('kara phrase sung low: reach up tip',len(L)>1 and L[1]['tip']==['⬆','This line goes higher. Reach up a little!'] and set(L[1]['pics'])=={'up'},L[1] if len(L)>1 else L)
+    r=await run(pg,KARA,{'stop':True})
+    L=r.get('L',[]) if isinstance(r,dict) else []
+    check('kara stopped early: sag picture',L and L[0]['pics'][-1]=='sag',L[:1])
+
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
