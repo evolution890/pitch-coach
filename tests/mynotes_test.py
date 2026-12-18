@@ -52,6 +52,29 @@ async def measure(pg):
     r=await run(pg,"(o)=>{const G=("+PHR+")(o),r=simTake(G.P,true);return{good:takeCard(r).good.map(g=>g[0]),wob:analyze(r).wob}}",{'ph':[TW1,TW2]})
     check('measure clean card has no wobble complaint',r['wob']<12,r)
 
+LINES="(o)=>{const G=("+PHR+")(o),r=simTake(G.P,true),L=noteLines(r);return{L:L.map(l=>({n:l.notes.length,pics:l.notes.map(x=>x.pic),clean:l.clean,tip:l.tip,praise:l.praise,t0:l.t0,t1:l.t1})),sum:linesSummary(L)}}"
+SAG=['🎈','Keep your air going to the end!'];FROG=['🐸','Land right on it, like a bird on a branch!'];UP=['🎈','Aim a little higher, like a floating balloon!']
+async def lines(pg):
+    r=await run(pg,LINES,{'ph':[FOUR(62,64,66,67),FOUR(69,67,66,64),FOUR(62,66,69,74)],'fx':{'1,2':'sag','1,3':'sag','2,1':'scoop','2,2':'scoop'}})
+    L=r.get('L',[]) if isinstance(r,dict) else []
+    check('lines three_lines: 3 lines',len(L)==3,[(l['n'],l['pics']) for l in L])
+    if len(L)==3:
+        check('lines line 1 clean with praise',L[0]['clean'] and L[0]['praise'] and not L[0]['tip'],L[0])
+        check('lines line 2 sag tip',L[1]['tip']==SAG and L[1]['pics'][2:]==['sag','sag'],L[1])
+        check('lines line 3 frog tip',L[2]['tip']==FROG and L[2]['pics'][1:3]==['frog','frog'],L[2])
+        check('lines spans pad the notes',L[0]['t0']<=0.001 and L[0]['t1']>3.9,L[0])
+    r=await run(pg,LINES,{'ph':[[[62,1],[62,1],[69,1],[69,1],[71,1],[71,1],[69,2],[67,1],[67,1],[66,1],[66,1],[64,1],[64,1],[62,2]]]})
+    L=r.get('L',[]) if isinstance(r,dict) else []
+    check('lines long_phrase: 2-8 notes a line, all 14 notes',L and all(2<=l['n']<=8 for l in L) and sum(l['n'] for l in L)==14,[l['n'] for l in L])
+    r=await run(pg,LINES,{'ph':[FOUR(62,64,66,67),FOUR(69,67,66,64),FOUR(62,66,69,74),FOUR(71,69,67,66)],'fx':{'1,1':'low','1,2':'low'}})
+    L=r.get('L',[]) if isinstance(r,dict) else []
+    check('lines low_line: aim higher',len(L)==4 and L[1]['tip']==UP and L[1]['pics'][1:3]==['up','up'],[(l['pics'],l['tip']) for l in L])
+    r=await run(pg,LINES,{'ph':[TW1,TW2]})
+    check('lines summary clean',isinstance(r,dict) and r.get('sum')=='So many clean notes!',r.get('sum') if isinstance(r,dict) else r)
+    txt=json.dumps(r,ensure_ascii=False)
+    words=[l['tip'][1] if l['tip'] else l['praise'] for l in r.get('L',[])]+[r.get('sum','')] if isinstance(r,dict) else []
+    check('lines no digits in words',words and not any(re.search(r'\d',w or '') for w in words),words)
+
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**({"executable_path":"/opt/pw-browsers/chromium"} if os.path.exists("/opt/pw-browsers/chromium") else {}),args=["--autoplay-policy=no-user-gesture-required"])
