@@ -71,7 +71,7 @@ async def main():
             if tag=='ipad':
                 # Practise it!: which note gets picked (practicePick) and the words for it (noteTip)
                 PICK="""(o)=>{const P=("""+MAKE+""")(o);const r=simTake(P,true),a=analyze(r),p=practicePick(r),[lo,hi]=rangeLoHi();
-                  return p?{why:p.why,k:p.k,nk:a.notes[p.i].k,wob:a.notes[p.i].wob,lo,hi,nb:p.nb,model:!!p.model,tip:noteTip(p)}:null}"""
+                  return p?{why:p.why,k:p.k,nk:a.notes[p.i].k,wob:a.notes[p.i].wobM,lo,hi,nb:p.nb,model:!!p.model,tip:noteTip(p)}:null}"""
                 await pg.evaluate("localStorage.setItem('pc.range',JSON.stringify({lo:55,hi:74}))")
                 for name,o,want in [('in tune',{},None),('20 cents flat',{'flat':-20},None),('pitchy',{'pitchy':38},('low','high')),
                                     ('lands off then slides',{'hunt':True},('hunt',)),('wobbly end',{'vibEnd':13},('wobbleEnd',))]:
@@ -84,7 +84,7 @@ async def main():
                     if not pk['lo']<=pk['k']<=pk['hi'] or pk['k']%12!=pk['nk']%12:bad.append(f'pick {name}: k')
                     if pk['k'] not in pk['nb'] or not 1<=len(pk['nb'])<=3:bad.append(f'pick {name}: nb')
                     if re.search(r'\d',pk['tip'][1]):bad.append(f'pick {name}: digits in tip')
-                    if name=='wobbly end' and not (pk['wob'] or 0)>18:bad.append('pick wobbly end: wob')
+                    if name=='wobbly end' and not (pk['wob'] or 0)>20:bad.append('pick wobbly end: wob')
                 # no saved range: the target sits in the octave nearest the middle of 60-67 (RF3)
                 pk=await run(pg,"(o)=>{localStorage.removeItem('pc.range');const P=("+MAKE+")(o);const r=simTake(P,true),a=analyze(r),p=practicePick(r);return p&&{k:p.k,nk:a.notes[p.i].k}}",{'pitchy':38})
                 print('pick no range',pk)
